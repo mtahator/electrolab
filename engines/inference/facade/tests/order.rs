@@ -31,6 +31,8 @@ struct Servers {
     /// How long an answer takes.
     slow_ms: AtomicU64,
     answers: Arc<AtomicUsize>,
+    /// Answers begun (warm-ups left out).
+    begun: Arc<AtomicUsize>,
 }
 
 struct Child(Arc<AtomicBool>);
@@ -97,14 +99,14 @@ impl ProcessSpawner for Servers {
         }
         let listener = std::net::TcpListener::bind(format!("127.0.0.1:{}", arg(spec, "--port")))?;
         let (slow, stop) = (self.slow_ms.load(Ordering::SeqCst), dead.clone());
-        let answers = self.answers.clone();
+        let (answers, begun) = (self.answers.clone(), self.begun.clone());
         std::thread::spawn(move || {
             for s in listener.incoming() {
                 let Ok(mut s) = s else { return };
                 if stop.load(Ordering::SeqCst) {
                     return;
                 }
-                let answers = answers.clone();
+                let (answers, begun) = (answers.clone(), begun.clone());
                 std::thread::spawn(move || {
                     let head = read_request(&mut s);
                     if head.starts_with("GET") {
@@ -112,6 +114,9 @@ impl ProcessSpawner for Servers {
                         return;
                     }
                     let warmup = head.contains("Say OK.");
+                    if !warmup {
+                        begun.fetch_add(1, Ordering::SeqCst);
+                    }
                     let _ = s.write_all(b"HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n");
                     let mut piece = |t: &str| {
                         let line = format!("data: {t}\n\n");
@@ -423,9 +428,19 @@ async fn a_background_answer_gives_way_to_a_person_and_is_begun_again() {
     let _: Status = a.call("inference.unload", Value::Null).await.unwrap();
     let bus = a.bus.clone();
     let input = json!({ "task": "digest.section", "background": true, "messages": [{ "role": "user", "content": "q" }] });
+    let before = a.servers.begun.load(Ordering::SeqCst);
     let background =
         tokio::spawn(async move { bus.call(Envelope::new("inference.complete", input)).await });
-    tokio::time::sleep(Duration::from_millis(900)).await;
+    // The person comes while the background answer is being written (not after a fixed time:
+    // on a busy machine the model can take longer to start again).
+    let t = std::time::Instant::now();
+    while a.servers.begun.load(Ordering::SeqCst) == before {
+        assert!(
+            t.elapsed() < Duration::from_secs(20),
+            "the background answer never began"
+        );
+        tokio::time::sleep(Duration::from_millis(20)).await;
+    }
     a.ask("explain.draft").await;
     assert!(!background.is_finished(), "the person came first");
     assert!(background.await.unwrap().is_ok(), "and nothing was lost");
