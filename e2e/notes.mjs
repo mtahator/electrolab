@@ -38,7 +38,7 @@ async function open(name, port) {
   return s;
 }
 
-const KEYS = { Enter: 13, Tab: 9, Escape: 27, ArrowUp: 38, ArrowDown: 40, End: 35, j: 74 };
+const KEYS = { Enter: 13, Tab: 9, Escape: 27, ArrowUp: 38, ArrowDown: 40, End: 35, Home: 36, j: 74 };
 /** A real key press (ctrl: Ctrl held). */
 async function press(s, key, ctrl = false) {
   const code = KEYS[key];
@@ -55,10 +55,12 @@ delete process.env.EP_LLM_DIR;
 {
   const s = await open("notes-none", 9360);
   try {
-    for (const line of ["# Reading notes", "The **reward** is $r_t = \\frac{1}{2} \\alpha^2$ here.", "- see [the code](https://example.org)", "$$\\sum_{i=1}^{n} x_i \\foo$$"]) {
+    for (const line of ["# Reading notes", "The **reward** is $r_t = \\frac{1}{2} \\alpha^2$ here.", "$$\\sum_{i=1}^{n} x_i \\foo$$", "- see [the code](https://example.org)"]) {
       await type(s, line);
       await press(s, "Enter");
     }
+    // An empty list item ends the list.
+    await press(s, "Enter");
     await type(s, "Last line");
     const drawn = await s.until(`${editor}.querySelectorAll(".cm-math-drawn math").length === 2 ? true : null`, 8000);
     const shown = await s.js(`(() => {
@@ -74,24 +76,21 @@ delete process.env.EP_LLM_DIR;
       };
     })()`);
     const l = shown.lines ?? [];
-    check("formatted_when_the_line_is_left", !!drawn && l[0] === "Reading notes" && l[1]?.startsWith("The reward is") && !l[1].includes("$") && shown.frac && shown.display && shown.bullet && shown.link === "the code" && !l[2]?.includes("https") && /Not drawn: \\foo/.test(shown.unknown ?? ""),
+    check("formatted_when_the_line_is_left", !!drawn && l[0] === "Reading notes" && l[1]?.startsWith("The reward is") && !l[1].includes("$") && shown.frac && shown.display && shown.bullet && shown.link === "the code" && l[3] === "• see the code" && /Not drawn: \\foo/.test(shown.unknown ?? ""),
       shown,
     );
     // Back on the formula's line: it is shown as typed.
-    await press(s, "ArrowUp");
-    await press(s, "ArrowUp");
-    await press(s, "ArrowUp");
+    await press(s, "Home", true);
+    await press(s, "ArrowDown");
     const typed = await s.until(`[...${editor}.querySelectorAll(".cm-line")][1].textContent.includes("\\\\frac") ? true : null`, 3000);
     check("the_line_being_edited_shows_what_was_typed", !!typed);
     await s.shot("notes-formatted.png");
 
     // A hint after a backslash inside a formula; Enter fills it in, its places come after.
-    await press(s, "ArrowDown");
-    await press(s, "ArrowDown");
-    await press(s, "End");
+    await press(s, "End", true);
     await press(s, "Enter");
     await type(s, "Then $\\fr");
-    const hint = await s.until(`[...document.querySelectorAll(".cm-tooltip-autocomplete li .cm-completionLabel")].map((x) => x.textContent)`, 8000);
+    const hint = await s.until(`(() => { const h = [...document.querySelectorAll(".cm-tooltip-autocomplete li .cm-completionLabel")].map((x) => x.textContent); return h.length ? h.slice(0, 8) : null; })()`, 8000);
     const preview = await s.js(`!!document.querySelector(".cm-tooltip-autocomplete .cm-hint-preview math")`);
     await s.shot("notes-hint.png");
     await press(s, "Enter");
