@@ -100,10 +100,8 @@ async fn reading_commands_on_the_wikipedia_fixture() {
     .unwrap();
     let warm = t.elapsed();
     assert_eq!(r1, r2);
-    assert_eq!(
-        (r1.width_px, r1.image.media_type.0.as_str()),
-        (800, "image/png")
-    );
+    assert_eq!(r1.image.media_type.0.as_str(), "image/png");
+    assert!((800..=1600).contains(&r1.width_px), "{}", r1.width_px);
     eprintln!("render 800 px: cold {cold:?}, warm {warm:?}");
     assert!(warm < cold, "second render must come from the cache");
 
@@ -125,6 +123,131 @@ async fn reading_commands_on_the_wikipedia_fixture() {
         .await
         .unwrap_err();
     assert!(matches!(e, CommandError::Failed { ref kind, .. } if kind == "bad_page"));
+}
+
+/// The engine with its render cache in `cache` (the daily sweep marked as done, so only the test
+/// sweeps).
+fn engine(file: &Path, cache: &Path) -> Option<(Arc<Bus>, Arc<Document>, BlobRef)> {
+    let dir = root().join(".natives/pdfium/bin");
+    if !dir.exists() {
+        eprintln!("skipped: PDFium not fetched");
+        return None;
+    }
+    std::fs::create_dir_all(cache).unwrap();
+    std::fs::write(cache.join("tidied"), b"").unwrap();
+    let bus = Arc::new(Bus::default());
+    let doc = Document::new(
+        Arc::new(OneFile(file.to_path_buf())),
+        Some(ep_document::start_pdfium(&dir).expect("pdfium")),
+        Some(cache),
+    )
+    .expect("engine");
+    doc.clone().register(&bus).expect("register");
+    let bytes = std::fs::read(file).unwrap();
+    let f = BlobRef {
+        hash: Hash::of(&bytes),
+        size: bytes.len() as u64,
+        media_type: MediaType::pdf(),
+    };
+    Some((bus, doc, f))
+}
+
+/// Picture files in the render cache.
+fn pictures(cache: &Path) -> Vec<PathBuf> {
+    let mut out = vec![];
+    let mut stack = vec![cache.join("images")];
+    while let Some(d) = stack.pop() {
+        for e in std::fs::read_dir(&d).unwrap().flatten() {
+            let p = e.path();
+            if p.is_dir() {
+                if !p.ends_with("tmp") {
+                    stack.push(p);
+                }
+            } else {
+                out.push(p);
+            }
+        }
+    }
+    out
+}
+
+fn age(path: &Path) {
+    let old = std::time::SystemTime::now() - std::time::Duration::from_hours(2);
+    std::fs::File::options()
+        .write(true)
+        .open(path)
+        .and_then(|f| f.set_modified(old))
+        .unwrap();
+}
+
+#[tokio::test]
+async fn a_page_is_kept_in_a_few_sizes_while_zooming() {
+    let d = tempfile::tempdir().unwrap();
+    let file = root().join("fixtures/papers/fawiki-artificial-neural-network.pdf");
+    let Some((bus, _doc, f)) = engine(&file, d.path()) else {
+        return;
+    };
+    let widths: Vec<u32> = (600..=2400).step_by(25).collect();
+    for &w in widths.iter().chain(widths.iter().rev()) {
+        let r: Rendered = call(
+            &bus,
+            "document.render",
+            json!({ "file": f, "page": 1, "width_px": w }),
+        )
+        .await
+        .unwrap();
+        assert!(
+            r.width_px >= w && r.width_px <= 2 * w,
+            "{} for {w}",
+            r.width_px
+        );
+    }
+    // 146 requests; before, every width was a picture of its own.
+    let n = pictures(d.path()).len();
+    assert!(n <= 8, "{n} pictures of one page");
+}
+
+#[tokio::test]
+async fn old_and_unused_pictures_are_swept_and_used_ones_stay() {
+    let d = tempfile::tempdir().unwrap();
+    let file = root().join("fixtures/papers/fawiki-artificial-neural-network.pdf");
+    let Some((bus, doc, f)) = engine(&file, d.path()) else {
+        return;
+    };
+    let ask = || {
+        call::<Rendered>(
+            &bus,
+            "document.render",
+            json!({ "file": f, "page": 1, "width_px": 700 }),
+        )
+    };
+    let used = ask().await.unwrap();
+    // What an older version left: an entry for one width with its picture, and a picture
+    // nothing points to.
+    let images = ep_blob::BlobStore::open(d.path().join("images")).unwrap();
+    let old = images
+        .put(&b"old picture"[..], MediaType("image/png".into()))
+        .unwrap();
+    let orphan = images
+        .put(&b"orphan picture"[..], MediaType("image/png".into()))
+        .unwrap();
+    let index = ep_bus::cache::ResultCache::open(d.path().join("index")).unwrap();
+    index
+        .put(
+            &ep_bus::cache::cache_key("document.render", "older", &json!(1)),
+            &json!({ "page": 1, "image": old, "width_px": 700, "height_px": 900 }),
+        )
+        .unwrap();
+    for h in [&used.image.hash, &old.hash, &orphan.hash] {
+        age(&images.path_of(h));
+    }
+    let t = doc.tidy_render_cache().unwrap();
+    assert_eq!((t.entries, t.images), (1, 2), "{t:?}");
+    assert!(images.stat(&used.image.hash).unwrap().is_some());
+    assert!(images.stat(&old.hash).unwrap().is_none());
+    assert!(images.stat(&orphan.hash).unwrap().is_none());
+    // The page still comes from the cache, the same picture.
+    assert_eq!(ask().await.unwrap(), used);
 }
 
 #[tokio::test]

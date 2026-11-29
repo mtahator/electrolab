@@ -1,6 +1,6 @@
 # Document engine — contract
 
-Version: 0.4.1      Stability: experimental      Tier: T1
+Version: 0.4.2      Stability: experimental      Tier: T1
 Crates: `ep-document-contract` (types), `ep-document-core` (pure logic), `ep-document-adapter-pdfium`, `ep-document-adapter-lopdf`, `ep-document-adapter-onnx`, `ep-document` (facade)
 
 ## Purpose
@@ -39,7 +39,7 @@ All positions are in page space (points, top-left origin, rotation applied; ADR-
 |---|---|
 | `document.info` | `{ file }` → `DocInfo { pages, sizes: [PageSize], encrypted }` (every page size before anything is drawn) |
 | `document.text` | `{ file, page }` → `PageText { page, text, boxes, words, lines, unknown }` (layout level 0; `\n` line ends, U+00AD soft hyphens) |
-| `document.render` | `{ file, page, width_px, colors?, background?, annotations? }` (`annotations: true` draws the annotations stored in the file, for printing an annotated copy) → `Rendered { page, image: BlobRef (PNG), width_px, height_px }` (render cache, keyed by file, page, width, colours and renderer version). `colors: { background, foreground }` (`#rrggbb`) draws the page for a dark paper: greys (paper, text, lines) are mapped from white → background to black → foreground; coloured figures keep their colours |
+| `document.render` | `{ file, page, width_px, colors?, background?, annotations? }` (`annotations: true` draws the annotations stored in the file, for printing an annotated copy) → `Rendered { page, image: BlobRef (PNG), width_px, height_px }` (render cache: one entry per file, page, colours and annotations, holding a few sizes. A picture is drawn at fixed widths, each about 1.41 times the one before, and a kept picture serves every request up to half its width, so the result's `width_px` is at least the width asked and at most twice it; a new, wider picture drops the kept ones between half its width and its width. At start, once a day, pictures no entry names and older than an hour are removed). `colors: { background, foreground }` (`#rrggbb`) draws the page for a dark paper: greys (paper, text, lines) are mapped from white → background to black → foreground; coloured figures keep their colours |
 | `document.thumbnails` | `{ file, pages?, width_px ≤ 512 }` → `[Rendered]`, streaming one item per page |
 | `document.outline` | `{ file }` → `[OutlineItem { title, target?, children }]` (the PDF's bookmarks; generated outlines come in M4) |
 | `document.links` | `{ file, page }` → `[Link { rect, target }]`; `target` is `page { page, top? }`, `url { url }` (http, https, mailto only) or `unsupported` (launch, script, other files: never followed) |
@@ -134,6 +134,7 @@ Raw numbers: `engines/document/core/benches-results/search-2026-11-13.jsonl`; re
 - none yet (the Greek-name table and stemming rules are code; they move to assets if they become language-specific lists).
 
 ## Changelog
+- 0.4.2 (2026-11-29): `document.render` keeps a few sizes of each page instead of one picture for every width asked (a page zoomed step by step had up to 97); the result can be wider than asked (at most twice); a picture with annotations no longer shares the cache entry of one without; old entries and pictures nothing names are swept.
 - 0.4.1 (2026-11-25): better columns of `document.table`: a heading over several columns does not join them, entries of one column that stand apart are one column; a row with words below a whole heading is not a heading.
 - 0.3.0 (2026-11-14): annotations — `annotations`, `annotations_apply`, `annotations_undo`, `annotations_redo`, `annotate` (P1.M3); page images no longer include annotations.
 - 0.2.0 (2026-11-13): `info`, `text`, `render`, `thumbnails`, `outline`, `links` with the PDFium adapter; `search` on the bus (index built from PDFium text on first use).

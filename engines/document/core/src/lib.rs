@@ -6,3 +6,4 @@ pub mod intel;
 pub mod metadata;
 pub mod pdf;
 pub mod search;
+pub mod sizes;

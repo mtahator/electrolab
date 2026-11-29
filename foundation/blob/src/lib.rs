@@ -10,6 +10,7 @@ use std::fs::{self, File, OpenOptions};
 use std::io::{self, BufReader, Read, Seek, SeekFrom, Write};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
+use std::time::SystemTime;
 
 use ep_types::{BlobRef, Hash, MediaType};
 
@@ -208,6 +209,56 @@ impl BlobStore {
         Ok(out)
     }
 
+    /// Remove every blob that `keep` turns down and that was written before `before` (a newer
+    /// one may belong to a writer that has not recorded it yet). For disposable stores such as
+    /// a render cache; files that are not blobs are left alone.
+    ///
+    /// Returns how many blobs were removed and their bytes.
+    ///
+    /// # Errors
+    /// The store folder cannot be read.
+    pub fn remove_unwanted(
+        &self,
+        before: SystemTime,
+        mut keep: impl FnMut(&Hash) -> bool,
+    ) -> Result<(usize, u64)> {
+        let dirs = |p: &Path| -> Vec<PathBuf> {
+            fs::read_dir(p).map_or_else(
+                |_| vec![],
+                |r| {
+                    r.filter_map(|e| e.ok().map(|e| e.path()))
+                        .filter(|p| p.is_dir())
+                        .collect()
+                },
+            )
+        };
+        let (mut n, mut bytes) = (0, 0);
+        fs::read_dir(&self.root)?;
+        for a in dirs(&self.root) {
+            if a.file_name().is_some_and(|n| n == "tmp") {
+                continue;
+            }
+            for b in dirs(&a) {
+                let Ok(files) = fs::read_dir(&b) else {
+                    continue;
+                };
+                for f in files.filter_map(std::result::Result::ok) {
+                    let Some(hash) = f.file_name().to_str().and_then(|s| s.parse::<Hash>().ok())
+                    else {
+                        continue;
+                    };
+                    let Ok(meta) = f.metadata() else { continue };
+                    let old = meta.modified().is_ok_and(|t| t < before);
+                    if old && !keep(&hash) && fs::remove_file(f.path()).is_ok() {
+                        n += 1;
+                        bytes += meta.len();
+                    }
+                }
+            }
+        }
+        Ok((n, bytes))
+    }
+
     /// Re-hash a stored blob and compare.
     ///
     /// # Errors
@@ -257,6 +308,30 @@ mod tests {
         assert_eq!(s.read_range(&a.hash, 6, 11).expect("range"), b"paper");
         s.verify(&a.hash).expect("verify");
         assert_eq!(fs::read_dir(s.root().join("tmp")).expect("tmp").count(), 0);
+    }
+
+    #[test]
+    fn only_old_unwanted_blobs_are_removed() {
+        let (_d, s) = store();
+        let wanted = s.put(&b"wanted"[..], MediaType::pdf()).expect("put");
+        let unwanted = s.put(&b"unwanted"[..], MediaType::pdf()).expect("put");
+        let fresh = s.put(&b"fresh"[..], MediaType::pdf()).expect("put");
+        let an_hour_ago = SystemTime::now() - std::time::Duration::from_hours(1);
+        for r in [&wanted, &unwanted] {
+            File::options()
+                .write(true)
+                .open(s.path_of(&r.hash))
+                .and_then(|f| f.set_modified(an_hour_ago - std::time::Duration::from_mins(1)))
+                .expect("age");
+        }
+        let (n, bytes) = s
+            .remove_unwanted(an_hour_ago, |h| *h == wanted.hash)
+            .expect("remove");
+        assert_eq!((n, bytes), (1, 8));
+        assert_eq!(s.stat(&wanted.hash).expect("stat"), Some(6));
+        assert_eq!(s.stat(&unwanted.hash).expect("stat"), None);
+        // Written after `before`: kept, it may not be recorded yet.
+        assert_eq!(s.stat(&fresh.hash).expect("stat"), Some(5));
     }
 
     #[test]

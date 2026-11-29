@@ -21,6 +21,7 @@ use ep_document_contract::{
 };
 use ep_document_core::pdf::{BackendError, PageGeom, PdfBackend};
 use ep_document_core::search::{PageChars, SearchIndex};
+use ep_document_core::sizes;
 use ep_types::{BlobRef, Hash, MediaType};
 use parking_lot::{Mutex, RwLock};
 use serde_json::json;
@@ -28,8 +29,10 @@ use serde_json::json;
 mod annotations;
 mod intel;
 mod models;
+mod renders;
 pub use annotations::DATABASE as ANNOTATION_DATABASE;
 pub use models::{ModelSpec, bundled_models_dir, find_onnxruntime, group_of};
+pub use renders::Tidied;
 
 pub use ep_document_core::pdf::PdfBackend as Backend;
 
@@ -55,7 +58,8 @@ pub trait BlobAccess: Send + Sync {
 }
 
 /// Version of everything that shapes rendered images; bump to invalidate cached renders.
-const RENDER_IMPL: &str = "pdfium-8125/png-2-no-annots";
+/// "sizes-1": one entry per page with its few kept sizes (`renders.rs`).
+const RENDER_IMPL: &str = "pdfium-8125/png-2/sizes-1";
 /// Search indexes kept in memory.
 const INDEXES: usize = 8;
 
@@ -190,7 +194,7 @@ impl Document {
             )),
             None => None,
         };
-        Ok(Arc::new(Self {
+        let me = Arc::new(Self {
             blobs,
             pdf,
             renders,
@@ -208,7 +212,11 @@ impl Document {
             preparing: Mutex::new(HashSet::new()),
             models: RwLock::new(intel::Models::default()),
             ocr: RwLock::new(None),
-        }))
+        });
+        if let Some(dir) = render_cache {
+            Self::tidy_in_background(Arc::downgrade(&me), dir);
+        }
+        Ok(me)
     }
 
     /// The OCR engine for scanned pages (the host chooses one for its system).
@@ -545,27 +553,24 @@ impl Document {
         let (store, index) = self.renders.as_ref().ok_or_else(|| {
             CommandError::failed(errors::UNREADABLE, "no render cache configured")
         })?;
-        let width_px = width_px.clamp(16, 8192);
+        // One entry per page and kind of picture, holding its few kept sizes.
         let key = cache_key(
             commands::RENDER,
             RENDER_IMPL,
-            &match colors {
-                // Without colours, the key is the one cached drawings already have.
-                None => json!({ "file": file.hash, "page": page, "width_px": width_px }),
-                Some(c) => {
-                    json!({ "file": file.hash, "page": page, "width_px": width_px, "colors": c })
-                }
-            },
+            &json!({ "file": file.hash, "page": page, "colors": colors, "annotations": annotations }),
         );
-        if let Some(r) = index
-            .get(&key)
-            .and_then(|v| serde_json::from_value::<Rendered>(v).ok())
-            && store.stat(&r.image.hash).ok().flatten().is_some()
-        {
-            return Ok(r);
+        let mut kept: Vec<Rendered> = renders::kept(index.get(&key))
+            .into_iter()
+            .filter(|r| store.stat(&r.image.hash).ok().flatten().is_some())
+            .collect();
+        let widths: Vec<u32> = kept.iter().map(|r| r.width_px).collect();
+        if let Some(i) = sizes::pick(&widths, width_px) {
+            return Ok(kept.swap_remove(i));
         }
-        let (sizes, _) = self.sizes(file.hash, path)?;
-        let idx = Self::page_index_of(sizes.len(), page)?;
+        let (page_sizes, _) = self.sizes(file.hash, path)?;
+        let idx = Self::page_index_of(page_sizes.len(), page)?;
+        let s = &page_sizes[idx as usize];
+        let width_px = sizes::draw_width(width_px, s.height / s.width.max(1.0));
         let backend = self.backend()?;
         let mut bmp = if annotations {
             backend.render_annotated(path, idx, width_px)
@@ -589,7 +594,11 @@ impl Document {
             width_px: bmp.width,
             height_px: bmp.height,
         };
-        let _ = index.put(&key, &serde_json::to_value(&r).unwrap_or_default());
+        // Smaller pictures this one makes needless are forgotten; the sweep removes their files
+        // (another page with the same picture may still use them).
+        kept.retain(|k| sizes::stays(k.width_px, r.width_px));
+        kept.push(r.clone());
+        let _ = index.put(&key, &renders::entry(&kept));
         Ok(r)
     }
 

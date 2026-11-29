@@ -67,12 +67,58 @@ impl ResultCache {
         fs::write(&tmp, value.to_string())?;
         fs::rename(&tmp, &path)
     }
+
+    /// Go through every stored result and remove those `keep` turns down; entries that cannot
+    /// be read are removed too (they are misses anyway). Returns how many were removed.
+    ///
+    /// # Errors
+    /// The cache folder cannot be read.
+    pub fn retain(&self, mut keep: impl FnMut(&Value) -> bool) -> io::Result<usize> {
+        let mut removed = 0;
+        for sub in fs::read_dir(&self.dir)?.filter_map(Result::ok) {
+            let Ok(files) = fs::read_dir(sub.path()) else {
+                continue;
+            };
+            for f in files.filter_map(Result::ok) {
+                let p = f.path();
+                if p.extension().is_none_or(|e| e != "json") {
+                    continue;
+                }
+                let value = fs::read_to_string(&p)
+                    .ok()
+                    .and_then(|t| serde_json::from_str::<Value>(&t).ok());
+                if !value.as_ref().is_some_and(&mut keep) && fs::remove_file(&p).is_ok() {
+                    removed += 1;
+                }
+            }
+        }
+        Ok(removed)
+    }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
     use serde_json::json;
+
+    #[test]
+    fn retain_keeps_what_is_wanted_and_drops_broken_entries() {
+        let d = tempfile::tempdir().expect("tmp");
+        let c = ResultCache::open(d.path()).expect("open");
+        let (a, b, broken) = (
+            cache_key("x", "1", &json!(1)),
+            cache_key("x", "1", &json!(2)),
+            cache_key("x", "1", &json!(3)),
+        );
+        c.put(&a, &json!({ "keep": true })).expect("put");
+        c.put(&b, &json!({ "keep": false })).expect("put");
+        c.put(&broken, &json!(0)).expect("put");
+        fs::write(c.path(&broken), "{ not json").expect("break");
+        let removed = c.retain(|v| v["keep"] == json!(true)).expect("retain");
+        assert_eq!(removed, 2);
+        assert_eq!(c.get(&a), Some(json!({ "keep": true })));
+        assert_eq!((c.get(&b), c.get(&broken)), (None, None));
+    }
 
     #[test]
     fn keys_depend_on_everything_that_matters() {

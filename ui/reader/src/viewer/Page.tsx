@@ -104,7 +104,8 @@ export function Page(props: PageProps): JSX.Element {
           await Promise.race([img.decode().catch(() => {}), new Promise((r) => setTimeout(r, 5000))]);
           if (signal.aborted) return;
           host.querySelector("canvas.page-canvas")?.remove();
-          if (!colors) keepDrawn(props.file.hash, pageNo, url, width);
+          // The engine may give a kept picture wider than asked: remember what it really is.
+          if (!colors) keepDrawn(props.file.hash, pageNo, url, r.width_px);
           setFresh(!image());
           setImage(url);
           return;

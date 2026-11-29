@@ -73,7 +73,11 @@ practice: engine fact longwork
 - Why: previews and preparation once made a 759-page book wait 16–28 s. Rules R1–R8: `docs/design/review-2026-11-15-large-documents.md`.
 - best: what the reader waits for goes before background work — `test:interactive_requests_go_before_background_work`
 - best: bad files give typed errors, never a crash — `test:bad_input_is_typed_not_a_crash`
-check: `cargo test -p ep-document-adapter-pdfium`
+- Page pictures are kept in a few sizes, not one per width asked (rules: `engines/document/core/src/sizes.rs`; cache entry and daily sweep: `engines/document/facade/src/renders.rs`). Was wrong until 2026-11-29: zooming step by step stored up to 97 pictures of one page (1.9 GB of a 3.4 GB cache).
+- best: what exists is used again; a picture is drawn only when no kept one is sharp enough — `test:zooming_step_by_step_keeps_a_few_sizes_of_a_page` `test:going_back_and_forth_between_two_zooms_draws_nothing_new` `test:a_page_is_kept_in_a_few_sizes_while_zooming`
+- best: a reused picture is never less sharp than asked — `test:a_picture_is_never_narrower_than_asked_and_at_most_twice_as_wide`
+- best: what nothing uses goes, what is used stays — `test:old_and_unused_pictures_are_swept_and_used_ones_stay` `test:only_old_unwanted_blobs_are_removed` `test:retain_keeps_what_is_wanted_and_drops_broken_entries`
+check: `cargo test -p ep-document-adapter-pdfium` · `cargo test -p ep-document-core sizes` · `cargo test -p ep-document --test pdf`
 
 ## #pages Page sizes and directions
 tags: page size, landscape, portrait, rotate, mediabox, cropbox, inherited, squeezed, stretched, mixed
