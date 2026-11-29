@@ -364,7 +364,8 @@ Three ways to write about a paper, each with one clear job:
 
 ### 10.2 Paper notes: a quiet notebook
 - One notebook per paper, in the right panel's **Notes** tab; saved as you type; undoable.
-- Writing surface: Markdown with light formatting (headings, bold, italic, lists, quotes, links, inline math `$…$`), shown formatted while typing: marks such as `#`, `**` and `>` are hidden on every line except the one being edited. No toolbar; formatting by typing Markdown or with `Ctrl+B/I`.
+- Writing surface: Markdown with light formatting (headings, bold, italic, lists, quotes, links, inline math `$…$`), shown formatted while typing: marks such as `#`, `**` and `>` are hidden on every line except the one being edited, and on every line when the notebook is not being edited; formulas are drawn as math there. No toolbar; formatting by typing Markdown or with `Ctrl+B/I`.
+- **Formula hints** while typing inside `$…$` (LaTeX commands with a preview, and the paper's own symbols); **Continue** (`Ctrl+J`, `sparkles`) suggests how the text goes on, as grey text kept with `Tab` (§11). Details: [`notes-writing.md`](notes-writing.md).
 - Every save is kept as a version (one per minute of typing, 200 per paper); *Earlier versions* brings any of them back.
 - **Quotes keep their place:** "Add to notes" inserts the selected text as a quote with a location chip (`p. 4`); clicking the chip goes to that spot and flashes the passage once. Marks can be added the same way (the chip opens the mark).
 - **Backlinks:** a mark that is quoted in the notes shows a small note icon in its card; the Notes list can show "quoted in notes".

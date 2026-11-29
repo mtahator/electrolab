@@ -347,6 +347,30 @@ export interface ContextOptions {
 /** The unit of context returned around a hit. */
 export type ContextUnit = "words" | "sentence" | "none";
 
+/** Output of `understanding.continue_notes`: a suggestion; nothing is written. */
+export interface Continuation {
+  /** Passages of the paper it was given; the first is the one a location chip points at. */
+  evidence: Evidence[];
+  /** Model that wrote it. */
+  model: string;
+  /** The text that would follow the cursor (may hold `$…$`). */
+  text: string;
+  /** Time taken. */
+  total_ms: number;
+}
+
+/** Input of `understanding.continue_notes`. */
+export type ContinueNotes = {
+  /** The notes after the cursor (the first 300 characters are read). */
+  after?: string | null;
+  /** The notes before the cursor (the last 1,500 characters are read). */
+  before: string;
+  /** The paper's file. */
+  file: BlobRef;
+  /** Stream the suggestion as `understanding.explaining` events. */
+  stream?: ExplainStream | null;
+};
+
 /** Input of `workspace.create_collection`. */
 export type CreateCollection = {
   /** Name. */
@@ -548,6 +572,14 @@ export type DocObject = {
   /** Figures and tables: the caption text; headings: the heading text. */
   text?: string | null;
 };
+
+/** A formula as `MathML`. */
+export interface DrawnFormula {
+  /** `<math>…</math>`, well-formed and escaped. */
+  mathml: string;
+  /** Commands that could not be drawn; they are shown as written. */
+  unknown: string[];
+}
 
 /** One command call, as sent by any host (UI, CLI, MCP, IPC). */
 export type Envelope = {
@@ -1189,6 +1221,57 @@ export interface MatchOptions {
   whole_word?: boolean;
 }
 
+/** Output of `understanding.math_markup`: one for each formula, in order. */
+export interface MathDrawn {
+  /** The formulas drawn. */
+  drawn: DrawnFormula[];
+}
+
+/** One formula to draw. */
+export interface MathFormula {
+  /** On its own line (`$$…$$`). */
+  display?: boolean;
+  /** Its LaTeX, without the dollars. */
+  latex: string;
+}
+
+/** Input of `understanding.math_markup`. */
+export interface MathMarkup {
+  /** The formulas, at most 500. */
+  formulas: MathFormula[];
+}
+
+/** A hint for writing a formula. */
+export interface MathWord {
+  /** What it is, in a few words. */
+  about: string;
+  /**
+   * Its kind: greek, operator, relation, arrow, big, function, structure, accent, font, space,
+   * delimiter, environment, symbol.
+   */
+  group: string;
+  /** What is inserted; every `#` is a place to fill. */
+  insert: string;
+  /** The command as written (`\frac`). */
+  latex: string;
+  /** A small drawing of it (`MathML`). */
+  preview: string;
+}
+
+/** Output of `understanding.math_words`. */
+export interface MathWords {
+  /** Every command that is drawn. */
+  commands: MathWord[];
+  /** The paper's own symbols, at most 200, in the order they are defined. */
+  paper: PaperSymbol[];
+}
+
+/** Input of `understanding.math_words`. */
+export type MathWordsRequest = {
+  /** The paper's file, for its own symbols. */
+  file?: BlobRef | null;
+};
+
 /** A media type such as `application/pdf`. */
 export type MediaType = string;
 
@@ -1548,6 +1631,20 @@ export type PaperRef = string;
 
 /** Order of `workspace.list_papers`. */
 export type PaperSort = "added" | "opened" | "title";
+
+/** A symbol the paper defines. */
+export interface PaperSymbol {
+  /** As LaTeX (`\rho`, `T_{in}`). */
+  latex: string;
+  /** What it means, word for word. */
+  meaning: string;
+  /** 1-based page of its first definition. */
+  page: number;
+  /** A small drawing of it (`MathML`). */
+  preview: string;
+  /** As the paper prints it. */
+  printed: string;
+}
 
 /**
  * Output of `document.metadata`: what the file says about itself, cleaned. Fields are `None`

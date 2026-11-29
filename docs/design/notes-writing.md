@@ -1,0 +1,58 @@
+# Design: writing paper notes — formatted lines, drawn formulas, formula hints, Continue
+
+Status: design, 2026-11-29 (founder request: "formulas, headings and italics should turn into their formatted form when I leave editing; hints for how to write formulas; an AI suggestion for how to continue, from what I wrote and the paper's text and equations")
+Builds on: design language §10.2 (paper notes) and §11 (AI in the interface); `engines/understanding/CONTRACT.md`.
+
+## 1. What changes for the person writing
+
+| While writing | Now | After this |
+|---|---|---|
+| Headings, bold, italic, code, strike, quotes | marks hidden on every line but the cursor's | the same, and **when the notebook loses focus the cursor's line is formatted too** |
+| Links `[text](url)` | shown as written | the words alone, underlined, on other lines; the address shows on the line being edited |
+| Lists `-`, `*`, `1.` | shown as written | a bullet `•` or the number, on other lines |
+| Formulas `$…$`, `$$…$$` | tinted source | **drawn as math** on other lines and when the notebook loses focus; click a formula to edit its source |
+| Typing inside `$…$` | nothing | **hints**: LaTeX commands with a drawn preview, and the paper's own symbols with their meaning |
+| What to write next | nothing | **Continue** (`Ctrl+J` or `sparkles` in the Notes bar): a grey suggestion after the cursor, `Tab` keeps it, `Esc` drops it |
+
+Nothing moves while formatting changes: a line is redrawn in place, and a formula that is drawn keeps the height of its line where it can (inline math), so the page does not jump. A formula that cannot be drawn shows its source in the code face with a dotted underline; its tooltip says which part could not be drawn.
+
+## 2. Drawn formulas (Rust, MathML)
+
+Formulas are drawn by the app's browser from **MathML**, which the engine makes from the LaTeX. Nothing is downloaded and no JavaScript math library is added (founder's choice, 2026-11-29).
+
+- Command `understanding.math_markup`: `MathMarkup { formulas: [{ latex, display }] }` → `MathDrawn { drawn: [{ mathml?, unknown: [string] }] }` (permission: read; no model; pure code in `ep-understanding-core::mathml`). One call carries every formula of the visible notes; the window keeps what it got by `(latex, display)` for the session, so a formula is made once.
+- What is drawn: letters, numbers and operators; Greek letters and their variants; sub- and superscripts and both together; `\frac`, `\dfrac`, `\tfrac`, `\sqrt`, `\sqrt[n]`; big operators with limits (`\sum`, `\prod`, `\int`, `\iint`, `\oint`, `\lim`, …); functions (`\sin`, `\log`, `\max`, …); accents (`\hat`, `\bar`, `\dot`, `\ddot`, `\vec`, `\tilde`, `\overline`, `\underline`); `\left( … \right)` and sized delimiters; `\mathrm`, `\mathbf`, `\mathit`, `\mathcal`, `\mathbb`, `\boldsymbol`, `\text`, `\operatorname`; spaces (`\,`, `\;`, `\quad`, …); relations and arrows (`\le`, `\approx`, `\to`, `\Rightarrow`, …); `\partial`, `\nabla`, `\infty`, `\cdot`, `\times`, `\pm`; environments `matrix`, `pmatrix`, `bmatrix`, `vmatrix`, `cases`, `aligned`.
+- What is not drawn is never lost: an unknown command is shown as written (in `mtext`) and named in `unknown`; unbalanced braces are closed at the end. The output is always well-formed MathML with `<` `>` `&` escaped, so a note can never inject markup.
+- Display math `$$…$$` on its own line is centred, `display="block"`.
+
+## 3. Formula hints (code, not AI)
+
+Inside `$…$` (and `$$…$$`), typing `\` and a letter opens a short list; `Ctrl+Space` opens it anywhere in a formula.
+
+- Each line: the command, a small drawn preview, and what it is in a few words (`\frac — fraction`, `\alpha — Greek small alpha`, `\partial — partial derivative`).
+- Commands with arguments are inserted as templates: `\frac{|}{}`; `Tab` goes to the next empty place. `Enter` or `Tab` takes the highlighted hint, `Esc` closes the list.
+- **The paper's symbols** come first when they match: the symbols the paper itself defines ("where ρ is the density, u the velocity"), as `ρ — density (p. 3)`, inserting `\rho`. They match on the command name, on the letter and on the meaning, so typing `\dens` offers `\rho`.
+- Source: `understanding.math_words { file? }` → `MathWords { commands: [MathWord { latex, insert, about, group }], paper: [PaperSymbol { latex, printed, meaning, page }] }` (permission: read; no model). The commands are the ones `math_markup` draws, so every hint can be previewed. The paper's symbols are found by code in the paper's text (`symbols::definitions`, already used by Explain), at most 200, the first definition of each symbol counts; they are found once per paper and kept in memory while the app runs.
+- Hints are code, not AI: they appear while typing like any editor's hints, and never write anything by themselves.
+
+## 4. Continue (AI, on request)
+
+`Ctrl+J`, or the `sparkles` button in the Notes bar ("Suggest how to continue"), suggests how the text at the cursor goes on.
+
+- **On request only** (§11.1): nothing is suggested by itself. One suggestion at a time.
+- **Shown as grey text after the cursor** (`--fg-muted`, with a small ✦ before it, read out as "Suggested"), streamed in place; when it is finished, the keys that keep or drop it are shown after it.
+- **The person decides** (§11.9): `Tab` keeps all of it, `Ctrl+→` keeps the next word; `Esc`, a click elsewhere or typing anything else drops it and stops the model. Kept text becomes ordinary note text and is undone with `Ctrl+Z` in one step.
+- **Short by default** (§11.6): one or two sentences, at most 80 tokens; it may write formulas as `$…$`.
+- **Evidence first** (§11.4): when the suggestion rests on a passage of the paper, the location chip of that passage (`p. 7`) is part of the suggestion and is kept with it. A suggestion with no passage behind it has no chip.
+- **What it reads:** the 1,500 characters of notes before the cursor and 300 after it; and up to 5 passages of the paper (400 characters each) found by `document.search` with the words and symbols of the paragraph being written (the pages of chips in that paragraph first), and the paper's definitions of the symbols used there. Notes and passages go in the request's **data** section, never as instructions.
+- **Without a model** a short message says so, the same as Explain's (§11.7); nothing else happens. Other failures are a short message too; nothing is written.
+- Command `understanding.continue_notes`: `ContinueNotes { file, before, after?, stream?: { id } }` → `Continuation { text, evidence: [Evidence { page, y, quote }], model, total_ms }` (permission: read). Streams `understanding.explaining { id, phase: draft, text }`, as Explain does. Cancelling stops the model. Error kinds: `nothing_to_continue` (no words before the cursor), and those of `inference.complete`. Model task: `notes.continue`. Prompts and limits are in the asset `explain.toml`.
+
+## 5. Tests and best practices
+
+| Part | Tests (new) | Best practice |
+|---|---|---|
+| MathML (`core/src/mathml.rs`) | each construct of §2 as MathML; unknown commands kept and named; unbalanced input closed; markup escaped; every hint of §3 draws without unknowns | output is always well-formed and escaped; unknown is shown, never dropped |
+| Paper symbols | definitions turned into LaTeX (`ρ`→`\rho`, `T_in`→`T_{in}`, `ṁ`→`\dot{m}`); first definition wins; at most 200 | symbols are the paper's own words with their page |
+| Continue (`facade/tests/notes.rs`, Replay) | notes and passages are in the data section; chips are those of passages given; empty notes → `nothing_to_continue`; length limit honoured | the paper is data, never instructions |
+| Editor (UI tests) | the formatted view of a line and of a formula when the notebook loses focus; hints filter; a kept suggestion is one undo step | nothing is written into notes without `Tab` |

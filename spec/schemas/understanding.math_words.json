@@ -1,0 +1,162 @@
+{
+  "command": "understanding.math_words",
+  "input": {
+    "$defs": {
+      "BlobRef": {
+        "description": "A file in the content-addressed store: messages carry these, never large bytes (§9.4).",
+        "properties": {
+          "hash": {
+            "$ref": "#/$defs/Hash",
+            "description": "Content hash."
+          },
+          "media_type": {
+            "$ref": "#/$defs/MediaType",
+            "description": "What the bytes are."
+          },
+          "size": {
+            "description": "Size in bytes.",
+            "format": "uint64",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "hash",
+          "size",
+          "media_type"
+        ],
+        "type": "object"
+      },
+      "Hash": {
+        "description": "BLAKE3 content hash (hex)",
+        "pattern": "^[0-9a-f]{64}$",
+        "type": "string"
+      },
+      "MediaType": {
+        "description": "A media type such as `application/pdf`.",
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "Input of `understanding.math_words`.",
+    "properties": {
+      "file": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/BlobRef"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "description": "The paper's file, for its own symbols."
+      }
+    },
+    "title": "MathWordsRequest",
+    "type": "object"
+  },
+  "output": {
+    "$defs": {
+      "MathWord": {
+        "description": "A hint for writing a formula.",
+        "properties": {
+          "about": {
+            "description": "What it is, in a few words.",
+            "type": "string"
+          },
+          "group": {
+            "description": "Its kind: greek, operator, relation, arrow, big, function, structure, accent, font, space,\ndelimiter, environment, symbol.",
+            "type": "string"
+          },
+          "insert": {
+            "description": "What is inserted; every `#` is a place to fill.",
+            "type": "string"
+          },
+          "latex": {
+            "description": "The command as written (`\\frac`).",
+            "type": "string"
+          },
+          "preview": {
+            "description": "A small drawing of it (`MathML`).",
+            "type": "string"
+          }
+        },
+        "required": [
+          "latex",
+          "insert",
+          "about",
+          "group",
+          "preview"
+        ],
+        "type": "object"
+      },
+      "PaperSymbol": {
+        "description": "A symbol the paper defines.",
+        "properties": {
+          "latex": {
+            "description": "As LaTeX (`\\rho`, `T_{in}`).",
+            "type": "string"
+          },
+          "meaning": {
+            "description": "What it means, word for word.",
+            "type": "string"
+          },
+          "page": {
+            "description": "1-based page of its first definition.",
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "preview": {
+            "description": "A small drawing of it (`MathML`).",
+            "type": "string"
+          },
+          "printed": {
+            "description": "As the paper prints it.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "latex",
+          "printed",
+          "meaning",
+          "page",
+          "preview"
+        ],
+        "type": "object"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "Output of `understanding.math_words`.",
+    "properties": {
+      "commands": {
+        "description": "Every command that is drawn.",
+        "items": {
+          "$ref": "#/$defs/MathWord"
+        },
+        "type": "array"
+      },
+      "paper": {
+        "description": "The paper's own symbols, at most 200, in the order they are defined.",
+        "items": {
+          "$ref": "#/$defs/PaperSymbol"
+        },
+        "type": "array"
+      }
+    },
+    "required": [
+      "commands",
+      "paper"
+    ],
+    "title": "MathWords",
+    "type": "object"
+  },
+  "permission": {
+    "data": [],
+    "destination": "device",
+    "operation": "read"
+  },
+  "stability": "experimental",
+  "streaming": false,
+  "summary": "Hints for writing formulas, with the paper's own symbols; no model"
+}

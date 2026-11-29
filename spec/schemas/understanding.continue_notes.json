@@ -1,0 +1,161 @@
+{
+  "command": "understanding.continue_notes",
+  "input": {
+    "$defs": {
+      "BlobRef": {
+        "description": "A file in the content-addressed store: messages carry these, never large bytes (§9.4).",
+        "properties": {
+          "hash": {
+            "$ref": "#/$defs/Hash",
+            "description": "Content hash."
+          },
+          "media_type": {
+            "$ref": "#/$defs/MediaType",
+            "description": "What the bytes are."
+          },
+          "size": {
+            "description": "Size in bytes.",
+            "format": "uint64",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "hash",
+          "size",
+          "media_type"
+        ],
+        "type": "object"
+      },
+      "ExplainStream": {
+        "description": "Ask for the answer to be streamed as `understanding.explaining` events.",
+        "properties": {
+          "id": {
+            "description": "Id carried by every event of this answer.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "type": "object"
+      },
+      "Hash": {
+        "description": "BLAKE3 content hash (hex)",
+        "pattern": "^[0-9a-f]{64}$",
+        "type": "string"
+      },
+      "MediaType": {
+        "description": "A media type such as `application/pdf`.",
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "Input of `understanding.continue_notes`.",
+    "properties": {
+      "after": {
+        "description": "The notes after the cursor (the first 300 characters are read).",
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "before": {
+        "description": "The notes before the cursor (the last 1,500 characters are read).",
+        "type": "string"
+      },
+      "file": {
+        "$ref": "#/$defs/BlobRef",
+        "description": "The paper's file."
+      },
+      "stream": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/ExplainStream"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "description": "Stream the suggestion as `understanding.explaining` events."
+      }
+    },
+    "required": [
+      "file",
+      "before"
+    ],
+    "title": "ContinueNotes",
+    "type": "object"
+  },
+  "output": {
+    "$defs": {
+      "Evidence": {
+        "description": "A passage of the paper the check used.",
+        "properties": {
+          "page": {
+            "description": "1-based page.",
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "quote": {
+            "description": "Verbatim text of the paper.",
+            "type": "string"
+          },
+          "y": {
+            "description": "Top of the passage on its page (points).",
+            "format": "float",
+            "type": "number"
+          }
+        },
+        "required": [
+          "page",
+          "y",
+          "quote"
+        ],
+        "type": "object"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "Output of `understanding.continue_notes`: a suggestion; nothing is written.",
+    "properties": {
+      "evidence": {
+        "description": "Passages of the paper it was given; the first is the one a location chip points at.",
+        "items": {
+          "$ref": "#/$defs/Evidence"
+        },
+        "type": "array"
+      },
+      "model": {
+        "description": "Model that wrote it.",
+        "type": "string"
+      },
+      "text": {
+        "description": "The text that would follow the cursor (may hold `$…$`).",
+        "type": "string"
+      },
+      "total_ms": {
+        "description": "Time taken.",
+        "format": "uint64",
+        "minimum": 0,
+        "type": "integer"
+      }
+    },
+    "required": [
+      "text",
+      "evidence",
+      "model",
+      "total_ms"
+    ],
+    "title": "Continuation",
+    "type": "object"
+  },
+  "permission": {
+    "data": [],
+    "destination": "device",
+    "operation": "read"
+  },
+  "stability": "experimental",
+  "streaming": false,
+  "summary": "Suggest how notes go on at the cursor; nothing is written"
+}

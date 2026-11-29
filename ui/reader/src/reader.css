@@ -1184,6 +1184,69 @@ body,
   color: var(--fg-muted);
 }
 
+.notes-editor .cm-math-drawn {
+  padding: 0 1px;
+  cursor: text;
+}
+
+.notes-editor .cm-math-drawn math {
+  font-size: 1.05em;
+}
+
+.notes-editor .cm-math-display {
+  display: block;
+  text-align: center;
+  margin: var(--space-1) 0;
+}
+
+.notes-editor .cm-math-unknown {
+  text-decoration: underline dotted var(--fg-muted);
+  text-underline-offset: 3px;
+}
+
+.notes-editor .cm-link-words {
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.notes-editor .cm-bullet {
+  color: var(--fg-muted);
+}
+
+.notes-editor .cm-ghost {
+  color: var(--fg-muted);
+  opacity: 0.8;
+}
+
+.notes-editor .cm-ghost-mark {
+  margin-inline-end: 3px;
+  color: var(--accent);
+  font-size: 0.8em;
+}
+
+.notes-editor .cm-ghost-keys {
+  margin-inline-start: var(--space-2);
+  padding: 0 4px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  font-size: var(--text-xs);
+  white-space: nowrap;
+}
+
+.notes-editor .cm-tooltip-autocomplete .cm-hint-preview {
+  display: inline-block;
+  min-width: 2.2em;
+  margin-inline-end: var(--space-2);
+  text-align: center;
+}
+
+.notes-editor .cm-tooltip-autocomplete .cm-completionDetail {
+  margin-inline-start: var(--space-2);
+  color: var(--fg-muted);
+  font-style: normal;
+}
+
 .loc-chip {
   display: inline-flex;
   align-items: center;

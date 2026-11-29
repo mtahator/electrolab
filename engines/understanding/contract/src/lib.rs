@@ -10,7 +10,7 @@ pub use ep_document_contract::ObjectRef;
 pub use ep_types::{BlobRef, PageRect};
 
 /// Contract version; experimental until a second host uses it (Draft 2.2 §8.3).
-pub const VERSION: &str = "0.4.0";
+pub const VERSION: &str = "0.5.0";
 
 /// Command names.
 pub mod commands {
@@ -30,6 +30,12 @@ pub mod commands {
     pub const FIGURES_SEEN: &str = "understanding.figures_seen";
     /// Suggest folders for papers (nothing is moved).
     pub const SUGGEST_FOLDERS: &str = "understanding.suggest_folders";
+    /// Formulas of notes as `MathML` (no model).
+    pub const MATH_MARKUP: &str = "understanding.math_markup";
+    /// Hints for writing formulas, and the paper's own symbols (no model).
+    pub const MATH_WORDS: &str = "understanding.math_words";
+    /// Suggest how notes go on at the cursor, from the notes and the paper.
+    pub const CONTINUE_NOTES: &str = "understanding.continue_notes";
 }
 
 /// Event names.
@@ -60,6 +66,8 @@ pub mod errors {
     pub const NOTHING_TO_SORT: &str = "nothing_to_sort";
     /// Too many papers at once.
     pub const TOO_MANY: &str = "too_many";
+    /// No words before the cursor to go on from.
+    pub const NOTHING_TO_CONTINUE: &str = "nothing_to_continue";
 }
 
 /// Ask for the answer to be streamed as `understanding.explaining` events.
@@ -511,6 +519,117 @@ pub struct FiguresSeen {
     /// Model that looked now.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub model: Option<String>,
+    /// Time taken.
+    pub total_ms: u64,
+}
+
+// ------------------------------------------------------------------------------- notes ----
+
+/// One formula to draw.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+pub struct MathFormula {
+    /// Its LaTeX, without the dollars.
+    pub latex: String,
+    /// On its own line (`$$…$$`).
+    #[serde(default)]
+    pub display: bool,
+}
+
+/// Input of `understanding.math_markup`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+pub struct MathMarkup {
+    /// The formulas, at most 500.
+    pub formulas: Vec<MathFormula>,
+}
+
+/// A formula as `MathML`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+pub struct DrawnFormula {
+    /// `<math>…</math>`, well-formed and escaped.
+    pub mathml: String,
+    /// Commands that could not be drawn; they are shown as written.
+    pub unknown: Vec<String>,
+}
+
+/// Output of `understanding.math_markup`: one for each formula, in order.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+pub struct MathDrawn {
+    /// The formulas drawn.
+    pub drawn: Vec<DrawnFormula>,
+}
+
+/// Input of `understanding.math_words`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+pub struct MathWordsRequest {
+    /// The paper's file, for its own symbols.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub file: Option<BlobRef>,
+}
+
+/// A hint for writing a formula.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+pub struct MathWord {
+    /// The command as written (`\frac`).
+    pub latex: String,
+    /// What is inserted; every `#` is a place to fill.
+    pub insert: String,
+    /// What it is, in a few words.
+    pub about: String,
+    /// Its kind: greek, operator, relation, arrow, big, function, structure, accent, font, space,
+    /// delimiter, environment, symbol.
+    pub group: String,
+    /// A small drawing of it (`MathML`).
+    pub preview: String,
+}
+
+/// A symbol the paper defines.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+pub struct PaperSymbol {
+    /// As LaTeX (`\rho`, `T_{in}`).
+    pub latex: String,
+    /// As the paper prints it.
+    pub printed: String,
+    /// What it means, word for word.
+    pub meaning: String,
+    /// 1-based page of its first definition.
+    pub page: u32,
+    /// A small drawing of it (`MathML`).
+    pub preview: String,
+}
+
+/// Output of `understanding.math_words`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+pub struct MathWords {
+    /// Every command that is drawn.
+    pub commands: Vec<MathWord>,
+    /// The paper's own symbols, at most 200, in the order they are defined.
+    pub paper: Vec<PaperSymbol>,
+}
+
+/// Input of `understanding.continue_notes`.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+pub struct ContinueNotes {
+    /// The paper's file.
+    pub file: BlobRef,
+    /// The notes before the cursor (the last 1,500 characters are read).
+    pub before: String,
+    /// The notes after the cursor (the first 300 characters are read).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub after: Option<String>,
+    /// Stream the suggestion as `understanding.explaining` events.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub stream: Option<Stream>,
+}
+
+/// Output of `understanding.continue_notes`: a suggestion; nothing is written.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+pub struct Continuation {
+    /// The text that would follow the cursor (may hold `$…$`).
+    pub text: String,
+    /// Passages of the paper it was given; the first is the one a location chip points at.
+    pub evidence: Vec<Evidence>,
+    /// Model that wrote it.
+    pub model: String,
     /// Time taken.
     pub total_ms: u64,
 }

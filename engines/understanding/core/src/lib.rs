@@ -8,12 +8,14 @@
 //! - [`formula`]: whether the units of a formula agree.
 //! - [`numbers`]: numbers in an answer that stand nowhere in what it was made from.
 //! - [`written`]: formulas of an answer as plain text.
+//! - [`mathml`]: formulas of notes as `MathML`, hints for writing them.
 #![deny(missing_docs)]
 #![allow(clippy::many_single_char_names)] // places, units and numbers of formulas
 
 pub mod abbreviations;
 pub mod formula;
 mod latex;
+pub mod mathml;
 pub mod numbers;
 pub mod symbols;
 pub mod table;

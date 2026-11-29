@@ -89,6 +89,8 @@ export interface Commands {
   "knowledge.find": { input: T.FindRequest; output: T.FindResult };
   /** The digest of a paper */
   "knowledge.get_digest": { input: T.DigestRequest; output: T.Digest | null };
+  /** Suggest how notes go on at the cursor; nothing is written */
+  "understanding.continue_notes": { input: T.ContinueNotes; output: T.Continuation };
   /** Explain an equation: meaning, symbols, units */
   "understanding.explain_equation": { input: T.ExplainRegion; output: T.ObjectExplanation };
   /** Explain a figure from what the paper says about it */
@@ -101,6 +103,10 @@ export interface Commands {
   "understanding.figures_seen": { input: T.FiguresSeenRequest; output: T.FiguresSeen };
   /** Look at the pictures of a paper, when the user agrees, and keep what was seen */
   "understanding.look_at_figures": { input: T.LookAtFigures; output: T.FiguresSeen };
+  /** Formulas of notes as MathML; no model */
+  "understanding.math_markup": { input: T.MathMarkup; output: T.MathDrawn };
+  /** Hints for writing formulas, with the paper's own symbols; no model */
+  "understanding.math_words": { input: T.MathWordsRequest; output: T.MathWords };
   /** Suggest folders for papers; nothing is moved */
   "understanding.suggest_folders": { input: T.SuggestFolders; output: T.FolderSuggestion };
   /** Answer a question from a table's cells; the number is computed */

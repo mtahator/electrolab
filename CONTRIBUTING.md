@@ -88,6 +88,7 @@ node e2e/find.mjs        target/release/electropaper-reader.exe <scratch> <scrat
 node e2e/understand.mjs  target/release/electropaper-reader.exe <scratch> <scratch>/out   # understanding papers by themselves; EP_LLM_DIR for the part with a model, EP_REAL_DATA=<copy of a library's data folder> to sort all its papers
 node e2e/models.mjs      target/release/electropaper-reader.exe <scratch> <scratch>/out   # automatic model search; EP_LLM_PARENT=<folder with real models below it>
 node e2e/explain.mjs     target/release/electropaper-reader.exe <scratch> <scratch>/out   # Explain (M5); EP_LLM_DIR=<folder with a known GGUF> for the part with a model
+node e2e/notes.mjs       target/release/electropaper-reader.exe <scratch> <scratch>/out   # writing notes: formatting, drawn formulas, hints; EP_LLM_DIR for Continue
 # intel.mjs options: EP_MODELS_DIR=<folder with egret-medium/ (and latex-ocr/)>, EP_FORMULA=1 (equation LaTeX check), EP_SCANNED_PDF=<image-only PDF>
 ```
 

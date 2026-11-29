@@ -14,6 +14,7 @@ ep-inference-contract = { path = "../../inference/contract" }
 ep-bus = { path = "../../../foundation/bus" }
 ep-types = { path = "../../../foundation/types" }
 parking_lot.workspace = true
+regex.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 tracing.workspace = true

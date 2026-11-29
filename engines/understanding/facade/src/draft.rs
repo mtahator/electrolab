@@ -21,6 +21,8 @@ pub(crate) struct Draft<'a> {
     /// How the answer begins.
     pub(crate) prefill: Option<String>,
     pub(crate) tokens: u32,
+    /// Keep formulas as LaTeX (notes) instead of writing them as plain text.
+    pub(crate) latex: bool,
 }
 
 /// Whether the check said the draft is right ("OK" first, as the prompt asks).
@@ -77,6 +79,7 @@ impl Understanding {
             let mut text = d.prefill.clone().unwrap_or_default();
             let bus = self.bus.read().clone();
             let clock = cx.clock.clone();
+            let latex = d.latex;
             Some(Forward(tokio::spawn(async move {
                 while let ep_bus::Recv::Event(e) = sub.recv().await {
                     if e.data["id"] != did.as_str() {
@@ -86,13 +89,14 @@ impl Understanding {
                     if let Some(bus) = bus.upgrade() {
                         bus.events().publish(
                             events::EXPLAINING,
-                            json!({ "id": id, "phase": "draft", "text": written::written_so_far(&text) }),
+                            json!({ "id": id, "phase": "draft", "text": if latex { text.clone() } else { written::written_so_far(&text) } }),
                             clock.now_ms(),
                         );
                     }
                 }
             })))
         });
+        let latex = d.latex;
         let mut req = LlmRequest::new(
             d.task,
             vec![Message::system(d.system), Message::user(d.question)],
@@ -108,7 +112,9 @@ impl Understanding {
                 serde_json::to_value(&req).unwrap_or_default(),
             )
             .await?;
-        said.content = written::written(&said.content);
+        if !latex {
+            said.content = written::written(&said.content);
+        }
         Ok(said)
     }
 

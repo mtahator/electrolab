@@ -414,6 +414,7 @@ impl Understanding {
                     data: data.clone(),
                     prefill,
                     tokens: level.draft,
+                    latex: false,
                 },
             )
             .await?;

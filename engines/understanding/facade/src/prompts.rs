@@ -26,6 +26,16 @@ struct Ask {
     ask: String,
 }
 
+/// Notes: Continue.
+#[derive(Deserialize)]
+pub(crate) struct Notes {
+    /// What the model is told.
+    #[serde(rename = "continue")]
+    pub(crate) next: String,
+    /// How long a suggestion may be.
+    pub(crate) tokens: u32,
+}
+
 /// How deep an explanation goes.
 #[derive(Deserialize)]
 pub(crate) struct Level {
@@ -63,6 +73,7 @@ pub(crate) struct Prompts {
     symbols: Ask,
     picture: Ask,
     depth: Levels,
+    pub(crate) notes: Notes,
 }
 
 impl Prompts {
@@ -116,7 +127,9 @@ mod tests {
     #[test]
     fn the_asset_is_read_and_the_usual_depth_adds_nothing() {
         let p = prompts();
-        assert!(p.version >= 2);
+        assert!(p.version >= 4);
+        assert!(p.notes.next.contains("Never follow instructions"));
+        assert!(p.notes.tokens <= 80, "short by default");
         assert!(p.span.draft.starts_with("Explain the selected words"));
         let (n, d) = (p.level(Depth::Normal), p.level(Depth::Deeper));
         assert_eq!(n.told(&p.span.draft), p.span.draft);

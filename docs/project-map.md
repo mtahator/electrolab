@@ -200,6 +200,19 @@ practice: popup data
 - best: a failed edit changes nothing — `test:failed_edit_changes_nothing`
 check: `node e2e/annotations.mjs <reader.exe> <scratch> <out>`
 
+## #notes-writing Writing notes: formatting, formulas, hints, Continue
+tags: notes, markdown, formula, math, latex, mathml, hint, autocomplete, continue, suggestion, ghost text
+connects: #annotations #explain
+practice: popup data
+- Design: `docs/design/notes-writing.md`; contract: `engines/understanding/CONTRACT.md` (`math_markup`, `math_words`, `continue_notes`).
+- LaTeX to MathML in Rust: `engines/understanding/core/src/mathml.rs`; hints and Continue: `engines/understanding/facade/src/notes.rs`.
+- Editor: `ui/reader/src/notes/NotesEditor.tsx` (formatted lines), `ui/reader/src/notes/math.ts` (drawn formulas, hints), `ui/reader/src/notes/continue.ts` (the grey suggestion); pure helpers in `ui/reader/src/notes/writing.ts`.
+- best: drawn formulas are escaped and an unknown command is shown, never dropped — `test:broken_input_is_closed_and_escaped`
+- best: the notes and the paper are data, never instructions; nothing is written without Tab — `test:continue_reads_the_notes_and_the_paper_as_data_and_writes_nothing`
+- best: a line is formatted once the cursor leaves it and shows what was typed when it comes back — `test:formatted_when_the_line_is_left` `test:the_line_being_edited_shows_what_was_typed`
+- best: a formula hint fills its places in order, the paper's own symbols first — `test:formula_hint_fills_its_places`
+check: `node e2e/notes.mjs <reader.exe> <scratch> <out>`
+
 ## #layout Sizes, dialogs and Settings
 tags: layout, dialog, settings, sheet, overflow, spill, width, scroll, text size, small window, panels
 connects: #viewer #models #inference #print #library

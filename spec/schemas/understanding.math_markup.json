@@ -1,0 +1,90 @@
+{
+  "command": "understanding.math_markup",
+  "input": {
+    "$defs": {
+      "MathFormula": {
+        "description": "One formula to draw.",
+        "properties": {
+          "display": {
+            "default": false,
+            "description": "On its own line (`$$…$$`).",
+            "type": "boolean"
+          },
+          "latex": {
+            "description": "Its LaTeX, without the dollars.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "latex"
+        ],
+        "type": "object"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "Input of `understanding.math_markup`.",
+    "properties": {
+      "formulas": {
+        "description": "The formulas, at most 500.",
+        "items": {
+          "$ref": "#/$defs/MathFormula"
+        },
+        "type": "array"
+      }
+    },
+    "required": [
+      "formulas"
+    ],
+    "title": "MathMarkup",
+    "type": "object"
+  },
+  "output": {
+    "$defs": {
+      "DrawnFormula": {
+        "description": "A formula as `MathML`.",
+        "properties": {
+          "mathml": {
+            "description": "`<math>…</math>`, well-formed and escaped.",
+            "type": "string"
+          },
+          "unknown": {
+            "description": "Commands that could not be drawn; they are shown as written.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "mathml",
+          "unknown"
+        ],
+        "type": "object"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "Output of `understanding.math_markup`: one for each formula, in order.",
+    "properties": {
+      "drawn": {
+        "description": "The formulas drawn.",
+        "items": {
+          "$ref": "#/$defs/DrawnFormula"
+        },
+        "type": "array"
+      }
+    },
+    "required": [
+      "drawn"
+    ],
+    "title": "MathDrawn",
+    "type": "object"
+  },
+  "permission": {
+    "data": [],
+    "destination": "device",
+    "operation": "read"
+  },
+  "stability": "experimental",
+  "streaming": false,
+  "summary": "Formulas of notes as MathML; no model"
+}

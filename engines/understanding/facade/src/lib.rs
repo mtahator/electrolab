@@ -1,6 +1,6 @@
 //! Understanding engine facade: `understanding.explain_span` (P1.M5.UND.2).
 //!
-//! Objects on the page: `objects` (P1.M5.UND.3–5). A fast draft from the nearby text, streamed; meanwhile the paper is searched for the
+//! Objects on the page: `objects` (P1.M5.UND.3–5). Writing notes: `notes`. A fast draft from the nearby text, streamed; meanwhile the paper is searched for the
 //! selection; then the model checks the draft against those passages and either agrees or
 //! corrects it (spike S3: 83% → 98% correct with Qwen3-4B). The engine uses the Document and
 //! Inference engines through their contracts only, over the bus.
@@ -8,6 +8,7 @@
 mod draft;
 mod equations;
 mod figures;
+mod notes;
 mod objects;
 mod prompts;
 mod sorting;
@@ -44,6 +45,8 @@ pub struct Understanding {
     bus: RwLock<Weak<Bus>>,
     /// What was seen in figures is kept by one at a time.
     keeping: tokio::sync::Mutex<()>,
+    /// The symbols each paper defines, by file hash, once they are read.
+    symbols: parking_lot::Mutex<std::collections::HashMap<String, Vec<contract::PaperSymbol>>>,
 }
 
 fn failed(kind: &str, message: impl Into<String>) -> CommandError {
@@ -374,6 +377,7 @@ impl Understanding {
                     ),
                     prefill: Some(begin),
                     tokens: level.draft,
+                    latex: false,
                 }
             ),
             self.passages(cx, &i)
@@ -549,6 +553,45 @@ impl Understanding {
             move |cx, i: FiguresSeenRequest| {
                 let me = me.clone();
                 async move { me.figures_seen(&cx, i).await }
+            },
+        )?;
+        let me = self.clone();
+        bus.register(
+            Spec {
+                name: cmd::MATH_MARKUP,
+                summary: "Formulas of notes as MathML; no model",
+                stability: Stability::Experimental,
+                permission: Permission::read(),
+            },
+            move |_cx, i: contract::MathMarkup| {
+                let me = me.clone();
+                async move { me.math_markup(&i) }
+            },
+        )?;
+        let me = self.clone();
+        bus.register(
+            Spec {
+                name: cmd::MATH_WORDS,
+                summary: "Hints for writing formulas, with the paper's own symbols; no model",
+                stability: Stability::Experimental,
+                permission: Permission::read(),
+            },
+            move |cx, i: contract::MathWordsRequest| {
+                let me = me.clone();
+                async move { me.math_words(&cx, i).await }
+            },
+        )?;
+        let me = self.clone();
+        bus.register(
+            Spec {
+                name: cmd::CONTINUE_NOTES,
+                summary: "Suggest how notes go on at the cursor; nothing is written",
+                stability: Stability::Experimental,
+                permission: Permission::read(),
+            },
+            move |cx, i: contract::ContinueNotes| {
+                let me = me.clone();
+                async move { me.continue_notes(&cx, i).await }
             },
         )?;
         Ok(())

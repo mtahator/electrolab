@@ -1,6 +1,6 @@
 # Understanding engine — contract
 
-Version: 0.4.0      Stability: experimental      Tier: T1
+Version: 0.5.0      Stability: experimental      Tier: T1
 Crates: `ep-understanding-contract` (types), `ep-understanding-core` (pure: tables, symbols, units, numbers), `ep-understanding` (facade)
 
 ## Purpose
@@ -17,6 +17,9 @@ Explain and understand a paper (Draft 2.2 §14.5). Phase 1 builds the Reader com
 | `understanding.table_answer` | `TableQuestion` → `TableAnswer` | read |
 | `understanding.look_at_figures` | `LookAtFigures` → `FiguresSeen` (kept with the paper) | create |
 | `understanding.figures_seen` | `{ paper, file }` → `FiguresSeen` (what is kept; no model) | read |
+| `understanding.math_markup` | `MathMarkup { formulas: [{ latex, display? }] }` → `MathDrawn { drawn: [{ mathml, unknown }] }` (no model; at most 500) | read |
+| `understanding.math_words` | `MathWordsRequest { file? }` → `MathWords { commands, paper }` (formula hints; no model) | read |
+| `understanding.continue_notes` | `ContinueNotes { file, before, after?, stream? }` → `Continuation { text, evidence, model, total_ms }` (streamed when `stream` is set) | read |
 
 `ExplainRequest { file: BlobRef, page, selection, before?, after?, depth?: simpler | normal | deeper, stream?: { id } }`
 - `selection` is the selected text (a word, term, symbol or sentence); `before` / `after` are up to 500 characters of the text around it on the page. When they are missing, the engine reads them from the page.
@@ -32,6 +35,11 @@ Error kinds: those of `inference.complete` (`no_model`, `no_runtime`, …), plus
 - It sees the title and the first 220 characters of the first page, in the data section. At most 300 papers, 25 per question.
 - Progress: `understanding.sorting { id, step: reading | thinking | sorting, done, total }`. Cancelling stops the model. Error kinds: `nothing_to_sort`, `too_many`, and those of `inference.complete`.
 - Model: the one chosen for the task `sort`.
+
+### Writing notes (founder request, 2026-11-29; design `docs/design/notes-writing.md`)
+- `math_markup` draws LaTeX as MathML Core in Rust (`core/src/mathml.rs`): the output is always well-formed and escaped; a command it does not know is shown as written and named in `unknown`.
+- `math_words` gives every command it draws (`insert` has a `#` for each place to fill, `preview` is its MathML) and, with `file`, the paper's own symbols (`PaperSymbol { latex, printed, meaning, page, preview }`, at most 200, first definition), found by code in the first 60 pages and kept in memory while the app runs.
+- `continue_notes` suggests the next sentence or two after the cursor. The notes (last 1,500 characters before, 300 after) and the passages of the paper they are about (pages of their location chips first, then a search; at most 5) with its equations and symbols are sent in the data section, never as instructions. Whole sentences only; it may hold `$…$`. Nothing is written: the window keeps it only on the person's Tab. `evidence[0]` is the passage a kept suggestion's chip points at. Streams as `understanding.explaining { id, phase: draft, text }`. Model task `notes.continue`. Error kinds: `nothing_to_continue`, and those of `inference.complete`.
 
 ### Objects on the page (P1.M5.UND.3–6, 8; 2026-11-25)
 
@@ -102,6 +110,7 @@ Error kinds besides those above: `no_object`, `not_a_table`, `too_large`, `empty
 - Golden Explain set (P0.C.2) with the real model when present: ≥ the S3 result (98% correct after the check with Qwen3-4B).
 
 ## Changelog
+- 0.5.0 (2026-11-29): writing notes — `math_markup` (formulas drawn as MathML, no model), `math_words` (formula hints with the paper's own symbols), `continue_notes` (a suggestion on request, evidence with it); prompts version 4.
 - 0.4.0 (2026-11-25): objects (`explain_region`, `explain_equation`, `explain_figure`, `table_answer`, `look_at_figures`, `figures_seen`), depth, prompts as an asset; `explain_span` begins an abbreviation with the paper's own words; golden set.
 - 0.3.1 (2026-11-24): any number of papers fits one question; a part that cannot be read stays where it is instead of failing the whole.
 - 0.3.0 (2026-11-24): `about` of a paper (its summary) is used instead of its first page.
