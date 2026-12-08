@@ -16,10 +16,12 @@ export interface SelectionBarProps {
   onCite: () => void;
   onAddToNotes: () => void;
   onExplain: () => void;
+  /** Where the selected term is defined and used (P1.M6.KNO.9). */
+  onUsage: () => void;
 }
 
 export function SelectionBar(props: SelectionBarProps): JSX.Element {
-  const W = 460;
+  const W = 490;
   const left = Math.max(8, Math.min(window.innerWidth - W - 8, props.at.left + props.at.width / 2 - W / 2));
   const above = props.at.top - 48;
   const top = above < 60 ? props.at.bottom + 8 : above;
@@ -48,6 +50,7 @@ export function SelectionBar(props: SelectionBarProps): JSX.Element {
       <span class="bar-sep" />
       <IconButton icon="message-circle-plus" size="sm" label={t("annot.comment")} onClick={props.onComment} />
       <IconButton icon="notebook-pen" size="sm" label={t("notes.add_to_notes")} onClick={props.onAddToNotes} />
+      <IconButton icon="search" size="sm" label={t("terms.action")} onClick={props.onUsage} />
       <IconButton icon="copy" size="sm" label={t("annot.copy")} shortcut="Ctrl+C" onClick={props.onCopy} />
       <IconButton icon="quote" size="sm" label={t("annot.cite_hint")} shortcut="Ctrl+Shift+C" onClick={props.onCite} />
     </div>

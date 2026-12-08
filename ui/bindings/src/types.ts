@@ -808,6 +808,18 @@ export interface Explanation {
   timings: ExplainTimings;
 }
 
+/** Input of `knowledge.fetch_fulltext`. */
+export interface FetchFulltext {
+  /** The work; its open-access PDF is fetched. */
+  work: Work;
+}
+
+/** Output of `knowledge.fetch_fulltext`. */
+export interface Fetched {
+  /** The paper added to the library. */
+  paper: PaperId;
+}
+
 /** What was seen in one figure. */
 export type FigureSeen = {
   /** When (ms since 1970). */
@@ -1005,6 +1017,16 @@ export interface IndexRequest {
   force?: boolean;
   /** The paper. */
   paper: PaperId;
+}
+
+/** Input of `knowledge.judge`. */
+export interface JudgeRequest {
+  /** What it is judged against (a question, a sentence, or a term). */
+  about: string;
+  /** Which judge: `answers_question`, `supports_claim` or `is_definition`. */
+  judge: string;
+  /** What is judged (a passage, or a sentence). */
+  text: string;
 }
 
 /**
@@ -1492,6 +1514,34 @@ export type MoveCollection = {
   parent?: unknown & (CollectionId | null);
 };
 
+/** One request to the network (event `knowledge.network`, `knowledge.network_log`). */
+export interface NetworkEntry {
+  /** When (Unix ms). */
+  at_ms: number;
+  /** Answered from the cache, without the network. */
+  cached: boolean;
+  /** How long it took. */
+  ms: number;
+  /** Which source. */
+  source: ScholarName;
+  /** HTTP status (0: no answer). */
+  status: number;
+  /** What was asked. */
+  url: string;
+}
+
+/** Input of `knowledge.network_log`. */
+export type NetworkLogRequest = {
+  /** Most entries, newest first (default 200). */
+  limit?: number | null;
+};
+
+/** Whether scholarly sources may be asked (`knowledge.network_setting`, `knowledge.set_network`). */
+export interface NetworkSetting {
+  /** The person allows asking scholarly sources (off until they turn it on). */
+  allowed?: boolean;
+}
+
 /** A folder to make. */
 export type NewFolder = {
   /** Name (an existing folder of this name in the same place is used). */
@@ -1625,6 +1675,14 @@ export interface PageColors {
   background: string;
   /** Text and lines. */
   foreground: string;
+}
+
+/** How often a term stands on a page. */
+export interface PageCount {
+  /** Times. */
+  count: number;
+  /** 1-based page. */
+  page: number;
 }
 
 /** Objects of one page. */
@@ -2090,6 +2148,26 @@ export type Reference = {
   year?: string | null;
 };
 
+/** One entry of a paper's reference list (`knowledge.references`). */
+export type ReferenceEntry = {
+  /** The paper is in the library. */
+  in_library?: PaperId | null;
+  /** 0-based position in the list. */
+  index: number;
+  /** Printed label ("12" for "[12]"). */
+  label?: string | null;
+  /** 1-based page of the entry. */
+  page: number;
+  /** The entry's box on that page. */
+  rect: PageRect;
+  /** The work was looked up in scholarly sources. */
+  resolved?: boolean;
+  /** The entry as printed. */
+  text: string;
+  /** What is known of it: from the entry alone, or resolved. */
+  work?: Work | null;
+};
+
 /** Output of `document.region`. */
 export type RegionHit = {
   /** The region as a PNG. */
@@ -2183,6 +2261,16 @@ export interface Rendered {
   width_px: number;
 }
 
+/** Input of `knowledge.resolve_reference`. */
+export interface ResolveReference {
+  /** 0-based index in its reference list. */
+  index: number;
+  /** Look it up in scholarly sources (needs the network allowed). */
+  network?: boolean;
+  /** The citing paper. */
+  paper: PaperId;
+}
+
 /**
  * Input of `workspace.restore_notes`: bring back an earlier version (saved as a new version, so
  * restoring can itself be undone by restoring again).
@@ -2217,6 +2305,19 @@ export type SaveReadingState = {
   view_mode?: ViewMode;
   /** Zoom. */
   zoom?: unknown & (ZoomSpec | null);
+};
+
+/** A scholarly source. */
+export type ScholarName = "open_alex" | "semantic_scholar" | "arxiv" | "crossref" | "europe_pmc" | "entry";
+
+/** Input of `knowledge.scholar_search`. */
+export type ScholarSearch = {
+  /** Most works (default 10). */
+  limit?: number | null;
+  /** Words to look for. */
+  query: string;
+  /** Which sources (missing: OpenAlex, then Semantic Scholar). */
+  sources?: ScholarName[] | null;
 };
 
 /** Which parts of the papers are searched. */
@@ -2535,6 +2636,30 @@ export interface TermCount {
   total: number;
 }
 
+/** Input of `knowledge.term_usage`. */
+export interface TermRequest {
+  /** The paper. */
+  paper: PaperId;
+  /** The term as the person picked it (`Reynolds number`, `C_p`, `PINN`). */
+  term: string;
+}
+
+/** Output of `knowledge.term_usage`. */
+export interface TermUsage {
+  /** Places that define it, first one first. */
+  definitions: Use[];
+  /** Every form looked for: as written, its abbreviation or written-out form. */
+  forms: string[];
+  /** Times per page, pages in order. */
+  per_page: PageCount[];
+  /** The term asked. */
+  term: string;
+  /** Times it stands in the paper (all forms, the references left out). */
+  total: number;
+  /** The other places, in page order. */
+  uses: Use[];
+}
+
 /** A run of characters (a word or a line) and its box. */
 export interface TextSpan {
   /** One past the last character. */
@@ -2576,6 +2701,36 @@ export interface UnitsCheck {
 /** Whether the units of a formula agree. */
 export type UnitsResult = "consistent" | "inconsistent" | "unknown";
 
+/** One place a term stands. */
+export interface Use {
+  /** The sentence defines the term. */
+  defines: boolean;
+  /** The form found, as written. */
+  matched: string;
+  /** 1-based page. */
+  page: number;
+  /** Where the form stands on the page. */
+  quads: PageQuad[];
+  /** The words around it. */
+  quote: string;
+}
+
+/** A judge's answer. */
+export type Verdict = {
+  /** The judge. */
+  judge: string;
+  /** The model that judged. */
+  model?: string | null;
+  /** The model's grade, 0 to 1. */
+  score: number;
+  /** Where yes begins. */
+  threshold: number;
+  /** The judge's asset version. */
+  version: number;
+  /** The answer. */
+  yes: boolean;
+};
+
 /** How pages are laid out. */
 export type ViewMode = "continuous" | "single" | "two_page";
 
@@ -2599,6 +2754,64 @@ export type VisionRead = {
   pictures: LlmPicture[];
   /** Stream the texts, and say what is done, with this id. */
   stream?: LlmStream | null;
+};
+
+/** A paper as scholarly sources know it. */
+export type Work = {
+  /** Abstract. */
+  abstract?: string | null;
+  /** Authors, as "Given Family" when known. */
+  authors?: string[];
+  /** Times cited, when a source says. */
+  cited_by?: number | null;
+  /** Identifiers. */
+  ids?: WorkIds;
+  /** Links. */
+  links?: WorkLinks;
+  /** A free copy is known. */
+  open_access?: boolean;
+  /** The sources it was put together from. */
+  sources?: ScholarName[];
+  /** Title. */
+  title: string;
+  /** Journal, conference or repository. */
+  venue?: string | null;
+  /** Year. */
+  year?: number | null;
+};
+
+/** Identifiers of a work. */
+export type WorkIds = {
+  /** arXiv identifier without version (`2111.12066`). */
+  arxiv?: string | null;
+  /** DOI, lowercase, without `https://doi.org/`. */
+  doi?: string | null;
+  /** OpenAlex id (`W2741809807`). */
+  openalex?: string | null;
+  /** PubMed Central id. */
+  pmcid?: string | null;
+  /** PubMed id. */
+  pmid?: string | null;
+  /** Semantic Scholar paper id. */
+  s2?: string | null;
+};
+
+/** Where a work can be read. */
+export type WorkLinks = {
+  /** `https://doi.org/…`. */
+  doi?: string | null;
+  /** The work's page at its source. */
+  page?: string | null;
+  /** An open-access PDF. */
+  pdf?: string | null;
+};
+
+/** Input of `knowledge.citing` and `knowledge.related`. */
+export type WorkRequest = {
+  /** Most works (default 10). */
+  limit?: number | null;
+  /** The work. */
+  work: Work;
 };
 
 /** How far to zoom when going to a location. */

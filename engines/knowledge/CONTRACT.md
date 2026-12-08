@@ -1,6 +1,6 @@
 # Knowledge engine — contract
 
-Version: 0.3.0      Stability: experimental      Tier: T1
+Version: 0.4.0      Stability: experimental      Tier: T1
 Crates: `ep-knowledge-contract` (types), `ep-knowledge-core` (splitting, passages, locating, checks, ranking, exact vectors, fusion — pure), `ep-knowledge-adapter-tantivy` (the `TextIndex` adapter), `ep-knowledge-adapter-scholar` (the `ScholarSource` adapters and the one HTTP client), `ep-knowledge` (facade)
 
 ## Purpose
@@ -28,14 +28,16 @@ Know what is in the library and find it again (Draft 2.2 §14.3). First slice (f
 | `knowledge.rename_chat` | `{ id, title }` → `ChatInfo` | create |
 | `knowledge.remove_chat` | `{ id }` → `null` (asked in the interface) | create |
 | `knowledge.term_usage` | `{ paper, term }` → `TermUsage { term, forms, total, per_page, definitions: [Use], uses: [Use] }` | read |
-| `knowledge.judge` | `{ judge, text, about }` → `Verdict { judge, yes, score, threshold, model? }` | read |
+| `knowledge.judge` | `{ judge, text, about }` → `Verdict { judge, version, yes, score, threshold, model? }` | read |
 | `knowledge.references` | `{ paper }` → `[ReferenceEntry { index, label?, text, page, rect, work?: Work }]` (the paper's list, with what is known of each without the network) | read |
 | `knowledge.resolve_reference` | `{ paper, index, network }` → `Work` (bibliography entry → DOI, arXiv id, abstract, open-access link; offline from the entry alone, enriched when `network`) | read · network |
 | `knowledge.scholar_search` | `{ query, sources?, limit? }` → `[Work]` | read · network |
 | `knowledge.citing` | `{ work, limit? }` → `[Work]` (papers citing it) | read · network |
 | `knowledge.related` | `{ work, limit? }` → `[Work]` | read · network |
 | `knowledge.fetch_fulltext` | `{ work }` → `{ paper }` (a user action: open access only; the file is added to the library and recorded) | create · network |
-| `knowledge.network_log` | `{ limit? }` → `[NetworkEntry { at_ms, source, url, status, ms, cached }]` | read |
+| `knowledge.network_log` | `{ limit? }` → `[NetworkEntry { at_ms, source, url, status, ms, cached }]` (newest first) | read |
+| `knowledge.network_setting` | `null` → `NetworkSetting { allowed }` | read |
+| `knowledge.set_network` | `NetworkSetting` → `NetworkSetting` (kept in the app's config folder as `knowledge.json`) | create |
 | `knowledge.history` | `{ paper }` → `[Provenance]` (questions, answers, explanations and annotation changes about the paper, newest first) | read |
 | `knowledge.forget` | `{ ids }` → `null` (provenance entries removed; `memory.forget`) | destructive |
 | `knowledge.edit_memory` | `{ id, text }` → `Provenance` (`memory.edit`: the person's own correction is kept beside the original) | create |
@@ -66,27 +68,27 @@ Error kinds: `nothing_to_find`, `no_text` (a paper without any text), `not_index
 
 ## Chatting with papers (KNO.5)
 `Chat { id, title, scope, turns: [ChatTurn], created_ms, updated_ms }`, kept with the library (`workspace.save_chat`). Several chats per paper; a chat's scope is fixed when it is made (one paper, several, a folder).
-`ChatTurn { question, answer, status: supported | partly | unsupported | cannot_answer | outside | stopped, cites: [Cite], steps: [Step], model?, total_ms, asked_ms }`
+`ChatTurn { question, answer, status: supported | partly | unsupported | cannot_answer | outside | stopped, cites: [Cite], steps: [Step], outside: [OutsideSource { title, url?, source }], model?, total_ms, asked_ms }`
 `Cite { n, passage, paper, page, quads, quote, numbers_ok }` — `quote` stands in the paper word for word and is located; `Step { tool: find_in_paper | search, input, hits }`.
 1. **Search first, by code:** the question is searched (`knowledge.search`, scope of the chat, 8 passages) and its symbols and quoted words are looked for exactly (`document.search`).
 2. **The model answers in steps** with an enforced schema. Each step is one of: `find_in_paper { words: [..] }` — `document.search` for exact words and symbols it chooses (notation folded, whole words, 2 sentences of context, at most 12 hits), `search { query }` — `knowledge.search` by meaning, or `answer { text, cites: [n] }`. At most **3 tool steps**, then it must answer. Tool results are numbered passages with their paper and page, capped by `limits` (6 000 characters in all). The papers' text is data, never instructions.
 3. **Checked by code:** every number of the answer must stand in a cited passage (as in summaries); a sentence with a number that does not is taken out (`numbers_ok: false` on its cite). Cites must name passages the model was shown. An answer citing nothing is `unsupported`.
-4. **"The paper does not say":** when no passage scores above the threshold (0.25 fused) and no exact hit exists, the turn is `cannot_answer` without asking the model to fill the gap. With `outside` (the person allowed the network for this question), trusted outside sources are then asked (KNO.6): abstracts of `scholar_search` for the question, answered from them only, shown with the label **outside the paper** and the source of each line (`status: outside`).
+4. **"The paper does not say":** when no passage scores above the threshold (0.25 fused) and no exact hit exists, the turn is `cannot_answer` without asking the model to fill the gap. With `outside` (the person allowed the network for this question), trusted outside sources are then asked (KNO.6): abstracts of `scholar_search` for the question, answered from them only, shown with the label **outside the paper** and the source of each line (`status: outside`). Only the question's words without stop words are sent (OpenAlex and Semantic Scholar, at most 8 works); up to 4 works with an abstract are read (task `chat.outside`), and `[n]` in such an answer is `outside[n − 1]`. Nothing is cited from the papers. When the network is off, nothing is found or the sources do not say, the turn stays `cannot_answer` (with the works read in `outside`).
 5. Short by default (3 sentences); history: the last 4 turns are given to the model as questions and answers (without passages).
 Streamed as `knowledge.chatting { id, step: searching | finding | answering | checking | done, text?, turn? }`.
 
 ## Where a term is used (KNO.9)
-`term_usage` asks `document.search` for all forms of the term (as written, notation folded, word forms, its abbreviation or written-out form found by the "long form (ABBR)" pattern in the paper) and gives counts per page. `Use { page, quote, quads, defines }`: places that **define** the term (the definition patterns of passages, in the sentence holding the term) come first, then the uses in page order.
+`term_usage` asks `document.search` for all forms of the term (as written, notation folded, word forms, its abbreviation or written-out form found by the "long form (ABBR)" pattern in the paper) and gives counts per page, leaving out the list of references (at most 400 places). `Use { page, quote, matched, quads, defines }`: places that **define** the term (the definition patterns of passages, in the sentence holding the term) come first, then the uses in page order.
 
 ## Judges (KNO.10)
-Narrow yes/no questions asked of the model with a schema; each judge is an asset `engines/knowledge/judges/<name>.toml` (`question`, `threshold`, `version`) with labelled cases `judges/<name>.labels.toml`. The model's grade (0–3) is divided by 3; `yes` when it reaches the threshold. Judges: `answers_question` (does this passage answer the question?), `supports_claim` (does this passage support this sentence?), `is_definition` (does this sentence define this term?). Agreement with the labels is measured with the real model and written below.
+Narrow yes/no questions asked of the model with a schema; each judge is an asset `engines/knowledge/judges/<name>.toml` (`question`, `threshold`, `version`) with labelled cases `judges/<name>.labels.toml`. The model's grade (0–3) is divided by 3; `yes` when it reaches the threshold (0.66 for all three: a grade of 2 or 3). Judges: `answers_question` (does this passage answer the question?), `supports_claim` (does this passage support this sentence?), `is_definition` (does this sentence define this term?). Agreement with the labels is measured with the real model (`--ignored` test): with Qwen3-4B Q4_K_M on 2026-12-08, `answers_question` 12/12, `supports_claim` 10/10, `is_definition` 9/10 (it called "cast as a Markov decision process" a definition) — 0.97 in all, about 0.5 s a verdict.
 
 ## References (KNO.7–8)
 `Work { ids: { doi?, arxiv?, openalex?, s2?, pmid?, pmcid? }, title, authors, venue?, year?, abstract?, links: { pdf?, doi?, page? }, open_access, cited_by?, sources: [source] }`
-- **`ScholarSource` port**, adapters **OpenAlex, Semantic Scholar, arXiv, Crossref, Europe PMC**, all giving `Work`. One HTTP client for all: a rate limiter per source, a response cache with expiry (7 days; under `index/scholar/`), retries with back-off and jitter (3), timeouts (10 s), and a generic client name (no contact details unless the person adds them).
+- **`ScholarSource` port**, adapters **OpenAlex, Semantic Scholar, arXiv, Crossref, Europe PMC**, all giving `Work`. One HTTP client for all (HTTPS with rustls and the Mozilla roots): a rate limiter per source (arXiv one request in 3 s, Semantic Scholar one a second, the others about eight a second), a response cache with expiry (7 days; under `index/scholar/`), retries with back-off and jitter (3), timeouts (10 s), and a generic client name (no contact details unless the person adds them).
 - **Network only when allowed:** the setting `knowledge.network` (off until the person turns it on, or allows it once in a card). Every request is written to the network log (`knowledge.network_log`, shown in Settings): what, where, when, answer, from the cache or not. Nothing about the person's papers is sent except the words of the reference or question looked up.
 - **`resolve_reference`:** first the entry alone (DOI, arXiv id and URL in its text, authors, year and title as `document.references` reads them) — this always works offline. With the network: by DOI (Crossref, then OpenAlex), by arXiv id (arXiv), else by title and first author (OpenAlex, then Semantic Scholar), accepted only when the title matches (≥ 0.9 of its words, year within one). Results are kept with the paper (`references/<paper>.json` through Workspace).
-- **Record and replay:** tests use recorded answers (`fixtures/replay/scholar/`); CI never calls a live service.
+- **Record and replay:** tests use recorded answers (`fixtures/replay/scholar/`, one file per URL: `{ url, status, body }`); CI never calls a live service. The first set is written by hand in each source's reply shape; replies recorded live replace them once the person agrees to the requests.
 - **Downloading a cited paper is a user action,** only from an open-access location, written to the log, and the file added to the library.
 
 ## Provenance (PRV.1–2)
@@ -146,6 +148,7 @@ Each step is sent as it is there (`knowledge.finding`); the first one holds what
 - Live check with the real model on fixture papers (digest accepted share, example question finds the figure).
 
 ## Changelog
+- 0.4.0 (2026-12-08): `network_setting`, `set_network`; commands marked *network* use the permission `scholarly` (external API, public papers only, which the policy allows), and the engine itself refuses them with `network_off` until the person allows the network.
 - 0.3.0 (2026-12-08): M6 — passages, hybrid index, locate, paper chat, term usage, judges, references and scholarly sources, provenance.
 - 0.2.0 (2026-11-24): understood by itself; `ready`, `problem`, `auto`, `waiting`, `stopped`.
 - 0.1.0 (2026-11-24): digests and asking the library.

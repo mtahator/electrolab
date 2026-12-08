@@ -1,0 +1,117 @@
+{
+  "command": "knowledge.network_log",
+  "input": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "Input of `knowledge.network_log`.",
+    "properties": {
+      "limit": {
+        "description": "Most entries, newest first (default 200).",
+        "format": "uint32",
+        "minimum": 0,
+        "type": [
+          "integer",
+          "null"
+        ]
+      }
+    },
+    "title": "NetworkLogRequest",
+    "type": "object"
+  },
+  "output": {
+    "$defs": {
+      "NetworkEntry": {
+        "description": "One request to the network (event `knowledge.network`, `knowledge.network_log`).",
+        "properties": {
+          "at_ms": {
+            "description": "When (Unix ms).",
+            "format": "int64",
+            "type": "integer"
+          },
+          "cached": {
+            "description": "Answered from the cache, without the network.",
+            "type": "boolean"
+          },
+          "ms": {
+            "description": "How long it took.",
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "source": {
+            "$ref": "#/$defs/ScholarName",
+            "description": "Which source."
+          },
+          "status": {
+            "description": "HTTP status (0: no answer).",
+            "format": "uint16",
+            "maximum": 65535,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "url": {
+            "description": "What was asked.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "at_ms",
+          "source",
+          "url",
+          "status",
+          "ms",
+          "cached"
+        ],
+        "type": "object"
+      },
+      "ScholarName": {
+        "description": "A scholarly source.",
+        "oneOf": [
+          {
+            "const": "open_alex",
+            "description": "openalex.org.",
+            "type": "string"
+          },
+          {
+            "const": "semantic_scholar",
+            "description": "semanticscholar.org.",
+            "type": "string"
+          },
+          {
+            "const": "arxiv",
+            "description": "arxiv.org.",
+            "type": "string"
+          },
+          {
+            "const": "crossref",
+            "description": "crossref.org.",
+            "type": "string"
+          },
+          {
+            "const": "europe_pmc",
+            "description": "europepmc.org.",
+            "type": "string"
+          },
+          {
+            "const": "entry",
+            "description": "The bibliography entry itself (no network).",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "items": {
+      "$ref": "#/$defs/NetworkEntry"
+    },
+    "title": "Array_of_NetworkEntry",
+    "type": "array"
+  },
+  "permission": {
+    "data": [],
+    "destination": "device",
+    "operation": "read"
+  },
+  "stability": "experimental",
+  "streaming": false,
+  "summary": "What was asked of scholarly sources"
+}

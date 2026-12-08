@@ -1,17 +1,20 @@
 // The popover that shows a figure, table, equation, region or reference in place (P1.M4.LNK.3,
-// OBJ.5, EQ.3, TAB.2). One at a time; Esc or a click elsewhere closes it; "Go to" moves the view
+// OBJ.5, EQ.3, TAB.2; the citation card of P1.M6.UI.4). One at a time; Esc or a click elsewhere closes it; "Go to" moves the view
 // and Back returns to the sentence.
 
 import type { BlobRef, DocObject, Reference, RegionHit } from "@electropaper/bindings";
 import { Button, Card, IconButton, type IconName, Skeleton, showToast, t } from "@electropaper/kit";
-import { For, type JSX, Show, createResource, onCleanup, onMount } from "solid-js";
+import { For, type JSX, Show, createResource, createSignal, onCleanup, onMount } from "solid-js";
 
 import { canExplain, explain } from "../assistant/explain";
 import { bus, openExternal, renderUrl } from "../host";
 import { quoteToNotes } from "../notes/state";
+import { type Entry, byline, openPaper, referencesOf } from "../references/state";
+import { WorkView } from "../references/WorkView";
 import { copyImage, kindOf, nameOf } from "./objects";
 import { hoverLeave, hoverStay, type Peek, peek, setPeek, setSettingsOpen, setTableOpen, tableOpen } from "./state";
 import { TableView } from "./TableView";
+import { TermPeek } from "./TermPeek";
 
 const W = 420;
 
@@ -31,7 +34,7 @@ function place(at: DOMRect, h = 360): JSX.CSSProperties {
 }
 
 const refsCache = new Map<string, Promise<Reference[]>>();
-function referencesOf(file: BlobRef): Promise<Reference[]> {
+function plainReferences(file: BlobRef): Promise<Reference[]> {
   let p = refsCache.get(file.hash);
   if (!p) {
     p = bus("document.references", { file }).catch(() => []);
@@ -79,7 +82,9 @@ export function PeekHost(props: { paper: string; goTo: (page: number, y: number)
       {(p) => (
         <div class="peek" ref={box} style={place(p.at)} onPointerEnter={hoverStay} onPointerLeave={() => p.hover && hoverLeave()}>
           {p.kind === "citation" ? (
-            <CitationPeek p={p} goTo={props.goTo} />
+            <CitationPeek p={p} paper={props.paper} goTo={props.goTo} />
+          ) : p.kind === "term" ? (
+            <TermPeek paper={p.paper} term={p.term} goTo={props.goTo} />
           ) : p.kind === "loading" ? (
             <Card title={p.title} icon="image" onClose={() => setPeek(null)} closeLabel={t("common.close")}>
               <Skeleton lines={4} />
@@ -94,35 +99,75 @@ export function PeekHost(props: { paper: string; goTo: (page: number, y: number)
   );
 }
 
-function CitationPeek(props: { p: Extract<Peek, { kind: "citation" }>; goTo: (page: number, y: number) => void }): JSX.Element {
-  const [refs] = createResource(() => referencesOf(props.p.file));
-  const entries = (): Reference[] => (refs() ?? []).filter((r) => props.p.marker.entries.includes(r.index));
+function CitationPeek(props: { p: Extract<Peek, { kind: "citation" }>; paper: string; goTo: (page: number, y: number) => void }): JSX.Element {
+  // What the Knowledge engine knows of each entry (UI.4); the reference list of the file when it
+  // cannot say (no library open).
+  const [refs] = createResource(() => referencesOf(props.paper));
+  const [plain] = createResource(() => plainReferences(props.p.file));
+  const entries = (): Entry[] => (refs() ?? []).filter((r) => props.p.marker.entries.includes(r.index));
+  const [picked, setPicked] = createSignal<number | null>(null);
+  const goTo = (page: number, y: number): void => (setPeek(null), props.goTo(page, y));
+  const open = (id: string): void => (setPeek(null), openPaper(id));
   return (
     <Card title={props.p.marker.text} icon="quote" onClose={() => setPeek(null)} closeLabel={t("common.close")}>
-      <Show when={refs()} fallback={<Skeleton lines={3} />}>
-        <ul class="peek-refs">
-          <For each={entries()}>
-            {(r) => (
-              <li>
-                <p>{r.text}</p>
-                <div class="row">
-                  <Button variant="quiet" icon="arrow-right" onClick={() => (setPeek(null), props.goTo(r.page, Math.max(0, r.rect.y0 - 40)))}>
-                    {t("intel.go_to")}
-                  </Button>
-                  <Show when={r.doi}>{(d) => <Button variant="quiet" icon="external-link" onClick={() => void openExternal(`https://doi.org/${d()}`)}>DOI</Button>}</Show>
-                  <Show when={r.arxiv}>{(a) => <Button variant="quiet" icon="external-link" onClick={() => void openExternal(`https://arxiv.org/abs/${a()}`)}>arXiv</Button>}</Show>
-                  <Show when={!r.doi && !r.arxiv && r.url}>{(u) => <Button variant="quiet" icon="external-link" onClick={() => void openExternal(u())}>{t("intel.open_link")}</Button>}</Show>
-                </div>
-              </li>
-            )}
-          </For>
-        </ul>
+      <Show when={refs() && plain()} fallback={<Skeleton lines={3} />}>
+        <Show
+          when={entries().length > 0}
+          fallback={
+            <ul class="peek-refs">
+              <For each={(plain() ?? []).filter((r) => props.p.marker.entries.includes(r.index))}>
+                {(r) => (
+                  <li>
+                    <p>{r.text}</p>
+                    <Button variant="quiet" icon="arrow-right" onClick={() => goTo(r.page, Math.max(0, r.rect.y0 - 40))}>
+                      {t("intel.go_to")}
+                    </Button>
+                  </li>
+                )}
+              </For>
+            </ul>
+          }
+        >
+          <Show
+            when={entries().length === 1 || picked() !== null}
+            fallback={
+              <ul class="peek-refs ref-choices">
+                <For each={entries()}>
+                  {(r) => (
+                    <li>
+                      <button type="button" class="work-row" onClick={() => setPicked(r.index)}>
+                        <span class="work-row-title">
+                          <Show when={r.label}>{(l) => <span class="muted">[{l()}] </span>}</Show>
+                          {r.work?.title ?? r.text}
+                        </span>
+                        <Show when={r.work}>{(w) => <span class="muted small">{byline(w())}</span>}</Show>
+                      </button>
+                    </li>
+                  )}
+                </For>
+              </ul>
+            }
+          >
+            <Show when={entries().find((r) => r.index === (picked() ?? entries()[0]?.index))} keyed>
+              {(r) => (
+                <>
+                  <Show when={entries().length > 1}>
+                    <button type="button" class="link-button small" onClick={() => setPicked(null)}>
+                      {t("refs.back_to_list", { n: entries().length })}
+                    </button>
+                  </Show>
+                  <WorkView paper={props.paper} entry={r} eager onOpenPaper={open} onGoTo={goTo} />
+                </>
+              )}
+            </Show>
+          </Show>
+        </Show>
       </Show>
     </Card>
   );
 }
 
-function RegionPeek(props: { p: Exclude<Peek, { kind: "citation" } | { kind: "loading" }>; paper: string; goTo: (page: number, y: number) => void }): JSX.Element {
+function RegionPeek(props: { p: Exclude<Peek, { kind: "citation" } | { kind: "loading" } | { kind: "term" }>; paper: string; goTo: (page: number, y: number) => void }): JSX.Element {
   let image: HTMLImageElement | undefined;
   const request = (): { page: number; rect?: unknown; point?: unknown } => {
     const p = props.p;

@@ -93,7 +93,8 @@ if (models) {
 
     // A citation marker shows its reference.
     await s.js(`[...document.querySelectorAll(".pane.focused .mention.citation")][0]?.click()`);
-    const ref = await s.until(`document.querySelector(".peek .peek-refs li p")?.textContent || null`, 10000);
+    // The citation card (M6 UI.4): the work, a list of works, or the entry as printed.
+    const ref = await s.until(`document.querySelector(".peek .work, .peek .ref-choices, .peek .peek-refs li p")?.textContent || null`, 10000);
     check("citation_popover", !!ref && ref.length > 20, ref?.slice(0, 80));
     await s.key("Escape");
 

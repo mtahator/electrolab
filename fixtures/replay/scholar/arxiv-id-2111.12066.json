@@ -1,0 +1,6 @@
+{
+  "note": "Made by hand in the source's reply shape (not recorded live).",
+  "url": "https://export.arxiv.org/api/query?id_list=2111.12066",
+  "status": 200,
+  "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<feed xmlns=\"http://www.w3.org/2005/Atom\">\n  <title type=\"html\">ArXiv Query: id_list=2111.12066</title>\n  <entry>\n    <id>http://arxiv.org/abs/2111.12066v2</id>\n    <published>2021-11-23T18:00:00Z</published>\n    <title>Physics Informed Neural Networks for Control Oriented Thermal Modeling of\n  Buildings</title>\n    <summary>  Developing physics-based models for buildings &amp; their control is costly.\n    We propose physics informed neural networks.\n    </summary>\n    <author><name>Gargya Gokhale</name></author>\n    <author><name>Bert Claessens</name></author>\n    <author><name>Chris Develder</name></author>\n    <arxiv:doi xmlns:arxiv=\"http://arxiv.org/schemas/atom\">10.1016/j.apenergy.2022.118852</arxiv:doi>\n    <link href=\"http://arxiv.org/abs/2111.12066v2\" rel=\"alternate\" type=\"text/html\"/>\n    <link title=\"pdf\" href=\"http://arxiv.org/pdf/2111.12066v2\" rel=\"related\" type=\"application/pdf\"/>\n    <arxiv:journal_ref xmlns:arxiv=\"http://arxiv.org/schemas/atom\">Applied Energy 314 (2022) 118852</arxiv:journal_ref>\n  </entry>\n</feed>\n"
+}

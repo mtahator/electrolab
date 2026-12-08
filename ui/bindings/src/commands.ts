@@ -79,6 +79,8 @@ export interface Commands {
   "knowledge.chat": { input: T.ChatRef; output: T.Chat | null };
   /** The chats with papers */
   "knowledge.chats": { input: T.ScopeRequest; output: T.ChatInfo[] };
+  /** Papers citing a work */
+  "knowledge.citing": { input: T.WorkRequest; output: T.Work[] };
   /** Make digests of the library in the background */
   "knowledge.digest_library": { input: T.DigestLibrary; output: T.DigestStatus };
   /** Make the digest of a paper: summaries, tags and terms of every section */
@@ -89,6 +91,8 @@ export interface Commands {
   "knowledge.digest_stop": { input: null; output: T.DigestStatus };
   /** What digests there are */
   "knowledge.digests": { input: T.DigestPapers; output: T.DigestInfo[] };
+  /** Add the open-access copy of a work to the library */
+  "knowledge.fetch_fulltext": { input: T.FetchFulltext; output: T.Fetched };
   /** Ask the library: papers it can be in, and the nearest places */
   "knowledge.find": { input: T.FindRequest; output: T.FindResult };
   /** The digest of a paper */
@@ -97,18 +101,36 @@ export interface Commands {
   "knowledge.index_paper": { input: T.IndexRequest; output: T.IndexInfo };
   /** What is indexed */
   "knowledge.index_status": { input: T.DigestPapers; output: T.IndexInfo[] };
+  /** Ask a narrow yes/no judge (answers the question, supports the claim, defines the term) */
+  "knowledge.judge": { input: T.JudgeRequest; output: T.Verdict };
   /** The exact place of a quote on the page */
   "knowledge.locate": { input: T.LocateRequest; output: T.Located | null };
+  /** What was asked of scholarly sources */
+  "knowledge.network_log": { input: T.NetworkLogRequest; output: T.NetworkEntry[] };
+  /** Whether scholarly sources may be asked */
+  "knowledge.network_setting": { input: null; output: T.NetworkSetting };
   /** Ask a chat with papers; the answer cites the passages it stands on */
   "knowledge.paper_chat": { input: T.ChatRequest; output: T.ChatTurn };
   /** The passages of a paper, with their place on the page */
   "knowledge.passages": { input: T.PaperRequest; output: T.Passage[] };
+  /** A paper's reference list, with what is known of each entry */
+  "knowledge.references": { input: T.PaperRequest; output: T.ReferenceEntry[] };
+  /** Papers related to a work */
+  "knowledge.related": { input: T.WorkRequest; output: T.Work[] };
   /** Remove a chat */
   "knowledge.remove_chat": { input: T.ChatRef; output: null };
   /** Rename a chat */
   "knowledge.rename_chat": { input: T.RenameChat; output: T.ChatInfo };
+  /** A reference as a work: from the entry, or looked up in scholarly sources */
+  "knowledge.resolve_reference": { input: T.ResolveReference; output: T.Work };
+  /** Search scholarly sources */
+  "knowledge.scholar_search": { input: T.ScholarSearch; output: T.Work[] };
   /** Search passages by words and meaning */
   "knowledge.search": { input: T.PassageSearch; output: T.PassageResults };
+  /** Allow or stop asking scholarly sources */
+  "knowledge.set_network": { input: T.NetworkSetting; output: T.NetworkSetting };
+  /** Where a term is defined and used in a paper */
+  "knowledge.term_usage": { input: T.TermRequest; output: T.TermUsage };
   /** Suggest how notes go on at the cursor; nothing is written */
   "understanding.continue_notes": { input: T.ContinueNotes; output: T.Continuation };
   /** Explain an equation: meaning, symbols, units */

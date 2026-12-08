@@ -59,6 +59,9 @@ import Sparkles from "lucide-solid/icons/sparkles";
 import Send from "lucide-solid/icons/send";
 import Pencil from "lucide-solid/icons/pencil";
 import Cloud from "lucide-solid/icons/cloud";
+import Network from "lucide-solid/icons/network";
+import ArrowUpRight from "lucide-solid/icons/arrow-up-right";
+import BookOpen from "lucide-solid/icons/book-open";
 import Spline from "lucide-solid/icons/spline";
 import Square from "lucide-solid/icons/square";
 import StickyNote from "lucide-solid/icons/sticky-note";
@@ -134,6 +137,9 @@ export const ICONS = {
   send: Send,
   pencil: Pencil,
   cloud: Cloud,
+  network: Network,
+  "arrow-up-right": ArrowUpRight,
+  "book-open": BookOpen,
   spline: Spline,
   square: Square,
   "sticky-note": StickyNote,

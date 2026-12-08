@@ -2,3 +2,5 @@
 allow-unwrap-in-tests = true
 allow-expect-in-tests = true
 allow-panic-in-tests = true
+# Names of scholarly sources, not code.
+doc-valid-idents = ["OpenAlex", "PubMed", "..", "arXiv"]

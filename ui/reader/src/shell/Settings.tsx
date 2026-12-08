@@ -6,6 +6,7 @@ import { Button, Dialog, Icon, type MessageKey, PAPERS, type PaperChoice, TEXT_S
 import { For, type JSX, Show, createSignal } from "solid-js";
 
 import { download, fetchModel, models, removeModel } from "../intel/state";
+import { ScholarlySources } from "../references/ScholarlySources";
 import { LanguageModels } from "./LanguageModels";
 
 /** The models a person thinks of: one row per model, its files together (size summed,
@@ -98,6 +99,7 @@ export function Settings(props: { onClose: () => void; onModelReady: () => void 
           </Show>
         </section>
         <LanguageModels />
+        <ScholarlySources />
       </div>
     </Dialog>
   );

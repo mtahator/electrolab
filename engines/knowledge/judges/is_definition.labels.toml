@@ -1,0 +1,41 @@
+# Labelled by hand: does the sentence define the term?
+[[case]]
+about = "PINN"
+text = "We propose a physics informed neural network (PINN) that learns the thermal dynamics."
+yes = true
+[[case]]
+about = "PINN"
+text = "The PINN was trained for 2000 epochs on one year of data."
+yes = false
+[[case]]
+about = "Reynolds number"
+text = "The Reynolds number is the ratio of inertial to viscous forces in the flow."
+yes = true
+[[case]]
+about = "Reynolds number"
+text = "At higher Reynolds number the wake becomes unsteady."
+yes = false
+[[case]]
+about = "x"
+text = "Let x be the state vector of the building zone temperatures."
+yes = true
+[[case]]
+about = "Markov decision process"
+text = "A Markov decision process is defined by a set of states, a set of actions, a transition function and a reward function."
+yes = true
+[[case]]
+about = "Markov decision process"
+text = "We cast building control as a Markov decision process and solve it with Q-learning."
+yes = false
+[[case]]
+about = "MPC"
+text = "Model predictive control (MPC) optimises the control inputs over a receding horizon."
+yes = true
+[[case]]
+about = "MPC"
+text = "MPC can lead to cost savings of about 20%."
+yes = false
+[[case]]
+about = "transfer learning"
+text = "Transfer learning, which reuses a model trained on one building for another, cuts the data needed."
+yes = true

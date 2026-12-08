@@ -390,6 +390,13 @@ export function Viewer(props: ViewerProps): JSX.Element {
     const s = selectionSubject();
     if (s) void explain(s);
   };
+  const usageSelection = (): void => {
+    const term = (selectedText((p) => texts[p]) ?? "").replace(/\s+/g, " ").trim();
+    const at = selBar();
+    window.getSelection()?.removeAllRanges();
+    setSelBar(null);
+    if (term && at && term.length <= 80) setPeek({ kind: "term", at, file: props.paper.file, paper: props.paper.id, term });
+  };
   const copySelection = (): void => {
     const text = selectedText((p) => texts[p]);
     if (text) void navigator.clipboard.writeText(text).catch(() => {});
@@ -972,6 +979,7 @@ export function Viewer(props: ViewerProps): JSX.Element {
             onMark={(k) => markSelection(k)}
             onComment={commentSelection}
             onExplain={explainSelection}
+            onUsage={usageSelection}
             onCopy={copySelection}
             onCite={citeSelection}
             onAddToNotes={noteSelection}

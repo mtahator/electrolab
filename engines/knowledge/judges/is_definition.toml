@@ -1,0 +1,6 @@
+# Does this sentence define this term? (KNO.10)
+version = 1
+threshold = 0.66
+question = "Does the sentence say what the term is or means (a definition, an expansion of an abbreviation, or 'let x be ...')? Merely using the term is not defining it. Grade 0 (only uses it), 1 (says something about it, not what it is), 2 (partly defines it), 3 (defines it)."
+text_is = "sentence"
+about_is = "term"

@@ -1,0 +1,57 @@
+{
+  "note": "Made by hand in the source's reply shape (not recorded live).",
+  "url": "https://api.crossref.org/works/10.1016/j.jcp.2018.10.045",
+  "status": 200,
+  "body": {
+    "status": "ok",
+    "message-type": "work",
+    "message": {
+      "DOI": "10.1016/j.jcp.2018.10.045",
+      "title": [
+        "Physics-informed neural networks: A deep learning framework for solving forward and inverse problems involving nonlinear partial differential equations"
+      ],
+      "author": [
+        {
+          "given": "M.",
+          "family": "Raissi",
+          "sequence": "first"
+        },
+        {
+          "given": "P.",
+          "family": "Perdikaris",
+          "sequence": "additional"
+        },
+        {
+          "given": "G.E.",
+          "family": "Karniadakis",
+          "sequence": "additional"
+        }
+      ],
+      "container-title": [
+        "Journal of Computational Physics"
+      ],
+      "issued": {
+        "date-parts": [
+          [
+            2019,
+            2
+          ]
+        ]
+      },
+      "is-referenced-by-count": 9000,
+      "URL": "https://doi.org/10.1016/j.jcp.2018.10.045",
+      "license": [
+        {
+          "URL": "https://www.elsevier.com/tdm/userlicense/1.0/"
+        }
+      ],
+      "link": [
+        {
+          "URL": "https://api.elsevier.com/content/article/PII:S0021999118307125?httpAccept=text/xml",
+          "content-type": "text/xml",
+          "intended-application": "text-mining"
+        }
+      ]
+    }
+  }
+}

@@ -10,11 +10,15 @@ pub use ep_types::{BlobRef, PaperId};
 
 mod chat;
 mod passages;
+mod scholar;
+mod terms;
 pub use chat::*;
 pub use passages::*;
+pub use scholar::*;
+pub use terms::*;
 
 /// Contract version; experimental until a second host uses it (Draft 2.2 §8.3).
-pub const VERSION: &str = "0.3.0";
+pub const VERSION: &str = "0.4.0";
 
 /// Version of the digest format; older digests are made again.
 pub const DIGEST_VERSION: u32 = 1;
@@ -73,6 +77,10 @@ pub mod commands {
     pub const FETCH_FULLTEXT: &str = "knowledge.fetch_fulltext";
     /// What was asked of the network.
     pub const NETWORK_LOG: &str = "knowledge.network_log";
+    /// Whether scholarly sources may be asked.
+    pub const NETWORK_SETTING: &str = "knowledge.network_setting";
+    /// Allow or stop asking scholarly sources.
+    pub const SET_NETWORK: &str = "knowledge.set_network";
     /// What AI said and what changed about a paper.
     pub const HISTORY: &str = "knowledge.history";
     /// Delete provenance entries.

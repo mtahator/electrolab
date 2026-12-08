@@ -1,0 +1,60 @@
+{
+  "note": "Made by hand in the source's reply shape (not recorded live).",
+  "url": "https://api.openalex.org/works?filter=openalex:W3000000001|W3000000002&per-page=2",
+  "status": 200,
+  "body": {
+    "meta": {
+      "count": 2
+    },
+    "results": [
+      {
+        "id": "https://openalex.org/W3000000001",
+        "doi": "https://doi.org/10.1137/19m1274067",
+        "title": "DeepXDE: A Deep Learning Library for Solving Differential Equations",
+        "publication_year": 2021,
+        "authorships": [
+          {
+            "author": {
+              "display_name": "Lu Lu"
+            }
+          }
+        ],
+        "primary_location": {
+          "source": {
+            "display_name": "SIAM Review"
+          }
+        },
+        "open_access": {
+          "is_oa": true,
+          "oa_url": "https://arxiv.org/pdf/1907.04502"
+        },
+        "best_oa_location": {
+          "pdf_url": "https://arxiv.org/pdf/1907.04502"
+        },
+        "cited_by_count": 2000
+      },
+      {
+        "id": "https://openalex.org/W3000000002",
+        "doi": "https://doi.org/10.1038/s42254-021-00314-5",
+        "title": "Physics-informed machine learning",
+        "publication_year": 2021,
+        "authorships": [
+          {
+            "author": {
+              "display_name": "George Em Karniadakis"
+            }
+          }
+        ],
+        "primary_location": {
+          "source": {
+            "display_name": "Nature Reviews Physics"
+          }
+        },
+        "open_access": {
+          "is_oa": false
+        },
+        "cited_by_count": 3000
+      }
+    ]
+  }
+}

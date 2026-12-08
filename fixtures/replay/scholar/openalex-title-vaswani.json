@@ -1,0 +1,24 @@
+{
+  "note": "Made by hand in the source's reply shape (not recorded live).",
+  "url": "https://api.openalex.org/works?filter=title.search:Attention%20is%20all%20you%20need&per-page=5",
+  "status": 200,
+  "body": {
+    "meta": {
+      "count": 1
+    },
+    "results": [
+      {
+        "id": "https://openalex.org/W9",
+        "title": "Is attention all you need for vision?",
+        "publication_year": 2022,
+        "authorships": [
+          {
+            "author": {
+              "display_name": "A. Other"
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

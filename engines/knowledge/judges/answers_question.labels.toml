@@ -1,0 +1,49 @@
+# Labelled by hand: does the passage answer the question?
+[[case]]
+about = "How much cost saving can MPC give compared to rule-based control?"
+text = "Model predictive control can lead to cost savings of about 20% compared to the existing rule-based controllers."
+yes = true
+[[case]]
+about = "How much cost saving can MPC give compared to rule-based control?"
+text = "Rule-based controllers are common in buildings because they are simple to set up and maintain."
+yes = false
+[[case]]
+about = "Which optimizer was used to train the network?"
+text = "All networks were trained with the Adam optimizer at a learning rate of 0.001 for 2000 epochs."
+yes = true
+[[case]]
+about = "Which optimizer was used to train the network?"
+text = "The network has three hidden layers with 20 neurons each and tanh activations."
+yes = false
+[[case]]
+about = "What is the boiling point of propane given in the paper?"
+text = "Propane is stored as a liquid under pressure and used as a fuel in the burner experiments."
+yes = false
+[[case]]
+about = "How many realizations are the results averaged over?"
+text = "Results shown in this table are an average over 27 realizations of the random initial conditions."
+yes = true
+[[case]]
+about = "What does the hybrid model predict better than the black-box model?"
+text = "The hybrid model predicts the indoor temperature with a 30% lower error than the purely data-driven model over a 24-hour horizon."
+yes = true
+[[case]]
+about = "Which city were the wells drilled in?"
+text = "The wells were drilled to a depth of 2.5 km and cased with steel pipe."
+yes = false
+[[case]]
+about = "How is the grinder cleaned?"
+text = "To clean the grinder, unplug it, remove the bean hopper and brush the burrs; never use water on the burrs."
+yes = true
+[[case]]
+about = "How is the grinder cleaned?"
+text = "The grinder offers 40 settings from fine espresso to coarse French press."
+yes = false
+[[case]]
+about = "What are the four components of a Markov decision process?"
+text = "A Markov decision process is defined by a set of states, a set of actions, a transition function and a reward function."
+yes = true
+[[case]]
+about = "What are the four components of a Markov decision process?"
+text = "Reinforcement learning has been applied to building control in several recent studies."
+yes = false

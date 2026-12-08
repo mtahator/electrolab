@@ -1245,6 +1245,26 @@ body,
   gap: 2px;
 }
 
+/* An answer from outside sources (§17.14): labelled, its sources listed by number. */
+.chat-answer[data-status="outside"] {
+  border-left: 2px solid var(--border);
+  padding-left: var(--space-2);
+}
+
+.chat-outside-label {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.chat-outside-sources {
+  margin: var(--space-1) 0 0;
+  padding-left: var(--space-4);
+  font-size: var(--text-sm);
+}
+
 .chat-ask {
   display: flex;
   flex-direction: column;
@@ -2859,4 +2879,232 @@ body,
   .print-page:last-child {
     break-after: auto;
   }
+}
+
+/* References: citation card, references panel, scholarly sources (§17.15) */
+.work {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.work p {
+  margin: 0;
+}
+
+.work-title {
+  font-weight: 600;
+}
+
+.work-abstract {
+  font-size: var(--text-sm);
+  cursor: pointer;
+}
+
+.work-abstract.clamped {
+  display: -webkit-box;
+  -webkit-line-clamp: 4;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.work-entry {
+  white-space: pre-wrap;
+}
+
+.work-links,
+.work-actions {
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 0 6px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  font-size: var(--text-xs);
+  line-height: 1.6;
+  white-space: nowrap;
+}
+
+.chip.ok {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.work-list ul,
+.refs-list,
+.ref-choices {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.work-row {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  width: 100%;
+  padding: var(--space-1) var(--space-2);
+  border: none;
+  border-radius: var(--radius);
+  background: none;
+  color: var(--fg);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.work-row:hover:not(:disabled) {
+  background: var(--bg-hover);
+}
+
+.work-row:disabled {
+  cursor: default;
+}
+
+.work-row-title {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.refs-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.refs-head,
+.refs-others {
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.refs-list > li.open {
+  padding-bottom: var(--space-2);
+  border-bottom: 1px solid var(--border);
+}
+
+.refs-list > li > .work {
+  padding: 0 var(--space-2);
+}
+
+.refs-badges {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.refs-others-list {
+  padding-bottom: var(--space-2);
+  border-bottom: 1px solid var(--border);
+}
+
+.scholarly h4 {
+  margin: var(--space-3) 0 var(--space-1);
+  font-size: var(--text-sm);
+}
+
+.net-log {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-xs);
+  table-layout: fixed;
+}
+
+.net-log th,
+.net-log td {
+  padding: 2px var(--space-1);
+  border-bottom: 1px solid var(--border);
+  text-align: start;
+  vertical-align: top;
+}
+
+.net-log th:nth-child(1),
+.net-log td:nth-child(1) {
+  width: 5.5em;
+}
+
+.net-log th:nth-child(2),
+.net-log td:nth-child(2) {
+  width: 8em;
+}
+
+.net-log th:nth-child(4),
+.net-log td:nth-child(4) {
+  width: 8em;
+}
+
+.net-url {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Where a term is used (§17.16) */
+.term-usage {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  max-height: 420px;
+  overflow-y: auto;
+}
+
+.term-usage p {
+  margin: 0;
+}
+
+.term-pages {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+}
+
+.term-head {
+  margin-top: var(--space-1);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.term-list {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.term-use {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-1);
+  width: 100%;
+  padding: 2px var(--space-1);
+  border: none;
+  border-radius: var(--radius);
+  background: none;
+  color: var(--fg);
+  font: inherit;
+  font-size: var(--text-sm);
+  text-align: start;
+  cursor: pointer;
+}
+
+.term-use:hover {
+  background: var(--bg-hover);
+}
+
+.term-quote mark {
+  background: var(--accent-soft);
+  color: inherit;
 }

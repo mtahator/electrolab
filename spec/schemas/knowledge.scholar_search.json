@@ -1,0 +1,280 @@
+{
+  "command": "knowledge.scholar_search",
+  "input": {
+    "$defs": {
+      "ScholarName": {
+        "description": "A scholarly source.",
+        "oneOf": [
+          {
+            "const": "open_alex",
+            "description": "openalex.org.",
+            "type": "string"
+          },
+          {
+            "const": "semantic_scholar",
+            "description": "semanticscholar.org.",
+            "type": "string"
+          },
+          {
+            "const": "arxiv",
+            "description": "arxiv.org.",
+            "type": "string"
+          },
+          {
+            "const": "crossref",
+            "description": "crossref.org.",
+            "type": "string"
+          },
+          {
+            "const": "europe_pmc",
+            "description": "europepmc.org.",
+            "type": "string"
+          },
+          {
+            "const": "entry",
+            "description": "The bibliography entry itself (no network).",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "Input of `knowledge.scholar_search`.",
+    "properties": {
+      "limit": {
+        "description": "Most works (default 10).",
+        "format": "uint32",
+        "minimum": 0,
+        "type": [
+          "integer",
+          "null"
+        ]
+      },
+      "query": {
+        "description": "Words to look for.",
+        "type": "string"
+      },
+      "sources": {
+        "description": "Which sources (missing: OpenAlex, then Semantic Scholar).",
+        "items": {
+          "$ref": "#/$defs/ScholarName"
+        },
+        "type": [
+          "array",
+          "null"
+        ]
+      }
+    },
+    "required": [
+      "query"
+    ],
+    "title": "ScholarSearch",
+    "type": "object"
+  },
+  "output": {
+    "$defs": {
+      "ScholarName": {
+        "description": "A scholarly source.",
+        "oneOf": [
+          {
+            "const": "open_alex",
+            "description": "openalex.org.",
+            "type": "string"
+          },
+          {
+            "const": "semantic_scholar",
+            "description": "semanticscholar.org.",
+            "type": "string"
+          },
+          {
+            "const": "arxiv",
+            "description": "arxiv.org.",
+            "type": "string"
+          },
+          {
+            "const": "crossref",
+            "description": "crossref.org.",
+            "type": "string"
+          },
+          {
+            "const": "europe_pmc",
+            "description": "europepmc.org.",
+            "type": "string"
+          },
+          {
+            "const": "entry",
+            "description": "The bibliography entry itself (no network).",
+            "type": "string"
+          }
+        ]
+      },
+      "Work": {
+        "description": "A paper as scholarly sources know it.",
+        "properties": {
+          "abstract": {
+            "description": "Abstract.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "authors": {
+            "default": [],
+            "description": "Authors, as \"Given Family\" when known.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "cited_by": {
+            "description": "Times cited, when a source says.",
+            "format": "uint32",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "ids": {
+            "$ref": "#/$defs/WorkIds",
+            "default": {},
+            "description": "Identifiers."
+          },
+          "links": {
+            "$ref": "#/$defs/WorkLinks",
+            "default": {},
+            "description": "Links."
+          },
+          "open_access": {
+            "default": false,
+            "description": "A free copy is known.",
+            "type": "boolean"
+          },
+          "sources": {
+            "default": [],
+            "description": "The sources it was put together from.",
+            "items": {
+              "$ref": "#/$defs/ScholarName"
+            },
+            "type": "array"
+          },
+          "title": {
+            "description": "Title.",
+            "type": "string"
+          },
+          "venue": {
+            "description": "Journal, conference or repository.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "year": {
+            "description": "Year.",
+            "format": "uint32",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "title"
+        ],
+        "type": "object"
+      },
+      "WorkIds": {
+        "description": "Identifiers of a work.",
+        "properties": {
+          "arxiv": {
+            "description": "arXiv identifier without version (`2111.12066`).",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "doi": {
+            "description": "DOI, lowercase, without `https://doi.org/`.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "openalex": {
+            "description": "OpenAlex id (`W2741809807`).",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "pmcid": {
+            "description": "PubMed Central id.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "pmid": {
+            "description": "PubMed id.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "s2": {
+            "description": "Semantic Scholar paper id.",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "WorkLinks": {
+        "description": "Where a work can be read.",
+        "properties": {
+          "doi": {
+            "description": "`https://doi.org/…`.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "page": {
+            "description": "The work's page at its source.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "pdf": {
+            "description": "An open-access PDF.",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "type": "object"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "items": {
+      "$ref": "#/$defs/Work"
+    },
+    "title": "Array_of_Work",
+    "type": "array"
+  },
+  "permission": {
+    "data": [
+      "public_paper"
+    ],
+    "destination": "external",
+    "operation": "external_api"
+  },
+  "stability": "experimental",
+  "streaming": false,
+  "summary": "Search scholarly sources"
+}

@@ -1,0 +1,29 @@
+{
+  "command": "knowledge.network_setting",
+  "input": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "title": "null",
+    "type": "null"
+  },
+  "output": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "Whether scholarly sources may be asked (`knowledge.network_setting`, `knowledge.set_network`).",
+    "properties": {
+      "allowed": {
+        "default": false,
+        "description": "The person allows asking scholarly sources (off until they turn it on).",
+        "type": "boolean"
+      }
+    },
+    "title": "NetworkSetting",
+    "type": "object"
+  },
+  "permission": {
+    "data": [],
+    "destination": "device",
+    "operation": "read"
+  },
+  "stability": "experimental",
+  "streaming": false,
+  "summary": "Whether scholarly sources may be asked"
+}

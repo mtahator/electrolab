@@ -1,0 +1,6 @@
+# Does this passage support this sentence? (KNO.10)
+version = 1
+threshold = 0.66
+question = "Does the passage support the sentence? Every fact and number in the sentence must stand in the passage. Grade 0 (contradicts it or says nothing of it), 1 (same topic, does not support it), 2 (supports most of it), 3 (supports all of it)."
+text_is = "passage"
+about_is = "sentence"

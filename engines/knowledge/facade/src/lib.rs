@@ -5,7 +5,10 @@
 mod chat;
 mod digest;
 mod find;
+mod judges;
 mod passages;
+mod references;
+mod terms;
 
 use std::collections::{HashMap, HashSet};
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -15,8 +18,10 @@ use ep_bus::{Bus, CommandError, Cx, Envelope, Permission, RegisterError, Spec, S
 pub use ep_knowledge_contract as contract;
 use ep_knowledge_contract::{
     ChatRef, ChatRequest, DIGEST_VERSION, Digest, DigestInfo, DigestLibrary, DigestRequest,
-    DigestStatus, FindRequest, IndexRequest, Level, LocateRequest, PaperId, PaperRequest, Papers,
-    PassageSearch, RenameChat, ScopeRequest, Waiting, commands as cmd, events,
+    DigestStatus, FetchFulltext, FindRequest, IndexRequest, JudgeRequest, Level, LocateRequest,
+    NetworkLogRequest, NetworkSetting, PaperId, PaperRequest, Papers, PassageSearch, RenameChat,
+    ResolveReference, ScholarSearch, ScopeRequest, TermRequest, Waiting, WorkRequest,
+    commands as cmd, events,
 };
 use ep_workspace_contract::{Paper, PaperDigest};
 use parking_lot::{Mutex, RwLock};
@@ -57,6 +62,10 @@ pub struct Knowledge {
     store: Mutex<Option<Arc<passages::Store>>>,
     /// Where vectors come from, when anywhere.
     embedder: RwLock<Option<Arc<dyn ep_knowledge_core::index::Embedder>>>,
+    /// Scholarly sources: the client, the person's choice, the log.
+    net: Mutex<references::Net>,
+    /// Itself, for callbacks that must not keep it alive.
+    me: RwLock<Weak<Knowledge>>,
 }
 
 /// Is a digest finished, and of the file as it is now?
@@ -503,6 +512,7 @@ impl Knowledge {
     #[allow(clippy::too_many_lines)] // one entry per command
     pub fn register(self: &Arc<Self>, bus: &Arc<Bus>) -> Result<(), RegisterError> {
         *self.bus.write() = Arc::downgrade(bus);
+        *self.me.write() = Arc::downgrade(self);
         macro_rules! reg {
             ($name:expr, $summary:expr, $perm:expr, |$me:ident, $cx:ident, $i:ident: $t:ty| $body:expr) => {{
                 let me = self.clone();
@@ -630,6 +640,72 @@ impl Knowledge {
             "Remove a chat",
             Permission::create(),
             |me, cx, i: ChatRef| me.remove_chat(&cx, i.id).await
+        );
+        reg!(
+            cmd::TERM_USAGE,
+            "Where a term is defined and used in a paper",
+            Permission::read(),
+            |me, cx, i: TermRequest| me.term_usage(&cx, i).await
+        );
+        reg!(
+            cmd::JUDGE,
+            "Ask a narrow yes/no judge (answers the question, supports the claim, defines the term)",
+            Permission::read(),
+            |me, cx, i: JudgeRequest| me.judge(&cx, i).await
+        );
+        reg!(
+            cmd::REFERENCES,
+            "A paper's reference list, with what is known of each entry",
+            Permission::read(),
+            |me, cx, i: PaperRequest| me.references(&cx, i.paper).await
+        );
+        reg!(
+            cmd::RESOLVE_REFERENCE,
+            "A reference as a work: from the entry, or looked up in scholarly sources",
+            Permission::scholarly(),
+            |me, cx, i: ResolveReference| me.resolve_reference(&cx, i).await
+        );
+        reg!(
+            cmd::SCHOLAR_SEARCH,
+            "Search scholarly sources",
+            Permission::scholarly(),
+            |me, cx, i: ScholarSearch| me.scholar_search(&cx, i).await
+        );
+        reg!(
+            cmd::CITING,
+            "Papers citing a work",
+            Permission::scholarly(),
+            |me, cx, i: WorkRequest| me.citing(&cx, i).await
+        );
+        reg!(
+            cmd::RELATED,
+            "Papers related to a work",
+            Permission::scholarly(),
+            |me, cx, i: WorkRequest| me.related(&cx, i).await
+        );
+        reg!(
+            cmd::FETCH_FULLTEXT,
+            "Add the open-access copy of a work to the library",
+            Permission::scholarly(),
+            |me, cx, i: FetchFulltext| me.fetch_fulltext(&cx, i).await
+        );
+        reg!(
+            cmd::NETWORK_LOG,
+            "What was asked of scholarly sources",
+            Permission::read(),
+            |me, _cx, i: NetworkLogRequest| Ok(me.network_log(i.limit.unwrap_or(200) as usize))
+        );
+        reg!(
+            cmd::NETWORK_SETTING,
+            "Whether scholarly sources may be asked",
+            Permission::read(),
+            |me, _cx, _i: ()| Ok(me.network_setting())
+        );
+        reg!(
+            cmd::SET_NETWORK,
+            "Allow or stop asking scholarly sources",
+            Permission::create(),
+            |me, _cx, i: NetworkSetting| me.set_network(i)
         );
         Ok(())
     }

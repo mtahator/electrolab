@@ -92,6 +92,16 @@ impl Permission {
             ..Self::read()
         }
     }
+
+    /// Asks an outside scholarly service about published papers (only their words leave).
+    #[must_use]
+    pub fn scholarly() -> Self {
+        Self {
+            operation: Operation::ExternalApi,
+            data: BTreeSet::from([DataClass::PublicPaper]),
+            destination: Destination::External,
+        }
+    }
 }
 
 /// Public description of a command (listed by `ep commands`, MCP, generated bindings).

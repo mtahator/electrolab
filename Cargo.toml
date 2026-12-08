@@ -32,6 +32,7 @@ members = [
     "engines/knowledge/contract",
     "engines/knowledge/core",
     "engines/knowledge/adapters/tantivy",
+    "engines/knowledge/adapters/scholar",
     "engines/knowledge/facade",
     "engines/understanding/contract",
     "engines/understanding/core",

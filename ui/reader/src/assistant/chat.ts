@@ -65,8 +65,9 @@ export async function openChat(id: string): Promise<void> {
   setFailure(null);
 }
 
-/** Ask a question in the chat in view (a new chat when none). */
-export async function ask(question: string): Promise<ChatTurn | null> {
+/** Ask a question in the chat in view (a new chat when none); `outside`: the papers could not answer
+ * it and the person asks outside sources (P1.M6.KNO.6). */
+export async function ask(question: string, outside = false): Promise<ChatTurn | null> {
   const q = question.trim();
   if (!q || asking()) return null;
   listen();
@@ -77,7 +78,7 @@ export async function ask(question: string): Promise<ChatTurn | null> {
   try {
     const turn = await bus(
       "knowledge.paper_chat",
-      { chat: c?.id ?? null, scope: c ? null : scope(), question: q, outside: false, stream: { id } },
+      { chat: c?.id ?? null, scope: c ? null : scope(), question: q, outside, stream: { id } },
       { id },
     );
     // The turn is kept by the engine; read the chat back (a new one is named by the events).

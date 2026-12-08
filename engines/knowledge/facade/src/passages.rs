@@ -43,7 +43,7 @@ struct Kept {
 
 /// The index of one library.
 pub(crate) struct Store {
-    dir: PathBuf,
+    pub(crate) dir: PathBuf,
     text: Tantivy,
     vectors: RwLock<ExactVectors>,
     kept: RwLock<HashMap<String, Kept>>,

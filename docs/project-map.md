@@ -298,7 +298,7 @@ practice: command engine data
 check: `cargo test -p ep-knowledge-core -p ep-knowledge-adapter-tantivy -p ep-knowledge --test passages --test golden_chat` · `cargo test -p ep-knowledge-adapter-tantivy --release --test budget -- --ignored --nocapture`
 
 ## #chat Chatting with papers (M6)
-tags: chat, paper chat, pdf chat, ask the paper, several papers, collection, cite, citation, evidence, find_in_paper, tool, cannot answer, does not say, history, stop, golden chat
+tags: chat, paper chat, pdf chat, outside sources, outside the paper, ask the paper, several papers, collection, cite, citation, evidence, find_in_paper, tool, cannot answer, does not say, history, stop, golden chat
 connects: #passages #knowledge #inference #search #explain
 practice: command engine ai page
 - Contract `engines/knowledge/CONTRACT.md` (*Chatting with papers*). Pure: `engines/knowledge/core/src/chat.rs` (exact terms of a question, numbered evidence, cites, number checks). Steps: `engines/knowledge/facade/src/chat.rs`. Kept by Workspace as `chats/<id>.json` (`workspace.save_chat`).
@@ -313,7 +313,36 @@ practice: command engine ai page
 - Reader: the Assistant tab of the right panel (`ui/reader/src/assistant/ChatPanel.tsx`, state in `chat.ts`, design §17.14): scope menu (this paper, open papers, library), kept chats, streamed answer with Stop, `[n]` chips that open the page and mark the passage (`openCite` in `App.tsx`).
 - best: a cite opens its page with the passage marked — `test:a_chip_marks_its_passage` `test:answer_cites_page_2`
 - best: Stop keeps what was said, marked stopped — `test:stop_keeps_the_answer_as_stopped`
-check: `cargo test -p ep-knowledge --test chat --test golden_chat` · `EP_LLM_DIR=… cargo test -p ep-knowledge --test golden_chat -- --ignored --nocapture` · `node e2e/chat.mjs <reader.exe> <scratch> <out>`
+- best: when the papers cannot answer, outside sources are asked only when allowed and asked for, and the answer is labelled — `test:the_paper_cannot_answer_then_outside_sources_are_asked_only_when_allowed` `test:cannot_answer_then_outside_sources_labelled` (fall-back in `outside` of `engines/knowledge/facade/src/chat.rs`; recorded reply `fixtures/replay/scholar/openalex-search-quantum.json`)
+check: `cargo test -p ep-knowledge --test chat --test golden_chat --test outside` · `EP_LLM_DIR=… cargo test -p ep-knowledge --test golden_chat -- --ignored --nocapture` · `node e2e/chat.mjs <reader.exe> <scratch> <out>`
+
+## #references References and scholarly sources (M6)
+tags: references, bibliography, citation card, cite, doi, arxiv, openalex, semantic scholar, crossref, europe pmc, scholar, citing papers, related papers, open access, free copy, network, network log, replay
+connects: #knowledge #objects #models
+practice: command engine data page
+- Contract `engines/knowledge/CONTRACT.md` (*References*). Sources: `engines/knowledge/adapters/scholar` (`parse.rs` reads each source into one `Work`, `client.rs` the one client — rate limits, 7-day cache under `index/scholar/`, retries, log — `sources.rs` what is asked in which order, `http.rs` HTTPS with rustls). Engine: `engines/knowledge/facade/src/references.rs`. Kept with the paper as `references/<paper>.json` (`workspace.save_references`).
+- Off until the person allows it (`knowledge.set_network`, kept as `knowledge.json` in the app's config folder); network commands use the `scholarly` permission and the engine answers `network_off` until allowed.
+- Recorded replies: `fixtures/replay/scholar/` (hand-made in each source's shape; `EP_SCHOLAR_REPLAY` makes the app use them).
+- Reader: citation card in `ui/reader/src/intel/Peek.tsx` with `references/WorkView.tsx`; panel `references/ReferencesPanel.tsx` (left panel); Settings → `references/ScholarlySources.tsx`; state `references/state.ts`; design §17.15.
+- best: every source is read into one shape, from recorded replies — `test:a_doi_is_read_from_crossref_and_openalex_into_one_work` `test:an_arxiv_id_is_read_from_the_atom_feed` `test:europe_pmc_is_read_with_its_free_copy`
+- best: a found title is taken only when it is the same work — `test:a_title_is_taken_only_when_it_matches`
+- best: one client: cache, rate limits, retries, a log of every request — `test:answers_are_cached_and_sources_asked_no_faster_than_they_allow` `test:a_failing_source_is_tried_again_then_given_up`
+- best: nothing is asked online until the person allows it — `test:references_are_known_offline_and_looked_up_only_when_allowed` `test:references_listed_offline_and_nothing_asked`
+- best: a copy is downloaded only by the person and only when it is open access — `test:a_copy_is_fetched_only_when_it_is_open_access`
+- best: every request is visible in Settings — `test:settings_lists_every_request`
+check: `cargo test -p ep-knowledge-adapter-scholar` · `cargo test -p ep-knowledge --test references` · `node e2e/references.mjs <reader.exe> <scratch> <out>`
+
+## #terms Where a term is used, narrow judges (M6)
+tags: term, where is it used, where else, used elsewhere, definition, defined, abbreviation, written-out form, per page, occurrences, judge, judges, yes or no, threshold, labels, agreement
+connects: #passages #search #knowledge #inference
+practice: command engine ai page
+- Contract `engines/knowledge/CONTRACT.md` (*Where a term is used*, *Judges*). Term usage: `engines/knowledge/facade/src/terms.rs` (`forms` adds the abbreviation or written-out form, one `document.search` for all forms, references left out, definitions first). Judges: assets `engines/knowledge/judges/<name>.toml` with hand labels `<name>.labels.toml`, read by `engines/knowledge/facade/src/judges.rs` (grade 0–3 with a schema, task `judge.<name>`).
+- Reader: *Where is it used* on the selection bar (`ui/reader/src/annotations/SelectionBar.tsx`, `usageSelection` in `viewer/Viewer.tsx`) opens `ui/reader/src/intel/TermPeek.tsx` (design §17.16).
+- best: a term is looked for with its abbreviation, page by page, definitions first — `test:a_term_is_looked_for_with_its_abbreviation` `test:a_term_is_found_with_its_written_out_form_page_by_page` `test:term_usage_lists_every_place`
+- best: a judge's grade becomes yes or no at its versioned threshold — `test:a_grade_becomes_yes_or_no_at_the_threshold` `test:every_judge_asset_reads`
+- Measured with Qwen3-4B: the judges agree with the hand labels 0.97 (31 of 32).
+- best: judges are measured against hand labels with the real model — `test:judges_agree_with_the_labels`
+check: `cargo test -p ep-knowledge --test terms --test judges` · `EP_LLM_DIR=… cargo test -p ep-knowledge --test judges -- --ignored --nocapture` · `node e2e/references.mjs <reader.exe> <scratch> <out>`
 
 ## #inference Language models (M5)
 tags: inference, llm, model folder, search models, suggestion, order, first choice, second choice, fallback, memory full, vram, keep ready, slow, gguf, llama.cpp, sidecar, qwen, replay, schema, vulkan, cuda

@@ -121,6 +121,8 @@ export type Peek = (
   | { kind: "region"; at: DOMRect; file: BlobRef; page: number; rect: { x0: number; y0: number; x1: number; y1: number } }
   /** Opened at once while what it shows is still being found (design language §17.1). */
   | { kind: "loading"; at: DOMRect; file: BlobRef; title: string }
+  /** Where a term is defined and used (P1.M6.KNO.9). */
+  | { kind: "term"; at: DOMRect; file: BlobRef; paper: string; term: string }
 ) & {
   /** Opened by hovering: it closes by itself (design language §17.7). */
   hover?: boolean;

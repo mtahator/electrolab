@@ -5,8 +5,10 @@ import type { ChatTurn, Cite, Paper, PaperScope } from "@electropaper/bindings";
 import { Button, Dialog, Icon, IconButton, showToast, t } from "@electropaper/kit";
 import { For, type JSX, Show, createEffect, createSignal, on } from "solid-js";
 
+import { openExternal } from "../host";
 import { setSettingsOpen } from "../intel/state";
 import { quoteToNotes } from "../notes/state";
+import { network, setNetwork } from "../references/state";
 import {
   ask,
   asking,
@@ -97,6 +99,13 @@ export function ChatPanel(props: ChatPanelProps): JSX.Element {
     setQuestion("");
     void ask(q).then(() => loadChats(props.paper.id));
   };
+  /** The papers could not answer: ask outside sources (the click allows the network). */
+  const askOutside = async (q: string): Promise<void> => {
+    if (asking()) return;
+    if (!network().allowed) await setNetwork({ allowed: true });
+    await ask(q, true);
+    void loadChats(props.paper.id);
+  };
   const pick = (s: PaperScope | null): void => {
     setScopeOpen(false);
     newChat();
@@ -138,13 +147,40 @@ export function ChatPanel(props: ChatPanelProps): JSX.Element {
           return p.turn.model ? t("chat.unsupported") : t("chat.no_model");
         case "stopped":
           return t("chat.stopped");
+        case "outside":
+          return null;
         default:
           return null;
       }
     };
     return (
       <div class="chat-answer ai-text" data-status={p.turn.status}>
-        <Show when={p.turn.status !== "cannot_answer" && p.turn.answer}>
+        <Show when={p.turn.status === "outside"}>
+          <p class="chat-outside-label" data-tip={t("chat.outside_note")}>
+            <Icon name="cloud" size={14} />
+            {t("chat.outside")}
+          </p>
+          <p>
+            {p.turn.answer.replace(CITE, (_m, ns: string) => ` [${citeNumbers(ns).join(", ")}]`)}
+          </p>
+          <ol class="chat-outside-sources">
+            <For each={p.turn.outside}>
+              {(o) => (
+                <li>
+                  <Show when={o.url} fallback={o.title}>
+                    {(u) => (
+                      <button type="button" class="link-button" onClick={() => void openExternal(u())}>
+                        {o.title}
+                      </button>
+                    )}
+                  </Show>
+                </li>
+              )}
+            </For>
+          </ol>
+          <p class="explain-status muted">{t("chat.outside_note")}</p>
+        </Show>
+        <Show when={p.turn.status !== "cannot_answer" && p.turn.status !== "outside" && p.turn.answer}>
           <p>
             <For each={parts()}>
               {(x) =>
@@ -166,6 +202,13 @@ export function ChatPanel(props: ChatPanelProps): JSX.Element {
         <Show when={status()}>
           <p class="chat-status muted" role="status">
             {status()}
+            <Show when={p.turn.status === "cannot_answer"}>
+              {" "}
+              <button type="button" class="link-button" data-tip={t("chat.ask_outside_tip")} disabled={!!asking()} onClick={() => void askOutside(p.turn.question)}>
+                <Icon name="cloud" size={14} />
+                {t("chat.ask_outside")}
+              </button>
+            </Show>
             <Show when={p.turn.status === "unsupported" && !p.turn.model}>
               {" "}
               <button type="button" class="link" onClick={() => setSettingsOpen(true)}>

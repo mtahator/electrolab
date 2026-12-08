@@ -1,0 +1,36 @@
+{
+  "note": "Made by hand in the source's reply shape (not recorded live).",
+  "url": "https://api.semanticscholar.org/graph/v1/paper/search?query=Attention%20is%20all%20you%20need%20Vaswani&limit=5&fields=title,authors,venue,year,abstract,externalIds,openAccessPdf,isOpenAccess,citationCount,url",
+  "status": 200,
+  "body": {
+    "total": 1,
+    "offset": 0,
+    "data": [
+      {
+        "paperId": "204e3073870fae3d05bcbc2f6a8e263d9b72e776",
+        "externalIds": {
+          "ArXiv": "1706.03762",
+          "DBLP": "conf/nips/VaswaniSPUJGKP17"
+        },
+        "url": "https://www.semanticscholar.org/paper/204e3073870fae3d05bcbc2f6a8e263d9b72e776",
+        "title": "Attention is All you Need",
+        "abstract": "The dominant sequence transduction models are based on complex recurrent or convolutional neural networks.",
+        "venue": "Neural Information Processing Systems",
+        "year": 2017,
+        "citationCount": 100000,
+        "isOpenAccess": false,
+        "openAccessPdf": null,
+        "authors": [
+          {
+            "authorId": "40348417",
+            "name": "Ashish Vaswani"
+          },
+          {
+            "authorId": "1846258",
+            "name": "Noam M. Shazeer"
+          }
+        ]
+      }
+    ]
+  }
+}

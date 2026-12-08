@@ -1,0 +1,160 @@
+{
+  "note": "Made by hand in the source's reply shape (not recorded live); the works are invented for the test.",
+  "url": "https://api.openalex.org/works?search=quantum%20computer%20train%20networks&per-page=8",
+  "status": 200,
+  "body": {
+    "meta": {
+      "count": 2
+    },
+    "results": [
+      {
+        "id": "https://openalex.org/W3000000101",
+        "doi": "https://doi.org/10.0000/example.quantum.1",
+        "title": "Quantum annealing for training small neural networks",
+        "publication_year": 2022,
+        "authorships": [
+          {
+            "author": {
+              "display_name": "A. Example"
+            }
+          }
+        ],
+        "primary_location": {
+          "source": {
+            "display_name": "Example Journal of Quantum Computing"
+          }
+        },
+        "open_access": {
+          "is_oa": false
+        },
+        "cited_by_count": 12,
+        "abstract_inverted_index": {
+          "We": [
+            0
+          ],
+          "train": [
+            1
+          ],
+          "small": [
+            2
+          ],
+          "feed-forward": [
+            3
+          ],
+          "neural": [
+            4
+          ],
+          "networks": [
+            5,
+            33
+          ],
+          "with": [
+            6,
+            34
+          ],
+          "a": [
+            7
+          ],
+          "quantum": [
+            8
+          ],
+          "annealer": [
+            9,
+            24
+          ],
+          "by": [
+            10
+          ],
+          "casting": [
+            11
+          ],
+          "the": [
+            12,
+            23
+          ],
+          "training": [
+            13
+          ],
+          "loss": [
+            14
+          ],
+          "as": [
+            15,
+            27,
+            29
+          ],
+          "an": [
+            16
+          ],
+          "Ising": [
+            17
+          ],
+          "problem.": [
+            18
+          ],
+          "On": [
+            19
+          ],
+          "toy": [
+            20
+          ],
+          "regression": [
+            21
+          ],
+          "tasks": [
+            22
+          ],
+          "finds": [
+            25
+          ],
+          "weights": [
+            26
+          ],
+          "good": [
+            28
+          ],
+          "gradient": [
+            30
+          ],
+          "descent": [
+            31
+          ],
+          "for": [
+            32
+          ],
+          "up": [
+            35
+          ],
+          "to": [
+            36
+          ],
+          "64": [
+            37
+          ],
+          "binary": [
+            38
+          ],
+          "weights.": [
+            39
+          ]
+        }
+      },
+      {
+        "id": "https://openalex.org/W3000000102",
+        "title": "Quantum computers and networks: a survey",
+        "publication_year": 2020,
+        "authorships": [
+          {
+            "author": {
+              "display_name": "B. Example"
+            }
+          }
+        ],
+        "open_access": {
+          "is_oa": false
+        },
+        "cited_by_count": 3
+      }
+    ]
+  }
+}

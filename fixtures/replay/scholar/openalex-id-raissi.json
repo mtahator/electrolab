@@ -1,0 +1,92 @@
+{
+  "note": "Made by hand in the source's reply shape (not recorded live).",
+  "url": "https://api.openalex.org/works/W2899283552",
+  "status": 200,
+  "body": {
+    "id": "https://openalex.org/W2899283552",
+    "doi": "https://doi.org/10.1016/j.jcp.2018.10.045",
+    "title": "Physics-informed neural networks: A deep learning framework for solving forward and inverse problems involving nonlinear partial differential equations",
+    "display_name": "Physics-informed neural networks: A deep learning framework for solving forward and inverse problems involving nonlinear partial differential equations",
+    "publication_year": 2019,
+    "ids": {
+      "openalex": "https://openalex.org/W2899283552",
+      "doi": "https://doi.org/10.1016/j.jcp.2018.10.045"
+    },
+    "primary_location": {
+      "landing_page_url": "https://doi.org/10.1016/j.jcp.2018.10.045",
+      "source": {
+        "display_name": "Journal of Computational Physics"
+      }
+    },
+    "authorships": [
+      {
+        "author": {
+          "display_name": "Maziar Raissi"
+        }
+      },
+      {
+        "author": {
+          "display_name": "Paris Perdikaris"
+        }
+      },
+      {
+        "author": {
+          "display_name": "George Em Karniadakis"
+        }
+      }
+    ],
+    "open_access": {
+      "is_oa": false,
+      "oa_url": null
+    },
+    "best_oa_location": null,
+    "cited_by_count": 11000,
+    "abstract_inverted_index": {
+      "We": [
+        0
+      ],
+      "introduce": [
+        1
+      ],
+      "physics-informed": [
+        2
+      ],
+      "neural": [
+        3
+      ],
+      "networks": [
+        4
+      ],
+      "–": [
+        5
+      ],
+      "trained": [
+        6
+      ],
+      "to": [
+        7
+      ],
+      "respect": [
+        8
+      ],
+      "laws": [
+        9
+      ],
+      "of": [
+        10
+      ],
+      "physics.": [
+        11
+      ]
+    },
+    "locations": [
+      {
+        "landing_page_url": "https://doi.org/10.1016/j.jcp.2018.10.045"
+      }
+    ],
+    "related_works": [
+      "https://openalex.org/W3000000001",
+      "https://openalex.org/W3000000002"
+    ]
+  }
+}

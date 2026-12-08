@@ -216,11 +216,15 @@ Rules:
 | Send a question | `send` | Enter |
 | Chats; rename a chat | `messages-square`; `pencil` | — |
 | Leaves the device (outside sources, network log) | `cloud` | — |
+| References panel; copy citation | `quote` | — |
+| Papers citing it; related papers | `arrow-up-right`; `network` | — |
+| In library (open) | `book-open` | — |
 | Ask the paper (AI) | `message-circle-question-mark` | Ctrl+J |
 | Notes panel | `notebook-pen` | Ctrl+Shift+N |
 | Contents | `list-tree` | — |
 | Pages | `layout-grid` | — |
 | Find | `search` | Ctrl+F |
+| Where a term is used (selection bar) | `search` | — |
 | Bookmarks | `bookmark` | Ctrl+D (add) |
 | Annotations list | `list-checks` | — |
 | Library | `library` | Ctrl+L |
@@ -568,8 +572,24 @@ Every app works fully on touch laptops and with precision touchpads, not only wi
 4. **Asking:** one box at the bottom, Enter sends, Shift+Enter makes a line. While answering, the status under the answer names the step ("Searching the paper", "Looking for C_p", "Writing") and *Stop* replaces Send. The answer streams at reading pace; nothing above it moves.
 5. **Evidence first (§11.4):** every `[n]` in the answer is a location chip (`p. 7`, with the paper's short title when the chat has several papers); hovering shows the passage, a click opens the paper (in a new tab when it is not open), goes to the passage and marks it with the find marks until the next click. Under the answer, the chips of all cited passages in page order.
 6. **Honest status, in words:** *Not found in the paper* (the papers do not say — never filled in), *Some of it could not be checked and was left out*, *Not supported by the passages* (muted, with the passages found), *Stopped*. Without a model: "No language model — these passages may answer it." with the passages as chips and a way to Settings.
-7. **Outside the paper** (only when the network is allowed and the person asks with *Ask outside sources*): the answer is labelled *Outside the paper* with the `cloud` icon and each source's name and link; never mixed with answers from the paper.
+7. **Outside the paper** (KNO.6): a *Not found in the paper* turn offers *Ask outside sources* (`cloud`, a quiet link; its tip names the sources and says only the question's words are sent; the click allows the network, §17.15). The answer is marked: a left rule, **Outside the paper** (`cloud`) above it, `[n]` numbers that refer to a numbered list of the works under it (titles open their page), and a muted line saying it comes from abstracts of other published works, not from the person's papers. It never has page chips.
 8. **Generated · model** in muted text under each answer; *Copy* and *Pin to notes* as quiet buttons. Answers are short (≤ 3 sentences); *More* asks for more detail as the next question.
+
+### 17.15 References and scholarly sources (M6, added 2026-12-08)
+
+1. **Offline first.** A paper's references are shown from the paper alone: the entry's title, authors and year, and DOI or arXiv links when printed. Nothing is asked online until the person allows it.
+2. **Allowing the network** is one quiet link where it matters, *Look up online* (`cloud`), whose tip names the sources and says only the reference's words are sent; or the switch in Settings → *Scholarly sources*. It stays on until turned off there.
+3. **Citation card** (a citation marker, on hover and pinned on click; §17.7): the work's title (strong), authors · venue · year (muted), the abstract in four lines (click for all), then links (*Go to* the entry, DOI or source page, a *Free copy* chip when an open-access copy is known), then actions: *Open* (in the library: a new tab) or *Add to library* (a free copy, only with the network allowed), *Copy citation* (`quote`), *Papers citing it* (`arrow-up-right`), *Related papers* (`network`). A marker with several references ("[3–5]") shows a list of titles first; one click opens that work's card, *All n references* goes back.
+4. **References panel** (left panel, `quote`): one row per reference — label, title, byline, *In library* / *Free copy* chips. One click opens a paper that is in the library in a new tab, adds and opens a free copy when allowed, otherwise unfolds the card in place. At the top: the count, *Look up all* (with progress and Stop), *Citing this paper* and *Related papers* for the open paper.
+5. **Network visible.** While a source is being asked, the status line shows *Asking scholarly sources* (`cloud`; a click opens Settings). Settings → *Scholarly sources* lists every request: when, source, the address asked, and the answer (status and time, or *from the cache*).
+6. **Downloading** a cited paper is always the person's click, only from an open-access location, and the new paper opens in a new tab.
+
+### 17.16 Where a term is used (M6, added 2026-12-08)
+
+1. **From a selection.** *Where is it used* (`search`) on the selection bar opens a card at the selection: the term in quotes as its title, how many times it stands in the paper (muted, in the header).
+2. **Every form.** The abbreviation and its written-out form are looked for together, as the paper defines them ("Also looked for: Model Predictive Control"); the list of references is left out.
+3. **Pages first, then places.** A row of page chips (`p. 4 ×3`) goes to the page. Below, *Defined* (the sentences that define the term) comes before *Used* (every other place in page order), each a page chip and the words around it with the term marked; a click goes to the place and closes the card. More than 60 places end in a muted count.
+4. **Nothing found** is one muted line; no model is needed and nothing leaves the device.
 
 ### 17.7 Transient things
 Hover popovers and previews close by themselves when:

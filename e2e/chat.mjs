@@ -102,6 +102,8 @@ delete process.env.EP_LLM_DIR;
 // ---- with a model -----------------------------------------------------------------------------
 if (llm) {
   process.env.EP_LLM_DIR = llm;
+  // Outside sources are recorded replies: nothing reaches the network.
+  process.env.EP_SCHOLAR_REPLAY = join(root, "fixtures/replay/scholar");
   const s = await open("chat-model", 9361);
   try {
     const { papers } = await assistant(s);
@@ -121,6 +123,15 @@ if (llm) {
     check("stop_keeps_the_answer_as_stopped", stopped?.status === "stopped", { stopped });
     const kept = await s.call("knowledge.chats", { scope: { papers } });
     check("both_turns_are_kept", kept?.[0]?.turns === 2, { kept });
+    // The paper cannot answer; asked of outside sources, the answer is labelled (KNO.6).
+    await ask(s, "Which quantum computer was used to train the networks?");
+    const notSaid = await lastTurn(s, 120000);
+    const before = (await s.call("knowledge.network_log", { limit: 50 }))?.length ?? 0;
+    await click(s, ".chat-turn .chat-answer .link-button", "Ask outside sources");
+    const outside = await s.until(`(() => { if (document.querySelector(".chat-panel .spinner")) return null; const a = [...document.querySelectorAll(".chat-turn .chat-answer")].at(-1); return a && a.dataset.status !== "cannot_answer" ? { status: a.dataset.status, label: a.querySelector(".chat-outside-label")?.textContent ?? "", sources: [...a.querySelectorAll(".chat-outside-sources li")].map((l) => l.textContent), text: a.textContent } : null; })()`, 120000);
+    const asked = await s.call("knowledge.network_log", { limit: 50 });
+    await s.shot("chat-outside.png");
+    check("cannot_answer_then_outside_sources_labelled", notSaid?.status === "cannot_answer" && before === 0 && outside?.status === "outside" && /Outside the paper/.test(outside.label) && outside.sources.some((x) => /Quantum annealing/.test(x)) && asked?.some((e) => e.url.includes("search=quantum")), { notSaid: notSaid?.status, outside, asked: asked?.length });
   } finally {
     s.app.kill();
   }

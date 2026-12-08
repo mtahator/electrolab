@@ -204,6 +204,19 @@ fn main() -> anyhow::Result<()> {
     let knowledge = ep_knowledge::Knowledge::new();
     #[cfg(windows)]
     knowledge.use_machine(Arc::new(ep_os_windows::WinMachine));
+    // Scholarly sources (M6 KNO.7): asked only when the person allows it in Settings. End-to-end
+    // checks answer from recorded replies (`EP_SCHOLAR_REPLAY`) and never reach the network.
+    let sources: Arc<dyn ep_knowledge_adapter_scholar::Fetch> =
+        match std::env::var_os("EP_SCHOLAR_REPLAY") {
+            Some(dir) => Arc::new(ep_knowledge_adapter_scholar::Recorded::new(PathBuf::from(
+                dir,
+            ))),
+            None => Arc::new(ep_knowledge_adapter_scholar::Http::new(None)),
+        };
+    knowledge.use_scholar(
+        sources,
+        Some(dirs_for_models.config().join("knowledge.json")),
+    );
     knowledge.register(&bus)?;
     ep_understanding::Understanding::new().register(&bus)?;
 

@@ -38,6 +38,7 @@ import { addTextLayer, canAddTextLayer, download, fetchModel, installChoice, lay
 import { importPdf, openDefaultLibrary, refresh } from "./library";
 import { NotesPanel } from "./notes/NotesPanel";
 import { ChatPanel } from "./assistant/ChatPanel";
+import { netBusy, startNetwork, useOpener } from "./references/state";
 import { flushAll, onNotesError } from "./notes/state";
 import { registerActions } from "./shell/actions";
 import {
@@ -77,6 +78,7 @@ const LEFT_TABS: { id: LeftTab; icon: Parameters<typeof IconButton>[0]["icon"]; 
   { id: "find", icon: "search", label: () => t("panel.find"), shortcut: "Ctrl+F" },
   { id: "bookmarks", icon: "bookmark", label: () => t("panel.bookmarks") },
   { id: "annotations", icon: "list-checks", label: () => t("panel.annotations") },
+  { id: "references", icon: "quote", label: () => t("panel.references") },
 ];
 const TOOL_KEYS = [
   ["select", "V"],
@@ -290,6 +292,14 @@ export function App(): JSX.Element {
       else api?.flash(page, y);
     });
   });
+
+  // A paper named by id (a reference in the library, or a copy just added) opens in a tab.
+  useOpener((id) => {
+    const open = openPapers().find((p) => p.id === id);
+    if (open) return openAt(open, 1, 0);
+    void bus("workspace.get_paper", { id }).then((p) => openAt(p, 1, 0));
+  });
+  startNetwork();
 
   // A cited passage (chat): its paper comes forward (opened when needed), the page goes to the
   // passage and it is marked with the find marks until the next search or cite.
@@ -814,6 +824,11 @@ export function App(): JSX.Element {
           <>
             <Show when={busy()}>
               <StatusItem icon="file-plus">{t("library.adding")}</StatusItem>
+            </Show>
+            <Show when={netBusy()}>
+              <StatusItem icon="cloud" label={t("refs.asking")} onClick={() => setSettings(true)}>
+                {t("refs.asking")}
+              </StatusItem>
             </Show>
             <Show when={savingPdf()}>
               <StatusItem icon="file-down">{t("annot.saving_pdf")}</StatusItem>

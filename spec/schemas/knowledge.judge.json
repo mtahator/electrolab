@@ -1,0 +1,82 @@
+{
+  "command": "knowledge.judge",
+  "input": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "Input of `knowledge.judge`.",
+    "properties": {
+      "about": {
+        "description": "What it is judged against (a question, a sentence, or a term).",
+        "type": "string"
+      },
+      "judge": {
+        "description": "Which judge: `answers_question`, `supports_claim` or `is_definition`.",
+        "type": "string"
+      },
+      "text": {
+        "description": "What is judged (a passage, or a sentence).",
+        "type": "string"
+      }
+    },
+    "required": [
+      "judge",
+      "text",
+      "about"
+    ],
+    "title": "JudgeRequest",
+    "type": "object"
+  },
+  "output": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "A judge's answer.",
+    "properties": {
+      "judge": {
+        "description": "The judge.",
+        "type": "string"
+      },
+      "model": {
+        "description": "The model that judged.",
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "score": {
+        "description": "The model's grade, 0 to 1.",
+        "format": "float",
+        "type": "number"
+      },
+      "threshold": {
+        "description": "Where yes begins.",
+        "format": "float",
+        "type": "number"
+      },
+      "version": {
+        "description": "The judge's asset version.",
+        "format": "uint32",
+        "minimum": 0,
+        "type": "integer"
+      },
+      "yes": {
+        "description": "The answer.",
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "judge",
+      "version",
+      "yes",
+      "score",
+      "threshold"
+    ],
+    "title": "Verdict",
+    "type": "object"
+  },
+  "permission": {
+    "data": [],
+    "destination": "device",
+    "operation": "read"
+  },
+  "stability": "experimental",
+  "streaming": false,
+  "summary": "Ask a narrow yes/no judge (answers the question, supports the claim, defines the term)"
+}
