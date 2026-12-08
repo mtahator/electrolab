@@ -51,7 +51,7 @@ const selectWords = () =>
 
 // covers: App.tsx (menus, model question, address, confirm), shell/Settings.tsx, shell/LanguageModels.tsx, shell/Print.tsx, shell/Overlays.tsx (palette, shortcuts, address)
 // covers: shell/BrainMark.tsx, shell/LibraryView.tsx, shell/LibraryFolders.tsx, shell/SortSheet.tsx, shell/AskView.tsx, shell/SummarySheet.tsx, shell/SidePanel.tsx, assistant/ExplainCard.tsx, annotations/SelectionBar.tsx, annotations/ToolRail.tsx, annotations/Editor.tsx, annotations/AnnotationLayer.tsx
-// covers: annotations/AnnotationsPanel.tsx, intel/Peek.tsx, intel/TableView.tsx, intel/PageLinks.tsx, notes/NotesPanel.tsx, viewer/Viewer.tsx, annotations/MarginNotes.tsx
+// covers: annotations/AnnotationsPanel.tsx, intel/Peek.tsx, intel/TableView.tsx, intel/PageLinks.tsx, notes/NotesPanel.tsx, assistant/ChatPanel.tsx, viewer/Viewer.tsx, annotations/MarginNotes.tsx
 /** Parts of the interface: open it (true when it is there), close it. */
 const PARTS = {
   reading: { open: () => has(".pane.focused img.page-canvas") },
@@ -62,6 +62,14 @@ const PARTS = {
     ]),
   ),
   notes: { open: async () => (await bar("Notes"), has(".side.right, aside[aria-label*='otes']")), close: () => bar("Notes") },
+  assistant: { open: async () => (await bar("Notes"), await click('.side.right [role="tab"][aria-label^="Assistant"]'), has(".chat-panel .chat-ask textarea")), keep: true },
+  chat_list: {
+    open: async () => (await click('.chat-head [aria-label^="Chats"]'), has(".chat-list")),
+    close: async () => {
+      await click('.chat-head [aria-label^="Chats"]');
+      await bar("Notes");
+    },
+  },
   find: { open: async () => (await key("f", "KeyF", 70, 2), has(".find-bar")), close: escape },
   split: { open: async () => (await bar("Split view"), sleep(500), has(".pane")), close: () => bar("Split view") },
   more_menu: { open: async () => (await bar("More"), has(".ep-menu")), close: escape },

@@ -5,7 +5,7 @@
 import { createSignal } from "solid-js";
 
 export type LeftTab = "outline" | "thumbnails" | "find" | "bookmarks" | "annotations";
-export type RightTab = "notes";
+export type RightTab = "notes" | "assistant";
 
 function read<T>(key: string, fallback: T): T {
   try {

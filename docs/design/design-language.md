@@ -212,6 +212,10 @@ Rules:
 | Copy | `copy` | Ctrl+C |
 | Cite | `quote` | Ctrl+Shift+C |
 | Explain (AI) | `sparkles` | double-click a term |
+| Assistant tab (chat with papers, AI) | `sparkles` | Ctrl+Shift+A |
+| Send a question | `send` | Enter |
+| Chats; rename a chat | `messages-square`; `pencil` | — |
+| Leaves the device (outside sources, network log) | `cloud` | — |
 | Ask the paper (AI) | `message-circle-question-mark` | Ctrl+J |
 | Notes panel | `notebook-pen` | Ctrl+Shift+N |
 | Contents | `list-tree` | — |
@@ -555,6 +559,17 @@ Every app works fully on touch laptops and with precision touchpads, not only wi
 6. **Units check** in words: "Units agree", "Units do not agree: left m/s, right m", "Units not known for: β". Never only a colour.
 7. **Asking a table** happens in the table view: a question box under the header; the answer is a sentence with the number, the cells used are outlined and the answer's cell is filled; clicking the sentence scrolls to the cell. The sentence says what was computed.
 8. **Simpler** and **Deeper** are quiet buttons under a finished answer; they answer again in the same card.
+
+### 17.14 Chatting with papers (M6, added 2026-12-08)
+
+1. **Where:** the **Assistant** tab of the right panel (`sparkles`, Ctrl+Shift+A), beside Notes. It opens only when asked and never changes the page's zoom or scroll (§11.8).
+2. **What it is about** is one line at the top: "This paper", "2 papers" or a folder's name, with a quiet *Change* that offers this paper, all open papers, a folder, or the whole library. A chat keeps the papers it was started with; changing them starts a new chat.
+3. **Chats:** a quiet list button shows the chats about this paper, newest first (title, number of questions, when); *New chat*; rename and remove from a row's menu (remove asks, as removing a paper does).
+4. **Asking:** one box at the bottom, Enter sends, Shift+Enter makes a line. While answering, the status under the answer names the step ("Searching the paper", "Looking for C_p", "Writing") and *Stop* replaces Send. The answer streams at reading pace; nothing above it moves.
+5. **Evidence first (§11.4):** every `[n]` in the answer is a location chip (`p. 7`, with the paper's short title when the chat has several papers); hovering shows the passage, a click opens the paper (in a new tab when it is not open), goes to the passage and marks it with the find marks until the next click. Under the answer, the chips of all cited passages in page order.
+6. **Honest status, in words:** *Not found in the paper* (the papers do not say — never filled in), *Some of it could not be checked and was left out*, *Not supported by the passages* (muted, with the passages found), *Stopped*. Without a model: "No language model — these passages may answer it." with the passages as chips and a way to Settings.
+7. **Outside the paper** (only when the network is allowed and the person asks with *Ask outside sources*): the answer is labelled *Outside the paper* with the `cloud` icon and each source's name and link; never mixed with answers from the paper.
+8. **Generated · model** in muted text under each answer; *Copy* and *Pin to notes* as quiet buttons. Answers are short (≤ 3 sentences); *More* asks for more detail as the next question.
 
 ### 17.7 Transient things
 Hover popovers and previews close by themselves when:

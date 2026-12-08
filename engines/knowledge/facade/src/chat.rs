@@ -395,7 +395,13 @@ impl Knowledge {
                 .await;
             let out = match reply {
                 Ok(s) => s,
-                Err(CommandError::Cancelled) => return Err(CommandError::Cancelled),
+                // Stopped while looking: kept as stopped, with nothing said.
+                Err(CommandError::Cancelled) => {
+                    turn.status = TurnStatus::Stopped;
+                    turn.model = model;
+                    let _ = self.finish(cx, sid, chat, turn, papers).await;
+                    return Err(CommandError::Cancelled);
+                }
                 // Without a model: the passages found, unsupported.
                 Err(e) => {
                     tracing::info!(%e, "chat without a model");
@@ -450,12 +456,8 @@ impl Knowledge {
                         found.push(f);
                     }
                 }
-                "cannot_answer" => {
-                    turn.answer = NOT_SAID.into();
-                    turn.status = TurnStatus::CannotAnswer;
-                    turn.model = model;
-                    return self.finish(cx, sid, chat, turn, papers).await;
-                }
+                // A small model gives up too early on passages that hold the answer; the answer
+                // step reads them again and says itself when the papers do not say.
                 _ => break,
             }
         }

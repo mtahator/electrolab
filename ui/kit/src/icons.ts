@@ -56,6 +56,9 @@ import Search from "lucide-solid/icons/search";
 import Settings from "lucide-solid/icons/settings";
 import Sigma from "lucide-solid/icons/sigma";
 import Sparkles from "lucide-solid/icons/sparkles";
+import Send from "lucide-solid/icons/send";
+import Pencil from "lucide-solid/icons/pencil";
+import Cloud from "lucide-solid/icons/cloud";
 import Spline from "lucide-solid/icons/spline";
 import Square from "lucide-solid/icons/square";
 import StickyNote from "lucide-solid/icons/sticky-note";
@@ -128,6 +131,9 @@ export const ICONS = {
   settings: Settings,
   sigma: Sigma,
   sparkles: Sparkles,
+  send: Send,
+  pencil: Pencil,
+  cloud: Cloud,
   spline: Spline,
   square: Square,
   "sticky-note": StickyNote,

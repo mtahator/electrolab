@@ -1113,6 +1113,165 @@ body,
   white-space: pre-wrap;
 }
 
+/* Chatting with papers (right panel, §17.14) */
+.chat-panel {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  height: 100%;
+  min-height: 0;
+}
+
+.chat-head {
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.chat-scope {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px var(--space-1);
+  border: none;
+  border-radius: var(--radius);
+  background: none;
+  color: var(--fg);
+  font: inherit;
+  font-size: var(--text-sm);
+  cursor: pointer;
+}
+
+.chat-scope:hover {
+  background: var(--bg-hover);
+}
+
+.chat-menu,
+.chat-list {
+  display: flex;
+  flex-direction: column;
+  padding: var(--space-1);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg-panel);
+  box-shadow: var(--shadow-1);
+}
+
+.chat-menu > button {
+  padding: var(--space-1) var(--space-2);
+  border: none;
+  border-radius: var(--radius);
+  background: none;
+  color: var(--fg);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.chat-menu > button:hover,
+.chat-row:hover {
+  background: var(--bg-hover);
+}
+
+.chat-list {
+  max-height: 40%;
+  overflow-y: auto;
+}
+
+.chat-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: 2px var(--space-1);
+  border-radius: var(--radius);
+}
+
+.chat-row-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  padding: 2px 0;
+  border: none;
+  background: none;
+  color: var(--fg);
+  font: inherit;
+  text-align: start;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.chat-turns {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.chat-turn {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.chat-question {
+  align-self: flex-end;
+  max-width: 90%;
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-lg);
+  background: var(--accent-soft);
+  white-space: pre-wrap;
+}
+
+.chat-answer p {
+  margin: 0 0 var(--space-1);
+  white-space: pre-wrap;
+}
+
+.chat-answer .loc-chip {
+  margin-inline: 1px;
+}
+
+.chat-status {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-size: var(--text-sm);
+}
+
+.chat-actions {
+  gap: 2px;
+}
+
+.chat-ask {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.chat-ask textarea {
+  width: 100%;
+  min-height: calc(var(--control-h) * 2);
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg);
+  color: var(--fg);
+  font: inherit;
+  resize: vertical;
+}
+
+.chat-ask textarea:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -1px;
+}
+
+.chat-ask > :last-child {
+  align-self: flex-end;
+}
+
 /* Paper notes (right panel, §10.2) */
 .notes-panel-body {
   display: flex;

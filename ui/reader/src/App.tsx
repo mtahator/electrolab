@@ -1,7 +1,7 @@
 // The Reader window (guideline §2): one-row top bar, tool rail, left panel (navigation), the
 // panes with the document, right panel (notes), status line; focus mode shows only the page.
 
-import type { Hit, Paper } from "@electropaper/bindings";
+import type { Cite, Hit, Paper } from "@electropaper/bindings";
 import { BusError } from "@electropaper/bindings";
 import {
   Banner,
@@ -37,6 +37,7 @@ import { bus, downloadPdf, onBusEvent, onDropFiles, onOpenFiles, openPaperExtern
 import { addTextLayer, canAddTextLayer, download, fetchModel, installChoice, layoutModel, prepare, refreshModels, running, setSettingsOpen as setSettings, settingsOpen as settings } from "./intel/state";
 import { importPdf, openDefaultLibrary, refresh } from "./library";
 import { NotesPanel } from "./notes/NotesPanel";
+import { ChatPanel } from "./assistant/ChatPanel";
 import { flushAll, onNotesError } from "./notes/state";
 import { registerActions } from "./shell/actions";
 import {
@@ -290,6 +291,40 @@ export function App(): JSX.Element {
     });
   });
 
+  // A cited passage (chat): its paper comes forward (opened when needed), the page goes to the
+  // passage and it is marked with the find marks until the next search or cite.
+  const openCite = (cite: Cite): void => {
+    const rects = cite.quads.map((q) => {
+      const xs = q.p.map((x) => x.x);
+      const ys = q.p.map((x) => x.y);
+      return { page: q.page, x0: Math.min(...xs), y0: Math.min(...ys), x1: Math.max(...xs), y1: Math.max(...ys) };
+    });
+    const y = rects[0]?.y0 ?? 0;
+    const mark = (): boolean => {
+      for (const pane of session.panes)
+        for (const tab of pane.tabs)
+          if (tab.paper.id === cite.paper) {
+            setMarks(tab.id, { hits: rects[0] ? [{ page: rects[0].page, rects }] : [], active: 0 });
+            return true;
+          }
+      return false;
+    };
+    const open = openPapers().find((p) => p.id === cite.paper);
+    if (open) {
+      openAt(open, cite.page, Math.max(0, y - 60));
+      mark();
+      return;
+    }
+    void bus("workspace.get_paper", { id: cite.paper }).then((p) => {
+      openAt(p, cite.page, Math.max(0, y - 60));
+      const end = Date.now() + 15000;
+      const again = (): void => {
+        if (!mark() && Date.now() < end) window.setTimeout(again, 50);
+      };
+      again();
+    });
+  };
+
   // A place of a paper that may not be open yet (asking the library).
   const openAt = (p: Paper, page: number, y: number): void => {
     openTab(p);
@@ -333,7 +368,8 @@ export function App(): JSX.Element {
     { id: "find.list", title: () => `${t("panel.find")}: ${t("panel.title_list")}`, keys: "Ctrl+Shift+F", run: openFind },
     { id: "panel.left", title: () => t("frame.left_panel"), keys: "Ctrl+B", enabled: () => !typing(), run: () => setLeftPanel(leftPanel() ? null : "outline") },
     ...LEFT_TABS.filter((x) => x.id !== "find").map((x) => ({ id: `panel.${x.id}`, title: x.label, run: () => toggleLeft(x.id) })),
-    { id: "panel.notes", title: () => t("panel.notes"), keys: "Ctrl+Shift+N", run: () => setRightPanel(rightPanel() ? null : "notes") },
+    { id: "panel.notes", title: () => t("panel.notes"), keys: "Ctrl+Shift+N", run: () => setRightPanel(rightPanel() === "notes" ? null : "notes") },
+    { id: "panel.assistant", title: () => t("panel.assistant"), keys: "Ctrl+Shift+A", enabled: () => !typing(), run: () => setRightPanel(rightPanel() === "assistant" ? null : "assistant") },
     { id: "view.focus", title: () => t("frame.focus_mode"), keys: "F11", run: () => setFocusMode(!focusMode()) },
     { id: "view.focus2", title: () => t("frame.focus_mode"), keys: "Ctrl+.", run: () => setFocusMode(!focusMode()) },
     {
@@ -756,13 +792,18 @@ export function App(): JSX.Element {
               <Panel
                 side="right"
                 label={t("frame.right_panel")}
-                tabs={[{ id: "notes", icon: "notebook-pen", label: t("panel.notes"), shortcut: "Ctrl+Shift+N" }]}
-                active="notes"
-                onTab={() => setRightPanel("notes")}
+                tabs={[
+                  { id: "notes", icon: "notebook-pen", label: t("panel.notes"), shortcut: "Ctrl+Shift+N" },
+                  { id: "assistant", icon: "sparkles", label: t("panel.assistant"), shortcut: "Ctrl+Shift+A" },
+                ]}
+                active={rightPanel() ?? "notes"}
+                onTab={(id) => setRightPanel(id as "notes" | "assistant")}
                 onClose={() => setRightPanel(null)}
                 closeLabel={t("common.close")}
               >
-                <NotesPanel paper={current().paper as Paper} />
+                <Show when={rightPanel() === "assistant"} fallback={<NotesPanel paper={current().paper as Paper} />}>
+                  <ChatPanel paper={current().paper as Paper} openPapers={openPapers()} onCite={openCite} />
+                </Show>
               </Panel>
             </div>
           </Show>

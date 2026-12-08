@@ -116,7 +116,10 @@ async fn the_model_can_look_for_exact_words_before_it_answers() {
 
 #[tokio::test]
 async fn what_the_papers_do_not_say_is_said_and_never_filled_in() {
-    let replay = Replay::new().on("chat.step", r#"{"do":"cannot_answer"}"#);
+    // The step model gives up; the answer model, reading the passages again, says so too.
+    let replay = Replay::new()
+        .on("chat.step", r#"{"do":"cannot_answer"}"#)
+        .on("chat.answer", "The paper does not say.");
     let Some(l) = lib(&[MANUAL], Inference::with_backend(Arc::new(replay))).await else {
         return;
     };
