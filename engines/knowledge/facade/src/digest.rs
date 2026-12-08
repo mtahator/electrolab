@@ -148,12 +148,12 @@ impl Knowledge {
         Ok((v, r.model))
     }
 
-    /// Text of every page, and its pieces.
-    async fn pieces(
+    /// The text of every page, with its boxes (an empty page where it cannot be read).
+    pub(crate) async fn page_texts(
         &self,
         cx: &Cx,
         file: &BlobRef,
-    ) -> Result<(u32, Vec<split::Piece>), CommandError> {
+    ) -> Result<Vec<PageText>, CommandError> {
         let info: DocInfo = self
             .call(cx, "document.info", json!({ "file": file }))
             .await?;
@@ -167,14 +167,26 @@ impl Knowledge {
                 )
                 .await;
             match t {
-                Ok(t) => pages.push(t.text),
+                Ok(t) => pages.push(t),
                 Err(CommandError::Cancelled) => return Err(CommandError::Cancelled),
-                Err(_) => pages.push(String::new()),
+                Err(_) => pages.push(PageText {
+                    page: p,
+                    text: String::new(),
+                    boxes: vec![],
+                    words: vec![],
+                    lines: vec![],
+                    unknown: 0,
+                }),
             }
         }
-        if pages.iter().all(|p| p.trim().is_empty()) {
+        if pages.iter().all(|p| p.text.trim().is_empty()) {
             return Err(failed(errors::NO_TEXT, "this document has no text"));
         }
+        Ok(pages)
+    }
+
+    /// The headings: the PDF's outline, else those found on the pages.
+    pub(crate) async fn headings(&self, cx: &Cx, file: &BlobRef) -> Vec<split::Heading> {
         let mut heads = vec![];
         let outline: Vec<OutlineItem> = self
             .call(cx, "document.outline", json!({ "file": file }))
@@ -190,8 +202,21 @@ impl Knowledge {
                 flatten(&c.sections, 1, &mut heads);
             }
         }
+        heads
+    }
+
+    /// Text of every page, and its pieces.
+    async fn pieces(
+        &self,
+        cx: &Cx,
+        file: &BlobRef,
+    ) -> Result<(u32, Vec<split::Piece>), CommandError> {
+        let texts = self.page_texts(cx, file).await?;
+        let heads = self.headings(cx, file).await;
+        let pages: Vec<String> = texts.into_iter().map(|t| t.text).collect();
+        let n = u32::try_from(pages.len()).unwrap_or(u32::MAX);
         let pages = split::without_running(&pages);
-        Ok((info.pages, split::split(&pages, &heads)))
+        Ok((n, split::split(&pages, &heads)))
     }
 
     async fn objects(&self, cx: &Cx, file: &BlobRef) -> Vec<ObjectDigest> {

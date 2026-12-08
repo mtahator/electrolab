@@ -1,0 +1,350 @@
+{
+  "command": "knowledge.search",
+  "input": {
+    "$defs": {
+      "PaperId": {
+        "description": "A paper (a PDF in the library or a project).\n\nSerialised as the UUID's canonical hyphenated string.",
+        "format": "uuid",
+        "type": "string"
+      },
+      "PaperScope": {
+        "description": "Which papers: some, a folder (with the folders in it), or (missing) the whole library.",
+        "properties": {
+          "collection": {
+            "description": "The papers of this folder.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "papers": {
+            "description": "These papers.",
+            "items": {
+              "$ref": "#/$defs/PaperId"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "PassageKind": {
+        "description": "What a passage mostly does.",
+        "oneOf": [
+          {
+            "const": "definition",
+            "description": "A sentence of it defines something.",
+            "type": "string"
+          },
+          {
+            "const": "method",
+            "description": "In a method or data section.",
+            "type": "string"
+          },
+          {
+            "const": "result",
+            "description": "In a results section, or it reports a measured number.",
+            "type": "string"
+          },
+          {
+            "const": "text",
+            "description": "Anything else.",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "Input of `knowledge.search`.",
+    "properties": {
+      "kinds": {
+        "description": "Only these kinds (all when empty).",
+        "items": {
+          "$ref": "#/$defs/PassageKind"
+        },
+        "type": "array"
+      },
+      "limit": {
+        "description": "How many (10; at most 50).",
+        "format": "uint32",
+        "minimum": 0,
+        "type": [
+          "integer",
+          "null"
+        ]
+      },
+      "query": {
+        "description": "Words or a question.",
+        "type": "string"
+      },
+      "scope": {
+        "$ref": "#/$defs/PaperScope",
+        "default": {},
+        "description": "Where."
+      }
+    },
+    "required": [
+      "query"
+    ],
+    "title": "PassageSearch",
+    "type": "object"
+  },
+  "output": {
+    "$defs": {
+      "PagePoint": {
+        "description": "A point on a page.",
+        "properties": {
+          "x": {
+            "description": "Distance from the left edge.",
+            "format": "float",
+            "type": "number"
+          },
+          "y": {
+            "description": "Distance from the top edge.",
+            "format": "float",
+            "type": "number"
+          }
+        },
+        "required": [
+          "x",
+          "y"
+        ],
+        "type": "object"
+      },
+      "PageQuad": {
+        "description": "Four corners of text that may be rotated or skewed (upper-left, upper-right, lower-left,\nlower-right — the order PDF `/QuadPoints` use in practice).",
+        "properties": {
+          "p": {
+            "description": "Corners.",
+            "items": {
+              "$ref": "#/$defs/PagePoint"
+            },
+            "maxItems": 4,
+            "minItems": 4,
+            "type": "array"
+          },
+          "page": {
+            "description": "1-based page number.",
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "page",
+          "p"
+        ],
+        "type": "object"
+      },
+      "PaperId": {
+        "description": "A paper (a PDF in the library or a project).\n\nSerialised as the UUID's canonical hyphenated string.",
+        "format": "uuid",
+        "type": "string"
+      },
+      "Passage": {
+        "description": "A few sentences of a paper with their place on the page.",
+        "properties": {
+          "id": {
+            "description": "`<paper>/<n>`.",
+            "type": "string"
+          },
+          "kind": {
+            "$ref": "#/$defs/PassageKind",
+            "description": "What it mostly does."
+          },
+          "n": {
+            "description": "0-based, in reading order.",
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "pages": {
+            "description": "First and last page.",
+            "items": {
+              "format": "uint32",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "maxItems": 2,
+            "minItems": 2,
+            "type": "array"
+          },
+          "paper": {
+            "$ref": "#/$defs/PaperId",
+            "description": "The paper."
+          },
+          "quads": {
+            "description": "Its lines on the page, in reading order.",
+            "items": {
+              "$ref": "#/$defs/PageQuad"
+            },
+            "type": "array"
+          },
+          "role": {
+            "$ref": "#/$defs/SectionRole",
+            "description": "The section's role."
+          },
+          "section": {
+            "description": "Index of the section (as in the digest, `s<n>`).",
+            "type": "string"
+          },
+          "section_title": {
+            "description": "The section's heading.",
+            "type": "string"
+          },
+          "text": {
+            "description": "Its text, word for word (white space made one).",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "paper",
+          "n",
+          "section",
+          "section_title",
+          "role",
+          "kind",
+          "pages",
+          "text",
+          "quads"
+        ],
+        "type": "object"
+      },
+      "PassageHit": {
+        "description": "A passage found.",
+        "properties": {
+          "passage": {
+            "$ref": "#/$defs/Passage",
+            "description": "The passage."
+          },
+          "score": {
+            "description": "0–1.",
+            "format": "float",
+            "type": "number"
+          },
+          "terms": {
+            "description": "Words of the query it holds.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "text_rank": {
+            "description": "1-based rank by words.",
+            "format": "uint32",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "vector_rank": {
+            "description": "1-based rank by meaning.",
+            "format": "uint32",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "passage",
+          "score",
+          "terms"
+        ],
+        "type": "object"
+      },
+      "PassageKind": {
+        "description": "What a passage mostly does.",
+        "oneOf": [
+          {
+            "const": "definition",
+            "description": "A sentence of it defines something.",
+            "type": "string"
+          },
+          {
+            "const": "method",
+            "description": "In a method or data section.",
+            "type": "string"
+          },
+          {
+            "const": "result",
+            "description": "In a results section, or it reports a measured number.",
+            "type": "string"
+          },
+          {
+            "const": "text",
+            "description": "Anything else.",
+            "type": "string"
+          }
+        ]
+      },
+      "SectionRole": {
+        "description": "What a section does.",
+        "enum": [
+          "introduction",
+          "background",
+          "method",
+          "data",
+          "results",
+          "discussion",
+          "conclusion",
+          "instructions",
+          "legal",
+          "administrative",
+          "appendix",
+          "references",
+          "other"
+        ],
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "Output of `knowledge.search`.",
+    "properties": {
+      "hits": {
+        "description": "Best first.",
+        "items": {
+          "$ref": "#/$defs/PassageHit"
+        },
+        "type": "array"
+      },
+      "text_us": {
+        "description": "Time of the word search, µs.",
+        "format": "uint64",
+        "minimum": 0,
+        "type": "integer"
+      },
+      "used_vectors": {
+        "description": "Whether meaning was searched (an embedding model is there).",
+        "type": "boolean"
+      },
+      "vector_us": {
+        "description": "Time of the meaning search, µs.",
+        "format": "uint64",
+        "minimum": 0,
+        "type": "integer"
+      }
+    },
+    "required": [
+      "hits",
+      "text_us",
+      "vector_us",
+      "used_vectors"
+    ],
+    "title": "PassageResults",
+    "type": "object"
+  },
+  "permission": {
+    "data": [],
+    "destination": "device",
+    "operation": "read"
+  },
+  "stability": "experimental",
+  "streaming": false,
+  "summary": "Search passages by words and meaning"
+}

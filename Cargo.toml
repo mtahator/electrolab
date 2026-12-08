@@ -31,6 +31,7 @@ members = [
     "engines/inference/facade",
     "engines/knowledge/contract",
     "engines/knowledge/core",
+    "engines/knowledge/adapters/tantivy",
     "engines/knowledge/facade",
     "engines/understanding/contract",
     "engines/understanding/core",
@@ -75,6 +76,9 @@ clap = { version = "4.6.7", features = ["derive"] }
 regex = "1.13.1"
 base64 = "0.23.1"
 ort = { version = "=2.0.0-rc.15", default-features = false, features = ["std", "load-dynamic", "api-31"] }
+# Milestone 6 (versions >= 2 weeks old on 2026-12-08)
+tantivy = { version = "0.27.0", default-features = false, features = ["mmap", "stemmer"] }
+half = "2.7.1"
 # tests
 tempfile = "3.27.0"
 proptest = "1.12.0"

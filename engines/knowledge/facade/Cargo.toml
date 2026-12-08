@@ -10,6 +10,7 @@ description = "Knowledge engine facade: digests of papers and asking the library
 ep-os = { path = "../../../foundation/os" }
 ep-knowledge-contract = { path = "../contract" }
 ep-knowledge-core = { path = "../core" }
+ep-knowledge-adapter-tantivy = { path = "../adapters/tantivy" }
 ep-document-contract = { path = "../../document/contract" }
 ep-inference-contract = { path = "../../inference/contract" }
 ep-workspace-contract = { path = "../../workspace/contract" }
@@ -27,6 +28,7 @@ ep-document = { path = "../../document/facade" }
 ep-inference = { path = "../../inference/facade" }
 ep-workspace = { path = "../../workspace/facade" }
 tempfile.workspace = true
+toml.workspace = true
 
 [lints]
 workspace = true

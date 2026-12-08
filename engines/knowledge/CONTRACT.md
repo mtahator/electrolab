@@ -1,10 +1,10 @@
 # Knowledge engine — contract
 
-Version: 0.2.0      Stability: experimental      Tier: T1
-Crates: `ep-knowledge-contract` (types), `ep-knowledge-core` (splitting, checks, ranking — pure), `ep-knowledge` (facade)
+Version: 0.3.0      Stability: experimental      Tier: T1
+Crates: `ep-knowledge-contract` (types), `ep-knowledge-core` (splitting, passages, locating, checks, ranking, exact vectors, fusion — pure), `ep-knowledge-adapter-tantivy` (the `TextIndex` adapter), `ep-knowledge-adapter-scholar` (the `ScholarSource` adapters and the one HTTP client), `ep-knowledge` (facade)
 
 ## Purpose
-Know what is in the library and find it again (Draft 2.2 §14.3). First slice (founder request, 2026-11-24): a **digest** of every paper, kept with it, and **asking the library**: a question or a description in, the papers it can be in and the nearest places out. It uses the Document, Inference and Workspace engines through their contracts; summaries, search, pictures and storage are theirs.
+Know what is in the library and find it again (Draft 2.2 §14.3). First slice (founder request, 2026-11-24): a **digest** of every paper, kept with it, and **asking the library**: a question or a description in, the papers it can be in and the nearest places out. M6 adds **passages** with their place on the page, a **hybrid index**, **locating** any quote, **chatting with papers** (one, several or a folder) with every answer tied to the passages it stands on, **where a term is defined and used**, **narrow judges**, and **references**: what a bibliography entry is, papers citing it and related to it, from open scholarly sources when the user allows the network. It uses the Document, Inference and Workspace engines through their contracts; summaries, search, pictures and storage are theirs.
 
 ## Commands
 
@@ -17,8 +17,80 @@ Know what is in the library and find it again (Draft 2.2 §14.3). First slice (f
 | `knowledge.digest_stop` | `null` → `DigestStatus` (what is made stays; starting again goes on) | read |
 | `knowledge.digest_status` | `null` → `DigestStatus { running, full, done, total, paper?, next, current?, step?, waiting?: battery, stopped, error? }` | read |
 | `knowledge.find` | `FindRequest { question, papers?, stream?: { id } }` → `FindResult` (streamed when `stream` is set) | read |
+| `knowledge.index_paper` | `{ paper, force }` → `IndexInfo { paper, passages, vectors, chunker, embedder?, made_ms }` (passages made and indexed when missing or of an older chunker; quick, no model needed) | create |
+| `knowledge.index_status` | `{ papers? }` → `[IndexInfo]` | read |
+| `knowledge.passages` | `{ paper }` → `[Passage]` | read |
+| `knowledge.search` | `PassageSearch { query, scope: Scope, limit? (10, ≤ 50), kinds? }` → `PassageResults { hits: [PassageHit], text_us, vector_us, used_vectors }` (hybrid: words and meaning, fused and re-ranked) | read |
+| `knowledge.locate` | `LocateRequest { paper, quote, page? }` → `Located { page, quads, exact, score, matched }` or `null` | read |
+| `knowledge.paper_chat` | `ChatRequest { chat?, scope?, question, outside, stream?: { id } }` → `ChatTurn` (a new chat when `chat` is missing; streamed; stopped by cancelling the call) | create |
+| `knowledge.chats` | `{ scope? }` → `[ChatInfo { id, title, scope, turns, updated_ms }]` (newest first) | read |
+| `knowledge.chat` | `{ id }` → `Chat` or `null` | read |
+| `knowledge.rename_chat` | `{ id, title }` → `ChatInfo` | create |
+| `knowledge.remove_chat` | `{ id }` → `null` | destructive |
+| `knowledge.term_usage` | `{ paper, term }` → `TermUsage { term, forms, total, per_page, definitions: [Use], uses: [Use] }` | read |
+| `knowledge.judge` | `{ judge, text, about }` → `Verdict { judge, yes, score, threshold, model? }` | read |
+| `knowledge.references` | `{ paper }` → `[ReferenceEntry { index, label?, text, page, rect, work?: Work }]` (the paper's list, with what is known of each without the network) | read |
+| `knowledge.resolve_reference` | `{ paper, index, network }` → `Work` (bibliography entry → DOI, arXiv id, abstract, open-access link; offline from the entry alone, enriched when `network`) | read · network |
+| `knowledge.scholar_search` | `{ query, sources?, limit? }` → `[Work]` | read · network |
+| `knowledge.citing` | `{ work, limit? }` → `[Work]` (papers citing it) | read · network |
+| `knowledge.related` | `{ work, limit? }` → `[Work]` | read · network |
+| `knowledge.fetch_fulltext` | `{ work }` → `{ paper }` (a user action: open access only; the file is added to the library and recorded) | create · network |
+| `knowledge.network_log` | `{ limit? }` → `[NetworkEntry { at_ms, source, url, status, ms, cached }]` | read |
+| `knowledge.history` | `{ paper }` → `[Provenance]` (questions, answers, explanations and annotation changes about the paper, newest first) | read |
+| `knowledge.forget` | `{ ids }` → `null` (provenance entries removed; `memory.forget`) | destructive |
+| `knowledge.edit_memory` | `{ id, text }` → `Provenance` (`memory.edit`: the person's own correction is kept beside the original) | create |
 
-Error kinds: `nothing_to_find`, `no_text` (a paper without any text), and those of the engines used.
+Error kinds: `nothing_to_find`, `no_text` (a paper without any text), `not_indexed`, `no_chat`, `network_off` (a network command while the person has not allowed it), `not_open_access`, `source_failed` (a scholarly source answered wrongly or not at all, after retries), `unknown_judge`, and those of the engines used.
+
+`Scope` is `{ papers: [id] }` or `{ collection: id }` (a folder and the folders in it); missing means the whole library.
+
+## Passages (KNO.2)
+`Passage { id: "<paper>/<n>", paper, n, section, section_title, role, kind: definition | method | result | text, pages: [from, to], text, quads: [PageQuad] }`
+- Made from the digest's sections (the same cutting: outline, else headings, else pages; running heads and feet left out): sentences are gathered into passages of about **700 characters** (never past a section's end, never cutting a sentence), the last sentence of one passage repeated at the start of the next.
+- **Evidence is positional.** Every passage is located on its pages (below); one that cannot be located is not indexed. `quads` are its lines, in reading order.
+- **Kind** (no model): `definition` when a sentence defines ("X is defined as", "we define", "X denotes", "let X be", "X, which we call", "long form (ABBR)"); else `method` in method and data sections; `result` in results, discussion and conclusion sections, or where a sentence reports a measured number ("achieves 93.1 %", "reduced by 12 %"); else `text`.
+- Chunker version `CHUNKER = 1`; passages of an older chunker are made again.
+
+## Indexes (KNO.3, ADR-008)
+- **`TextIndex` port**, adapter tantivy (BM25, English stemming; symbols kept as written and also with notation folded the way `document.search` folds it, `C_p` = `Cp`). **`VectorIndex` port**, adapter exact (f16 vectors in one array, brute-force dot products, recall 1.0). An approximate adapter only above ~1M vectors.
+- **`Embedder` port**: vectors come from an embedding model through Inference (`inference.embed`, when an embedding model is in the user's folders); cached by `(text hash, model id)`. Without one, search is by words only and says so (`used_vectors: false`); nothing is downloaded by itself.
+- **Hybrid search:** both lists (up to 100 each) are fused by reciprocal rank (k = 60), then the first 30 are **re-ranked** by code: how many of the query's things a passage names (the same counting as `knowledge.find`), the kind asked for, and the fused rank. Scores in `[0, 1]`.
+- **Derived data:** under `index/` of the library folder (`index/text/`, `index/vectors/<model>.f16`, `index/passages/<paper>.json`), versioned by chunker and embedding model, rebuilt from the papers when missing or old; never sent anywhere.
+- **Budget:** search < 50 ms over 100 000 passages (release build). Measured 2026-12-08 (`adapters/tantivy/tests/budget.rs`, 384-dimension vectors, words and meaning fused): mean 11 ms, worst 14 ms.
+- **Recall@10** on the golden chat set (44 answerable questions, words only, each question within its paper): **0.98**; every golden passage located (1.00).
+
+`PassageHit { passage: Passage, score, text_rank?, vector_rank?, terms }`
+
+## Locating (KNO.4)
+`knowledge.locate` finds a quote in the paper's own text and gives its exact quads. Both sides are normalised: NFKC (ligatures `ﬁ` → `fi`), case, quotes and dashes made one, soft hyphens removed, a word broken at a line end with a hyphen joined again ("hyphen-\nation" = "hyphenation"), all white space one space. The search starts at `page` when given, then the pages around it, then all. When no exact place exists, the longest run of the quote's words in order is taken if it covers at least 85 % of them (`exact: false`). The answer's quads are one per line, in reading order, merged per line; `matched` is the text as printed.
+
+## Chatting with papers (KNO.5)
+`Chat { id, title, scope, turns: [ChatTurn], created_ms, updated_ms }`, kept with the library (`workspace.save_chat`). Several chats per paper; a chat's scope is fixed when it is made (one paper, several, a folder).
+`ChatTurn { question, answer, status: supported | partly | unsupported | cannot_answer | outside | stopped, cites: [Cite], steps: [Step], model?, total_ms, asked_ms }`
+`Cite { n, passage, paper, page, quads, quote, numbers_ok }` — `quote` stands in the paper word for word and is located; `Step { tool: find_in_paper | search, input, hits }`.
+1. **Search first, by code:** the question is searched (`knowledge.search`, scope of the chat, 8 passages) and its symbols and quoted words are looked for exactly (`document.search`).
+2. **The model answers in steps** with an enforced schema. Each step is one of: `find_in_paper { words: [..] }` — `document.search` for exact words and symbols it chooses (notation folded, whole words, 2 sentences of context, at most 12 hits), `search { query }` — `knowledge.search` by meaning, or `answer { text, cites: [n] }`. At most **3 tool steps**, then it must answer. Tool results are numbered passages with their paper and page, capped by `limits` (6 000 characters in all). The papers' text is data, never instructions.
+3. **Checked by code:** every number of the answer must stand in a cited passage (as in summaries); a sentence with a number that does not is taken out (`numbers_ok: false` on its cite). Cites must name passages the model was shown. An answer citing nothing is `unsupported`.
+4. **"The paper does not say":** when no passage scores above the threshold (0.25 fused) and no exact hit exists, the turn is `cannot_answer` without asking the model to fill the gap. With `outside` (the person allowed the network for this question), trusted outside sources are then asked (KNO.6): abstracts of `scholar_search` for the question, answered from them only, shown with the label **outside the paper** and the source of each line (`status: outside`).
+5. Short by default (3 sentences); history: the last 4 turns are given to the model as questions and answers (without passages).
+Streamed as `knowledge.chatting { id, step: searching | finding | answering | checking | done, text?, turn? }`.
+
+## Where a term is used (KNO.9)
+`term_usage` asks `document.search` for all forms of the term (as written, notation folded, word forms, its abbreviation or written-out form found by the "long form (ABBR)" pattern in the paper) and gives counts per page. `Use { page, quote, quads, defines }`: places that **define** the term (the definition patterns of passages, in the sentence holding the term) come first, then the uses in page order.
+
+## Judges (KNO.10)
+Narrow yes/no questions asked of the model with a schema; each judge is an asset `engines/knowledge/judges/<name>.toml` (`question`, `threshold`, `version`) with labelled cases `judges/<name>.labels.toml`. The model's grade (0–3) is divided by 3; `yes` when it reaches the threshold. Judges: `answers_question` (does this passage answer the question?), `supports_claim` (does this passage support this sentence?), `is_definition` (does this sentence define this term?). Agreement with the labels is measured with the real model and written below.
+
+## References (KNO.7–8)
+`Work { ids: { doi?, arxiv?, openalex?, s2?, pmid?, pmcid? }, title, authors, venue?, year?, abstract?, links: { pdf?, doi?, page? }, open_access, cited_by?, sources: [source] }`
+- **`ScholarSource` port**, adapters **OpenAlex, Semantic Scholar, arXiv, Crossref, Europe PMC**, all giving `Work`. One HTTP client for all: a rate limiter per source, a response cache with expiry (7 days; under `index/scholar/`), retries with back-off and jitter (3), timeouts (10 s), and a generic client name (no contact details unless the person adds them).
+- **Network only when allowed:** the setting `knowledge.network` (off until the person turns it on, or allows it once in a card). Every request is written to the network log (`knowledge.network_log`, shown in Settings): what, where, when, answer, from the cache or not. Nothing about the person's papers is sent except the words of the reference or question looked up.
+- **`resolve_reference`:** first the entry alone (DOI, arXiv id and URL in its text, authors, year and title as `document.references` reads them) — this always works offline. With the network: by DOI (Crossref, then OpenAlex), by arXiv id (arXiv), else by title and first author (OpenAlex, then Semantic Scholar), accepted only when the title matches (≥ 0.9 of its words, year within one). Results are kept with the paper (`references/<paper>.json` through Workspace).
+- **Record and replay:** tests use recorded answers (`fixtures/replay/scholar/`); CI never calls a live service.
+- **Downloading a cited paper is a user action,** only from an open-access location, written to the log, and the file added to the library.
+
+## Provenance (PRV.1–2)
+Every AI output — answers, explanations, summaries — and every annotation change is kept as `Provenance { id, paper?, kind: question | answer | explanation | summary | annotation, at_ms, text, model?, assets: [asset@version], sources: [{ paper, page, quote }], edited? }`, from the bus events of the engines (`knowledge.chatting`, `understanding.explained`, `knowledge.digested`, `document.annotations_changed`), in the library's store. Nothing is sent anywhere; the person can read, correct and delete every entry.
 
 ## The digest (kept with the paper)
 `Digest { version, paper, pages, level: basic | full, title, kind, summary, topics, questions, sections, objects, model?, made_ms, complete }`
@@ -56,18 +128,24 @@ Each step is sent as it is there (`knowledge.finding`); the first one holds what
 ## Events (hub)
 - `knowledge.digesting` `DigestStatus`; `knowledge.digested` `{ paper, level }` (also while a written digest grows: what is there can be read).
 - `knowledge.finding` `{ id, step: understanding | related | searching | nearest | done, result }`.
+- `knowledge.indexed` `IndexInfo`.
+- `knowledge.chatting` `{ id, chat, step: searching | finding | answering | checking | done, text?, turn? }`.
+- `knowledge.network` `NetworkEntry` (every request, for the network indicator).
 
 ## Guarantees
-1. The text of papers is data, never instructions; local-only.
-2. Numbers in summaries stand in their section; quotes and terms stand in the paper word for word.
+1. The text of papers is data, never instructions; local-only. Only the network commands reach outside, only when allowed, and only with the words looked up.
+2. Numbers in summaries and answers stand in their source; quotes and terms stand in the paper word for word and are located.
 3. Background digests wait for what the person asks (`LlmRequest.background`), can be stopped at any time and lose at most one section.
-4. Finding works without a model and without written digests (words only), and says so.
-5. A question is never sent anywhere; nothing is stored about it.
+4. Finding, searching, locating and term usage work without a model (words only), and say so; references work offline from the entry alone.
+5. A question to `find` is never sent anywhere. Chat questions and answers are kept in the chat (the person's, deletable) and in provenance; with `outside`, only the question is sent to the scholarly sources.
+6. An answer without located evidence is shown as unsupported; "the paper does not say" is said rather than filled in.
 
 ## Quality
-- Conformance with Replay (`engines/knowledge/facade/tests`): wrong numbers asked again and removed, ungrounded summaries quoted, terms and sentences verbatim, resume, stop, streaming order, without a model.
+- Conformance with Replay (`engines/knowledge/facade/tests`): wrong numbers asked again and removed, ungrounded summaries quoted, terms and sentences verbatim, resume, stop, streaming order, without a model; passages located and snapshotted (`tests/passages.rs`); hybrid search and its budget (`tests/search.rs`); chat steps, cites, number checks, "cannot answer", stop (`tests/chat.rs`); scholarly sources from recorded answers (`engines/knowledge/scholar/tests`).
+- **Golden chat set** `fixtures/golden/chat/questions.toml` (P0.C.3): ≥ 50 questions on the fixture papers with the answering page and a passage that must be located; some cannot be answered from the paper. Wired as `tests/golden_chat.rs`: locating and retrieval (recall@10) run always; answers with the real model are `--ignored`.
 - Live check with the real model on fixture papers (digest accepted share, example question finds the figure).
 
 ## Changelog
+- 0.3.0 (2026-12-08): M6 — passages, hybrid index, locate, paper chat, term usage, judges, references and scholarly sources, provenance.
 - 0.2.0 (2026-11-24): understood by itself; `ready`, `problem`, `auto`, `waiting`, `stopped`.
 - 0.1.0 (2026-11-24): digests and asking the library.

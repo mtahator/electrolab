@@ -89,6 +89,16 @@ export interface Commands {
   "knowledge.find": { input: T.FindRequest; output: T.FindResult };
   /** The digest of a paper */
   "knowledge.get_digest": { input: T.DigestRequest; output: T.Digest | null };
+  /** Make the passages of a paper and index them */
+  "knowledge.index_paper": { input: T.IndexRequest; output: T.IndexInfo };
+  /** What is indexed */
+  "knowledge.index_status": { input: T.DigestPapers; output: T.IndexInfo[] };
+  /** The exact place of a quote on the page */
+  "knowledge.locate": { input: T.LocateRequest; output: T.Located | null };
+  /** The passages of a paper, with their place on the page */
+  "knowledge.passages": { input: T.PaperRequest; output: T.Passage[] };
+  /** Search passages by words and meaning */
+  "knowledge.search": { input: T.PassageSearch; output: T.PassageResults };
   /** Suggest how notes go on at the cursor; nothing is written */
   "understanding.continue_notes": { input: T.ContinueNotes; output: T.Continuation };
   /** Explain an equation: meaning, symbols, units */

@@ -1,0 +1,96 @@
+{
+  "manual": [
+    {
+      "kind": "text",
+      "lines": 13,
+      "pages": [
+        1,
+        2
+      ],
+      "section": "Start of the document",
+      "start": "Brewline B200 Burr Coffee Grinder User Manual Model"
+    },
+    {
+      "kind": "text",
+      "lines": 5,
+      "pages": [
+        3,
+        3
+      ],
+      "section": "1 Safety instructions",
+      "start": "This appliance is intended for grinding roasted coffee"
+    },
+    {
+      "kind": "result",
+      "lines": 7,
+      "pages": [
+        3,
+        3
+      ],
+      "section": "2 Parts and controls",
+      "start": "The parts are shown in Figure 1. The"
+    },
+    {
+      "kind": "text",
+      "lines": 13,
+      "pages": [
+        4,
+        4
+      ],
+      "section": "3 Getting started · 3.1 Before first use · 3.2 Grinding coffee",
+      "start": "Remove all packing material and wipe the hopper"
+    },
+    {
+      "kind": "text",
+      "lines": 4,
+      "pages": [
+        5,
+        5
+      ],
+      "section": "4 Cleaning and care",
+      "start": "Clean the burrs every two weeks. Unplug the"
+    },
+    {
+      "kind": "result",
+      "lines": 5,
+      "pages": [
+        5,
+        5
+      ],
+      "section": "5 Troubleshooting",
+      "start": "Problem What to do The grinder does not"
+    },
+    {
+      "kind": "text",
+      "lines": 7,
+      "pages": [
+        6,
+        6
+      ],
+      "section": "6 Technical data",
+      "start": "Property Value Rated voltage 220–240 V Power 150"
+    }
+  ],
+  "report": [
+    {
+      "kind": "result",
+      "lines": 2,
+      "pages": [
+        1,
+        1
+      ],
+      "section": "Northwind Bakery · Quarterly report · Second quarter · Summary",
+      "start": "Sales rose 9 % over the first quarter,"
+    },
+    {
+      "kind": "result",
+      "lines": 9,
+      "pages": [
+        1,
+        1
+      ],
+      "section": "Key figures · Next quarter",
+      "start": "Measure Q1 Q2 Change Revenue (thousand) 412 449"
+    }
+  ]
+}

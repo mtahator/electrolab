@@ -4,6 +4,7 @@
 
 mod digest;
 mod find;
+mod passages;
 
 use std::collections::{HashMap, HashSet};
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -13,7 +14,8 @@ use ep_bus::{Bus, CommandError, Cx, Envelope, Permission, RegisterError, Spec, S
 pub use ep_knowledge_contract as contract;
 use ep_knowledge_contract::{
     DIGEST_VERSION, Digest, DigestInfo, DigestLibrary, DigestRequest, DigestStatus, FindRequest,
-    Level, PaperId, Papers, Waiting, commands as cmd, events,
+    IndexRequest, Level, LocateRequest, PaperId, PaperRequest, Papers, PassageSearch, Waiting,
+    commands as cmd, events,
 };
 use ep_workspace_contract::{Paper, PaperDigest};
 use parking_lot::{Mutex, RwLock};
@@ -41,6 +43,10 @@ pub struct Knowledge {
     /// Papers that could not be understood since the app started, and why.
     problems: Mutex<HashMap<String, String>>,
     machine: RwLock<Option<Arc<dyn ep_os::Machine>>>,
+    /// The index of the library that is open.
+    store: Mutex<Option<Arc<passages::Store>>>,
+    /// Where vectors come from, when anywhere.
+    embedder: RwLock<Option<Arc<dyn ep_knowledge_core::index::Embedder>>>,
 }
 
 /// Is a digest finished, and of the file as it is now?
@@ -323,6 +329,30 @@ impl Knowledge {
             }
             tokio::task::yield_now().await;
         }
+        // Passages come with the quick digests: no model, a moment per paper.
+        for p in items {
+            if self.problems.lock().contains_key(&p.id) {
+                continue;
+            }
+            let Ok(paper) = p.id.parse::<PaperId>() else {
+                continue;
+            };
+            match self
+                .index_paper(
+                    cx,
+                    IndexRequest {
+                        paper,
+                        force: false,
+                    },
+                )
+                .await
+            {
+                Err(CommandError::Cancelled) => return Err(CommandError::Cancelled),
+                Err(e) => tracing::info!(paper = %p.title, %e, "not indexed"),
+                Ok(_) => {}
+            }
+            tokio::task::yield_now().await;
+        }
         Ok(())
     }
 
@@ -529,6 +559,36 @@ impl Knowledge {
             "Ask the library: papers it can be in, and the nearest places",
             Permission::read(),
             |me, cx, i: FindRequest| me.find(&cx, i).await
+        );
+        reg!(
+            cmd::INDEX_PAPER,
+            "Make the passages of a paper and index them",
+            Permission::create(),
+            |me, cx, i: IndexRequest| me.index_paper(&cx, i).await
+        );
+        reg!(
+            cmd::INDEX_STATUS,
+            "What is indexed",
+            Permission::read(),
+            |me, cx, i: Papers| me.index_infos(&cx, i.papers).await
+        );
+        reg!(
+            cmd::PASSAGES,
+            "The passages of a paper, with their place on the page",
+            Permission::read(),
+            |me, cx, i: PaperRequest| me.passages_of(&cx, i.paper).await
+        );
+        reg!(
+            cmd::SEARCH,
+            "Search passages by words and meaning",
+            Permission::read(),
+            |me, cx, i: PassageSearch| me.search(&cx, i).await
+        );
+        reg!(
+            cmd::LOCATE,
+            "The exact place of a quote on the page",
+            Permission::read(),
+            |me, cx, i: LocateRequest| me.locate(&cx, i).await
         );
         Ok(())
     }

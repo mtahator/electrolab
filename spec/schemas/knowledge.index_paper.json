@@ -1,0 +1,94 @@
+{
+  "command": "knowledge.index_paper",
+  "input": {
+    "$defs": {
+      "PaperId": {
+        "description": "A paper (a PDF in the library or a project).\n\nSerialised as the UUID's canonical hyphenated string.",
+        "format": "uuid",
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "Input of `knowledge.index_paper`.",
+    "properties": {
+      "force": {
+        "default": false,
+        "description": "Make it again even when it is there.",
+        "type": "boolean"
+      },
+      "paper": {
+        "$ref": "#/$defs/PaperId",
+        "description": "The paper."
+      }
+    },
+    "required": [
+      "paper"
+    ],
+    "title": "IndexRequest",
+    "type": "object"
+  },
+  "output": {
+    "$defs": {
+      "PaperId": {
+        "description": "A paper (a PDF in the library or a project).\n\nSerialised as the UUID's canonical hyphenated string.",
+        "format": "uuid",
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "What is indexed of a paper.",
+    "properties": {
+      "chunker": {
+        "description": "Version of the cutting.",
+        "format": "uint32",
+        "minimum": 0,
+        "type": "integer"
+      },
+      "embedder": {
+        "description": "The embedding model, when there are vectors.",
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "made_ms": {
+        "description": "When it was made (ms since 1970).",
+        "format": "int64",
+        "type": "integer"
+      },
+      "paper": {
+        "$ref": "#/$defs/PaperId",
+        "description": "The paper."
+      },
+      "passages": {
+        "description": "Passages indexed.",
+        "format": "uint32",
+        "minimum": 0,
+        "type": "integer"
+      },
+      "vectors": {
+        "description": "Passages with a vector.",
+        "format": "uint32",
+        "minimum": 0,
+        "type": "integer"
+      }
+    },
+    "required": [
+      "paper",
+      "passages",
+      "vectors",
+      "chunker",
+      "made_ms"
+    ],
+    "title": "IndexInfo",
+    "type": "object"
+  },
+  "permission": {
+    "data": [],
+    "destination": "device",
+    "operation": "create"
+  },
+  "stability": "experimental",
+  "streaming": false,
+  "summary": "Make the passages of a paper and index them"
+}

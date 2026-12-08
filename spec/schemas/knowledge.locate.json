@@ -1,0 +1,145 @@
+{
+  "command": "knowledge.locate",
+  "input": {
+    "$defs": {
+      "PaperId": {
+        "description": "A paper (a PDF in the library or a project).\n\nSerialised as the UUID's canonical hyphenated string.",
+        "format": "uuid",
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "Input of `knowledge.locate`.",
+    "properties": {
+      "page": {
+        "description": "Where to look first.",
+        "format": "uint32",
+        "minimum": 0,
+        "type": [
+          "integer",
+          "null"
+        ]
+      },
+      "paper": {
+        "$ref": "#/$defs/PaperId",
+        "description": "The paper."
+      },
+      "quote": {
+        "description": "Words of the paper.",
+        "type": "string"
+      }
+    },
+    "required": [
+      "paper",
+      "quote"
+    ],
+    "title": "LocateRequest",
+    "type": "object"
+  },
+  "output": {
+    "$defs": {
+      "Located": {
+        "description": "Where a quote stands.",
+        "properties": {
+          "exact": {
+            "description": "Every word of the quote, in order and together.",
+            "type": "boolean"
+          },
+          "matched": {
+            "description": "The text as printed.",
+            "type": "string"
+          },
+          "page": {
+            "description": "First page.",
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "quads": {
+            "description": "Its lines, in reading order.",
+            "items": {
+              "$ref": "#/$defs/PageQuad"
+            },
+            "type": "array"
+          },
+          "score": {
+            "description": "Share of the quote's words found (1 when exact).",
+            "format": "float",
+            "type": "number"
+          }
+        },
+        "required": [
+          "page",
+          "quads",
+          "exact",
+          "score",
+          "matched"
+        ],
+        "type": "object"
+      },
+      "PagePoint": {
+        "description": "A point on a page.",
+        "properties": {
+          "x": {
+            "description": "Distance from the left edge.",
+            "format": "float",
+            "type": "number"
+          },
+          "y": {
+            "description": "Distance from the top edge.",
+            "format": "float",
+            "type": "number"
+          }
+        },
+        "required": [
+          "x",
+          "y"
+        ],
+        "type": "object"
+      },
+      "PageQuad": {
+        "description": "Four corners of text that may be rotated or skewed (upper-left, upper-right, lower-left,\nlower-right — the order PDF `/QuadPoints` use in practice).",
+        "properties": {
+          "p": {
+            "description": "Corners.",
+            "items": {
+              "$ref": "#/$defs/PagePoint"
+            },
+            "maxItems": 4,
+            "minItems": 4,
+            "type": "array"
+          },
+          "page": {
+            "description": "1-based page number.",
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "page",
+          "p"
+        ],
+        "type": "object"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "anyOf": [
+      {
+        "$ref": "#/$defs/Located"
+      },
+      {
+        "type": "null"
+      }
+    ],
+    "title": "Nullable_Located"
+  },
+  "permission": {
+    "data": [],
+    "destination": "device",
+    "operation": "read"
+  },
+  "stability": "experimental",
+  "streaming": false,
+  "summary": "The exact place of a quote on the page"
+}

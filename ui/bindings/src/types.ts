@@ -879,6 +879,30 @@ export type Hit = {
   term: number;
 };
 
+/** What is indexed of a paper. */
+export type IndexInfo = {
+  /** Version of the cutting. */
+  chunker: number;
+  /** The embedding model, when there are vectors. */
+  embedder?: string | null;
+  /** When it was made (ms since 1970). */
+  made_ms: number;
+  /** The paper. */
+  paper: PaperId;
+  /** Passages indexed. */
+  passages: number;
+  /** Passages with a vector. */
+  vectors: number;
+};
+
+/** Input of `knowledge.index_paper`. */
+export interface IndexRequest {
+  /** Make it again even when it is there. */
+  force?: boolean;
+  /** The paper. */
+  paper: PaperId;
+}
+
 /** Caps on the size of a result. Counts always include every occurrence. */
 export interface Limits {
   /** Most characters of context returned in total (keeps a model's context small). */
@@ -1159,6 +1183,30 @@ export interface LlmVisionModel {
   id: string;
   /** Name for people. */
   name: string;
+}
+
+/** Input of `knowledge.locate`. */
+export type LocateRequest = {
+  /** Where to look first. */
+  page?: number | null;
+  /** The paper. */
+  paper: PaperId;
+  /** Words of the paper. */
+  quote: string;
+};
+
+/** Where a quote stands. */
+export interface Located {
+  /** Every word of the quote, in order and together. */
+  exact: boolean;
+  /** The text as printed. */
+  matched: string;
+  /** First page. */
+  page: number;
+  /** Its lines, in reading order. */
+  quads: PageQuad[];
+  /** Share of the quote's words found (1 when exact). */
+  score: number;
 }
 
 /**
@@ -1629,6 +1677,20 @@ export type PaperNotes = {
 /** A paper the caller wants searched. Placeholder for `Ref<Paper>` (Phase 1 M1.TYP). */
 export type PaperRef = string;
 
+/** Input of `knowledge.passages`. */
+export interface PaperRequest {
+  /** The paper. */
+  paper: PaperId;
+}
+
+/** Which papers: some, a folder (with the folders in it), or (missing) the whole library. */
+export type PaperScope = {
+  /** The papers of this folder. */
+  collection?: string | null;
+  /** These papers. */
+  papers?: PaperId[] | null;
+};
+
 /** Order of `workspace.list_papers`. */
 export type PaperSort = "added" | "opened" | "title";
 
@@ -1645,6 +1707,71 @@ export interface PaperSymbol {
   /** As the paper prints it. */
   printed: string;
 }
+
+/** A few sentences of a paper with their place on the page. */
+export interface Passage {
+  /** `<paper>/<n>`. */
+  id: string;
+  /** What it mostly does. */
+  kind: PassageKind;
+  /** 0-based, in reading order. */
+  n: number;
+  /** First and last page. */
+  pages: number[];
+  /** The paper. */
+  paper: PaperId;
+  /** Its lines on the page, in reading order. */
+  quads: PageQuad[];
+  /** The section's role. */
+  role: SectionRole;
+  /** Index of the section (as in the digest, `s<n>`). */
+  section: string;
+  /** The section's heading. */
+  section_title: string;
+  /** Its text, word for word (white space made one). */
+  text: string;
+}
+
+/** A passage found. */
+export type PassageHit = {
+  /** The passage. */
+  passage: Passage;
+  /** 0–1. */
+  score: number;
+  /** Words of the query it holds. */
+  terms: string[];
+  /** 1-based rank by words. */
+  text_rank?: number | null;
+  /** 1-based rank by meaning. */
+  vector_rank?: number | null;
+};
+
+/** What a passage mostly does. */
+export type PassageKind = "definition" | "method" | "result" | "text";
+
+/** Output of `knowledge.search`. */
+export interface PassageResults {
+  /** Best first. */
+  hits: PassageHit[];
+  /** Time of the word search, µs. */
+  text_us: number;
+  /** Whether meaning was searched (an embedding model is there). */
+  used_vectors: boolean;
+  /** Time of the meaning search, µs. */
+  vector_us: number;
+}
+
+/** Input of `knowledge.search`. */
+export type PassageSearch = {
+  /** Only these kinds (all when empty). */
+  kinds?: PassageKind[];
+  /** How many (10; at most 50). */
+  limit?: number | null;
+  /** Words or a question. */
+  query: string;
+  /** Where. */
+  scope?: PaperScope;
+};
 
 /**
  * Output of `document.metadata`: what the file says about itself, cleaned. Fields are `None`

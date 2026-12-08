@@ -282,6 +282,21 @@ practice: page dialog longwork ai command engine data
 - Marks and start: `ui/reader/src/shell/BrainMark.tsx`, `ui/reader/src/assistant/understand.ts`
 check: `cargo test -p ep-knowledge-core -p ep-knowledge -p ep-workspace` · `node e2e/find.mjs <reader.exe> <scratch> <out>` · `node e2e/understand.mjs <reader.exe> <scratch> <out>`
 
+## #passages Passages, the index, locating quotes (M6)
+tags: passage, chunk, chunking, index, tantivy, bm25, vector, embedding, hybrid, fusion, rrf, rerank, locate, quote, quads, hyphenation, recall, golden chat
+connects: #knowledge #search #text #selection
+practice: command engine data
+- Contract `engines/knowledge/CONTRACT.md` (*Passages*, *Indexes*, *Locating*), ADR-008. Pure: `engines/knowledge/core/src/passage.rs` (sentences → ~700-character passages, kinds), `locate.rs` (quote → characters → quads), `index.rs` (ports, exact f16 vectors), `fuse.rs` (reciprocal-rank fusion, re-rank, notation folding). Word index: `engines/knowledge/adapters/tantivy`. Store and commands: `engines/knowledge/facade/src/passages.rs`.
+- The index is derived data under `index/` of the library folder (`text/`, `passages/<paper>.json`, `vectors/<model>/`), made after the quick digests and on the spot for a chat's papers; tantivy's writer lives only while writing, so two engines on one folder do not lock each other out.
+- Vectors only with an embedder (`Knowledge::use_embedder`); without one, search is by words and says `used_vectors: false`. Nothing is downloaded by itself.
+- Golden chat set: `fixtures/golden/chat/questions.toml` (P0.C.3).
+- best: evidence is positional: a passage that cannot be placed on its page is not indexed — `test:every_passage_is_located_and_snapshotted`
+- best: quotes are matched by their letters and digits only, so ligatures, line-end hyphens and quotes do not matter — `test:hyphenation_ligatures_and_quotes_do_not_matter` `test:a_quote_changed_by_a_line_break_or_a_word_is_still_found`
+- best: words and meaning are fused, then a short list re-ranked by code — `test:what_both_lists_find_comes_first` `test:with_an_embedder_meaning_is_searched_too_and_the_index_is_kept`
+- best: the budget is measured, not assumed (100k passages, < 50 ms) — `test:search_over_100k_passages_is_within_budget`
+- best: retrieval is measured on the golden set (recall@10, every passage located) — `test:golden_passages_are_located_and_found`
+check: `cargo test -p ep-knowledge-core -p ep-knowledge-adapter-tantivy -p ep-knowledge --test passages --test golden_chat` · `cargo test -p ep-knowledge-adapter-tantivy --release --test budget -- --ignored --nocapture`
+
 ## #inference Language models (M5)
 tags: inference, llm, model folder, search models, suggestion, order, first choice, second choice, fallback, memory full, vram, keep ready, slow, gguf, llama.cpp, sidecar, qwen, replay, schema, vulkan, cuda
 connects: #explain #bus #natives #models

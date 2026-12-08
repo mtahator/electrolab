@@ -8,8 +8,11 @@ use serde::{Deserialize, Serialize};
 
 pub use ep_types::{BlobRef, PaperId};
 
+mod passages;
+pub use passages::*;
+
 /// Contract version; experimental until a second host uses it (Draft 2.2 §8.3).
-pub const VERSION: &str = "0.2.0";
+pub const VERSION: &str = "0.3.0";
 
 /// Version of the digest format; older digests are made again.
 pub const DIGEST_VERSION: u32 = 1;
@@ -30,6 +33,50 @@ pub mod commands {
     pub const DIGEST_STATUS: &str = "knowledge.digest_status";
     /// Ask the library.
     pub const FIND: &str = "knowledge.find";
+    /// Make the passages of a paper and index them.
+    pub const INDEX_PAPER: &str = "knowledge.index_paper";
+    /// What is indexed.
+    pub const INDEX_STATUS: &str = "knowledge.index_status";
+    /// The passages of a paper.
+    pub const PASSAGES: &str = "knowledge.passages";
+    /// Hybrid search over passages.
+    pub const SEARCH: &str = "knowledge.search";
+    /// A quote's exact place on the page.
+    pub const LOCATE: &str = "knowledge.locate";
+    /// Ask a chat with papers.
+    pub const PAPER_CHAT: &str = "knowledge.paper_chat";
+    /// The chats.
+    pub const CHATS: &str = "knowledge.chats";
+    /// One chat.
+    pub const CHAT: &str = "knowledge.chat";
+    /// Rename a chat.
+    pub const RENAME_CHAT: &str = "knowledge.rename_chat";
+    /// Remove a chat.
+    pub const REMOVE_CHAT: &str = "knowledge.remove_chat";
+    /// Where a term is defined and used.
+    pub const TERM_USAGE: &str = "knowledge.term_usage";
+    /// A narrow yes/no question.
+    pub const JUDGE: &str = "knowledge.judge";
+    /// The reference list of a paper, with what is known of each entry.
+    pub const REFERENCES: &str = "knowledge.references";
+    /// A bibliography entry as a work.
+    pub const RESOLVE_REFERENCE: &str = "knowledge.resolve_reference";
+    /// Search scholarly sources.
+    pub const SCHOLAR_SEARCH: &str = "knowledge.scholar_search";
+    /// Papers citing a work.
+    pub const CITING: &str = "knowledge.citing";
+    /// Papers related to a work.
+    pub const RELATED: &str = "knowledge.related";
+    /// Add an open-access work to the library.
+    pub const FETCH_FULLTEXT: &str = "knowledge.fetch_fulltext";
+    /// What was asked of the network.
+    pub const NETWORK_LOG: &str = "knowledge.network_log";
+    /// What AI said and what changed about a paper.
+    pub const HISTORY: &str = "knowledge.history";
+    /// Delete provenance entries.
+    pub const FORGET: &str = "knowledge.forget";
+    /// Correct a provenance entry.
+    pub const EDIT_MEMORY: &str = "knowledge.edit_memory";
 }
 
 /// Event names.
@@ -40,6 +87,12 @@ pub mod events {
     pub const DIGESTED: &str = "knowledge.digested";
     /// A search so far: `{ id, step, result }`.
     pub const FINDING: &str = "knowledge.finding";
+    /// A paper was indexed: `IndexInfo`.
+    pub const INDEXED: &str = "knowledge.indexed";
+    /// A chat answer so far: `Chatting`.
+    pub const CHATTING: &str = "knowledge.chatting";
+    /// A request to the network: `NetworkEntry`.
+    pub const NETWORK: &str = "knowledge.network";
 }
 
 /// Error kinds besides those of the engines used.
@@ -48,6 +101,18 @@ pub mod errors {
     pub const NOTHING_TO_FIND: &str = "nothing_to_find";
     /// The paper has no text.
     pub const NO_TEXT: &str = "no_text";
+    /// The paper is not indexed and could not be.
+    pub const NOT_INDEXED: &str = "not_indexed";
+    /// No such chat.
+    pub const NO_CHAT: &str = "no_chat";
+    /// The person has not allowed the network.
+    pub const NETWORK_OFF: &str = "network_off";
+    /// The work has no open-access file.
+    pub const NOT_OPEN_ACCESS: &str = "not_open_access";
+    /// A scholarly source failed after retries.
+    pub const SOURCE_FAILED: &str = "source_failed";
+    /// No judge of that name.
+    pub const UNKNOWN_JUDGE: &str = "unknown_judge";
 }
 
 /// How much a digest holds.

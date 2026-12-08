@@ -2,6 +2,10 @@
 //! against its source, cleaning tags, and ranking papers and places by words.
 
 pub mod check;
+pub mod fuse;
+pub mod index;
+pub mod locate;
+pub mod passage;
 pub mod rank;
 pub mod split;
 

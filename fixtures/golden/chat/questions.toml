@@ -1,0 +1,382 @@
+# Golden chat set (P0.C.3, KNO.5): questions on the fixture papers with the page that answers them
+# and a passage of that page that must be located word for word. Cases with `answerable = false`
+# cannot be answered from the paper: the right answer is "the paper does not say".
+#
+# paper     file in .fixtures/papers/ (`cargo xtask fetch-fixtures`)
+# q         the question, as a reader would ask it
+# page      1-based page that answers it
+# passage   words of that page (as printed) that hold the answer
+# expect    each must be in a right answer, whatever the case and punctuation; "a|b" is one or the other
+#
+# Run by engines/knowledge/facade/tests/golden_chat.rs: locating and retrieval (recall@10) always;
+# answers with the real model with `--ignored` (EP_LLM_DIR).
+
+[least]
+# Every golden passage is located (KNO.4).
+located = 1.0
+# The answering page is among the first 10 passages found for the question (words only, no model).
+recall10 = 0.75
+# With the real model: the answer cites the answering page.
+cites_page = 0.7
+# With the real model: unanswerable questions are said to be unanswerable.
+cannot_answer = 0.75
+
+# --- arxiv-2111.12066v2: Physics Informed Neural Networks for control-oriented thermal modelling of buildings
+
+[[case]]
+paper = "arxiv-2111.12066v2.pdf"
+q = "What kind of model built from resistive and capacitive networks is used for control-oriented modeling?"
+page = 2
+passage = "a lumped parameter model using resistive and capacitive networks is used for control"
+expect = ["lumped parameter"]
+
+[[case]]
+paper = "arxiv-2111.12066v2.pdf"
+q = "How much cost saving can MPC-based control give compared to rule-based control?"
+page = 2
+passage = "can lead to cost savings of about 20% compared to the existing rule-based control algorithms"
+expect = ["20"]
+
+[[case]]
+paper = "arxiv-2111.12066v2.pdf"
+q = "Which architecture do the authors start from to learn control-oriented models of real systems?"
+page = 2
+passage = "we propose to work with Physics Informed Neural Network architectures to learn physically relevant control-oriented models"
+expect = ["physics informed neural network|pinn"]
+
+[[case]]
+paper = "arxiv-2111.12066v2.pdf"
+q = "How is information about the physics given to the deep neural network?"
+page = 2
+passage = "explicitly providing information related to the underlying physics of the system to a deep neural network during the training procedure"
+expect = ["training"]
+
+[[case]]
+paper = "arxiv-2111.12066v2.pdf"
+q = "Why are physics-guided models better than purely data-driven ones, according to related work?"
+page = 3
+passage = "trained models are better at extrapolating and require fewer training samples"
+expect = ["extrapolat|fewer"]
+
+[[case]]
+paper = "arxiv-2111.12066v2.pdf"
+q = "What does the structured recurrent neural dynamics model use to model non-linear thermal dynamics?"
+page = 4
+passage = "using individual linear neural blocks with constrained eigenvalues"
+expect = ["eigenvalue"]
+
+[[case]]
+paper = "arxiv-2111.12066v2.pdf"
+q = "What are the four components of a Markov decision process?"
+page = 4
+passage = "An MDP consists of 4 main components: state space"
+expect = ["state space", "action space", "reward"]
+
+[[case]]
+paper = "arxiv-2111.12066v2.pdf"
+q = "What is extracted besides the next state, and what guides it?"
+page = 4
+passage = "extract low-dimensional latent representations which correspond to the hidden states of the system"
+expect = ["latent"]
+
+[[case]]
+paper = "arxiv-2111.12066v2.pdf"
+q = "In the partially observable setting, what does the state space consist of?"
+page = 5
+passage = "consists of an observable component"
+expect = ["observable", "feature engineered"]
+
+[[case]]
+paper = "arxiv-2111.12066v2.pdf"
+q = "How many variants of Physics Informed Neural Networks are proposed?"
+page = 5
+passage = "we propose two variants of Physics Informed Neural Networks as shown in Fig. 1"
+expect = ["two|2"]
+
+[[case]]
+paper = "arxiv-2111.12066v2.pdf"
+q = "What exogenous information is given to the network as input?"
+page = 7
+passage = "exogenous information in the form of time of day"
+expect = ["time of day", "outside air temperature"]
+
+# --- arxiv-2304.11247v3: hybrid quantum physics-informed neural network for flow in a Y-shaped mixer
+
+[[case]]
+paper = "arxiv-2304.11247v3.pdf"
+q = "How much more accurate is the hybrid quantum model than a purely classical network?"
+page = 1
+passage = "resulting in a 21% higher accuracy compared to a purely classical neural network"
+expect = ["21"]
+
+[[case]]
+paper = "arxiv-2304.11247v3.pdf"
+q = "What does transfer learning allow a model trained on one geometry to do?"
+page = 1
+passage = "to be trained on a slightly modified geometry without the need for a complete reset"
+expect = ["modified geometry|without"]
+
+[[case]]
+paper = "arxiv-2304.11247v3.pdf"
+q = "What kind of grid of points is used in this work?"
+page = 2
+passage = "a simple static grid of points is used in this work for the purpose of simplicity"
+expect = ["static"]
+
+[[case]]
+paper = "arxiv-2304.11247v3.pdf"
+q = "What limits the performance of current classical models?"
+page = 2
+passage = "The performance of the current classical models is constrained by the high computing requirements"
+expect = ["computing"]
+
+[[case]]
+paper = "arxiv-2304.11247v3.pdf"
+q = "What problem does the HQPINN solve, and in which geometry?"
+page = 2
+passage = "to solve the NS equations with a steady flow in a 3D"
+expect = ["mixer"]
+
+[[case]]
+paper = "arxiv-2304.11247v3.pdf"
+q = "What two parts make up the loss the PINN minimises?"
+page = 2
+passage = "where LBC is the boundary condition loss and LPDE is the partial differential equation loss"
+expect = ["boundary condition", "partial differential equation"]
+
+[[case]]
+paper = "arxiv-2304.11247v3.pdf"
+q = "What does the Parallel Hybrid Network consist of?"
+page = 3
+passage = "a Quantum depth-infused layer (a variational quantum circuit) and a multilayer perceptron"
+expect = ["quantum", "multilayer perceptron|mlp"]
+
+[[case]]
+paper = "arxiv-2304.11247v3.pdf"
+q = "What does an untrained PINN produce?"
+page = 4
+passage = "While untrained, PINN produces some random distribution of velocities and pressures"
+expect = ["random"]
+
+[[case]]
+paper = "arxiv-2304.11247v3.pdf"
+q = "What was used as the baseline flow for the classical PINN?"
+page = 4
+passage = "we used a simple 3D cylinder flow as a baseline solution for classical PINN"
+expect = ["cylinder"]
+
+[[case]]
+paper = "arxiv-2304.11247v3.pdf"
+q = "What is the relative error of velocity magnitude for the cylinder flow?"
+page = 4
+passage = "the relative error of velocity magnitude averaged over the whole cylinder is 1.2"
+expect = ["1.2"]
+
+[[case]]
+paper = "arxiv-2304.11247v3.pdf"
+q = "How many hidden layers does the network have, and how many neurons for the Y-shaped mixer?"
+page = 6
+passage = "hidden layers with n neurons, where n = 128 for the cylinder flow and n = 64 for the Y"
+expect = ["5", "64"]
+
+# --- arxiv-2207.11567v1: lattice Boltzmann solver for combustion (no PDF outline)
+
+[[case]]
+paper = "arxiv-2207.11567v1.pdf"
+q = "What is the main novelty compared to previous contributions?"
+page = 1
+passage = "the application of a more robust collision operator"
+expect = ["collision operator"]
+
+[[case]]
+paper = "arxiv-2207.11567v1.pdf"
+q = "How does the 2-D flame surface evolution compare with the literature?"
+page = 1
+passage = "shows very good agreement compared to direct numerical and large eddy simulation results"
+expect = ["agreement"]
+
+[[case]]
+paper = "arxiv-2207.11567v1.pdf"
+q = "What measurements are the 3-D results compared with?"
+page = 2
+passage = "experimental data from Laser Doppler Anemometry"
+expect = ["laser doppler|lda"]
+
+[[case]]
+paper = "arxiv-2207.11567v1.pdf"
+q = "How large is the combustion chamber of the 2-D configuration?"
+page = 3
+passage = "The configuration consists of a chamber of size 250 mm"
+expect = ["250", "50"]
+
+[[case]]
+paper = "arxiv-2207.11567v1.pdf"
+q = "What chemical mechanism is used to model propane combustion?"
+page = 3
+passage = "we make use of a two-step reduced chemical mechanism"
+expect = ["two-step|two step"]
+
+[[case]]
+paper = "arxiv-2207.11567v1.pdf"
+q = "What is deflagration modelled in first?"
+page = 2
+passage = "model deflagration in a 2-D chamber with obstacles"
+expect = ["chamber", "obstacle"]
+
+# --- arxiv-2601.12341v1: affective states in conversation (very short)
+
+[[case]]
+paper = "arxiv-2601.12341v1.pdf"
+q = "What does the proposed architecture introduce?"
+page = 2
+passage = "We propose an architecture that introduces implicit affective intelligence"
+expect = ["affective"]
+
+[[case]]
+paper = "arxiv-2601.12341v1.pdf"
+q = "About how many utterances does the dataset contain?"
+page = 3
+passage = "258,145 utterances"
+expect = ["258"]
+
+[[case]]
+paper = "arxiv-2601.12341v1.pdf"
+q = "How is the dataset ordered after noise cleaning?"
+page = 3
+passage = "chronologically sorted by timestamp"
+expect = ["timestamp|chronolog"]
+
+[[case]]
+paper = "arxiv-2601.12341v1.pdf"
+q = "Why are these models treated as black boxes?"
+page = 1
+passage = "due to the opacity of their internal mechanisms"
+expect = ["opacity|opaque"]
+
+# --- plos-pone-0232683: PINN for nonlinear diffusivity and Biot's equations
+
+[[case]]
+paper = "plos-pone-0232683.pdf"
+q = "What can reduce the number of examples needed to train?"
+page = 2
+passage = "Use of a priori knowledge, however, can reduce the amount of examples needed"
+expect = ["a priori|prior"]
+
+[[case]]
+paper = "plos-pone-0232683.pdf"
+q = "Which equations do the authors solve with PINN?"
+page = 2
+passage = "we propose to apply PINN for solving the nonlinear diffusivity and Biot"
+expect = ["diffusivity", "biot"]
+
+[[case]]
+paper = "plos-pone-0232683.pdf"
+q = "How many neurons do the hidden layers have relative to each other?"
+page = 4
+passage = "we define all hidden layers to have the same number of neurons"
+expect = ["same"]
+
+[[case]]
+paper = "plos-pone-0232683.pdf"
+q = "What metric is used in the loss function?"
+page = 5
+passage = "here we use a mean squared error"
+expect = ["mean squared error|mse"]
+
+[[case]]
+paper = "plos-pone-0232683.pdf"
+q = "What is assumed to decouple the momentum and mass balance equations?"
+page = 8
+passage = "to decouple the momentum and mass balance equations"
+expect = ["0"]
+
+[[case]]
+paper = "plos-pone-0232683.pdf"
+q = "How does PINN accuracy change as Nb and NP increase?"
+page = 11
+passage = "the average accuracy of the PINN is improved as Nb and NP are increased"
+expect = ["improve"]
+
+[[case]]
+paper = "plos-pone-0232683.pdf"
+q = "How many hidden layers and neurons are used for the inverse problem?"
+page = 13
+passage = "Panel C of Table 2"
+expect = ["6", "5"]
+
+[[case]]
+paper = "plos-pone-0232683.pdf"
+q = "Over how many realizations are the table's results averaged?"
+page = 13
+passage = "Results shown in this table are an average over 24 realizations"
+expect = ["24"]
+
+[[case]]
+paper = "plos-pone-0232683.pdf"
+q = "How many examples are used to train when there are 500000 solution points?"
+page = 16
+passage = "we use 100 examples to train the model"
+expect = ["100"]
+
+[[case]]
+paper = "plos-pone-0232683.pdf"
+q = "Which optimisers are used, and for how many iterations is the first one used?"
+page = 16
+passage = "we use ADAM for the first 10000 iterations and then continue using L-BFGS"
+expect = ["adam", "l-bfgs|lbfgs", "10000|10,000"]
+
+[[case]]
+paper = "plos-pone-0232683.pdf"
+q = "Why is ADAM less computationally demanding than L-BFGS?"
+page = 16
+passage = "ADAM is a first-order method compared to L-BFGS, which is a second-order"
+expect = ["first-order|first order"]
+
+[[case]]
+paper = "plos-pone-0232683.pdf"
+q = "What does Nb denote?"
+page = 17
+passage = "Nb denotes the number of initial and boundary training data"
+expect = ["initial", "boundary"]
+
+# --- cannot be answered from the paper
+
+[[case]]
+paper = "arxiv-2111.12066v2.pdf"
+q = "What was the price of the building's heating system in euros?"
+answerable = false
+
+[[case]]
+paper = "arxiv-2111.12066v2.pdf"
+q = "Which quantum computer was used to train the networks?"
+answerable = false
+
+[[case]]
+paper = "arxiv-2304.11247v3.pdf"
+q = "How many patients took part in the clinical trial?"
+answerable = false
+
+[[case]]
+paper = "arxiv-2304.11247v3.pdf"
+q = "What is the author's favourite programming language?"
+answerable = false
+
+[[case]]
+paper = "arxiv-2207.11567v1.pdf"
+q = "What reinforcement learning algorithm controls the flame?"
+answerable = false
+
+[[case]]
+paper = "arxiv-2601.12341v1.pdf"
+q = "What is the boiling point of propane given in the paper?"
+answerable = false
+
+[[case]]
+paper = "plos-pone-0232683.pdf"
+q = "Which city were the wells drilled in?"
+answerable = false
+
+[[case]]
+paper = "plos-pone-0232683.pdf"
+q = "How many GPUs were bought for the project?"
+answerable = false
