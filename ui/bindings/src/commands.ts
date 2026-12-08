@@ -75,6 +75,10 @@ export interface Commands {
   "inference.vision_read": { input: T.VisionRead; output: T.VisionAnswer };
   /** Make a model ready, when the user wants one kept ready */
   "inference.warm": { input: null; output: T.LlmStatus };
+  /** One chat with its questions and answers */
+  "knowledge.chat": { input: T.ChatRef; output: T.Chat | null };
+  /** The chats with papers */
+  "knowledge.chats": { input: T.ScopeRequest; output: T.ChatInfo[] };
   /** Make digests of the library in the background */
   "knowledge.digest_library": { input: T.DigestLibrary; output: T.DigestStatus };
   /** Make the digest of a paper: summaries, tags and terms of every section */
@@ -95,8 +99,14 @@ export interface Commands {
   "knowledge.index_status": { input: T.DigestPapers; output: T.IndexInfo[] };
   /** The exact place of a quote on the page */
   "knowledge.locate": { input: T.LocateRequest; output: T.Located | null };
+  /** Ask a chat with papers; the answer cites the passages it stands on */
+  "knowledge.paper_chat": { input: T.ChatRequest; output: T.ChatTurn };
   /** The passages of a paper, with their place on the page */
   "knowledge.passages": { input: T.PaperRequest; output: T.Passage[] };
+  /** Remove a chat */
+  "knowledge.remove_chat": { input: T.ChatRef; output: null };
+  /** Rename a chat */
+  "knowledge.rename_chat": { input: T.RenameChat; output: T.ChatInfo };
   /** Search passages by words and meaning */
   "knowledge.search": { input: T.PassageSearch; output: T.PassageResults };
   /** Suggest how notes go on at the cursor; nothing is written */
@@ -139,6 +149,8 @@ export interface Commands {
   "workspace.current": { input: null; output: T.ProjectInfo | null };
   /** Delete a collection (its papers stay in the library) */
   "workspace.delete_collection": { input: T.CollectionRef; output: null };
+  /** Chats with papers */
+  "workspace.get_chats": { input: T.GetChats; output: T.KeptChat[] };
   /** Digests kept with the papers */
   "workspace.get_digests": { input: T.GetDigests; output: T.PaperDigest[] };
   /** What was seen in the figures of papers */
@@ -149,6 +161,8 @@ export interface Commands {
   "workspace.get_paper": { input: T.GetPaper; output: T.Paper };
   /** Where the reader was in a paper, its zoom, layout and bookmarks */
   "workspace.get_reading_state": { input: T.PaperInput; output: T.ReadingState };
+  /** What is known of the reference lists of papers */
+  "workspace.get_references": { input: T.GetDigests; output: T.PaperDigest[] };
   /** Collections, by name */
   "workspace.list_collections": { input: null; output: T.Collection[] };
   /** Papers: filter by collection, tag or words; sort by added, opened or title */
@@ -169,6 +183,8 @@ export interface Commands {
   "workspace.record_reading": { input: T.RecordReading; output: T.ReadingStats };
   /** Remove a named place */
   "workspace.remove_bookmark": { input: T.BookmarkRef; output: null };
+  /** Remove a chat */
+  "workspace.remove_chat": { input: T.ChatId; output: null };
   /** Take papers out of a collection (they stay in the library) */
   "workspace.remove_from_collection": { input: T.CollectionPapers; output: T.Collection };
   /** Take a paper out of the library (undo with restore_paper until the library is next opened) */
@@ -183,6 +199,8 @@ export interface Commands {
   "workspace.restore_paper": { input: T.GetPaper; output: T.Paper };
   /** Bring back several papers */
   "workspace.restore_papers": { input: T.PaperIds; output: null };
+  /** Keep a chat with papers */
+  "workspace.save_chat": { input: T.KeptChat; output: null };
   /** Keep the digest of a paper with it */
   "workspace.save_digest": { input: T.PaperDigest; output: null };
   /** Keep what was seen in a paper's figures with it */
@@ -191,6 +209,8 @@ export interface Commands {
   "workspace.save_notes": { input: T.SaveNotes; output: T.PaperNotes };
   /** Remember where the reader is in a paper */
   "workspace.save_reading_state": { input: T.SaveReadingState; output: null };
+  /** Keep what is known of a paper's reference list with it */
+  "workspace.save_references": { input: T.PaperDigest; output: null };
   /** Point a paper at a new version of its managed copy (the previous one is kept) */
   "workspace.set_paper_file": { input: T.SetPaperFile; output: T.Paper };
   /** Record title, authors, DOI or page count for a paper */

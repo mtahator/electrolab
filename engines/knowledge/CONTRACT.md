@@ -26,7 +26,7 @@ Know what is in the library and find it again (Draft 2.2 §14.3). First slice (f
 | `knowledge.chats` | `{ scope? }` → `[ChatInfo { id, title, scope, turns, updated_ms }]` (newest first) | read |
 | `knowledge.chat` | `{ id }` → `Chat` or `null` | read |
 | `knowledge.rename_chat` | `{ id, title }` → `ChatInfo` | create |
-| `knowledge.remove_chat` | `{ id }` → `null` | destructive |
+| `knowledge.remove_chat` | `{ id }` → `null` (asked in the interface) | create |
 | `knowledge.term_usage` | `{ paper, term }` → `TermUsage { term, forms, total, per_page, definitions: [Use], uses: [Use] }` | read |
 | `knowledge.judge` | `{ judge, text, about }` → `Verdict { judge, yes, score, threshold, model? }` | read |
 | `knowledge.references` | `{ paper }` → `[ReferenceEntry { index, label?, text, page, rect, work?: Work }]` (the paper's list, with what is known of each without the network) | read |
@@ -142,7 +142,7 @@ Each step is sent as it is there (`knowledge.finding`); the first one holds what
 
 ## Quality
 - Conformance with Replay (`engines/knowledge/facade/tests`): wrong numbers asked again and removed, ungrounded summaries quoted, terms and sentences verbatim, resume, stop, streaming order, without a model; passages located and snapshotted (`tests/passages.rs`); hybrid search and its budget (`tests/search.rs`); chat steps, cites, number checks, "cannot answer", stop (`tests/chat.rs`); scholarly sources from recorded answers (`engines/knowledge/scholar/tests`).
-- **Golden chat set** `fixtures/golden/chat/questions.toml` (P0.C.3): ≥ 50 questions on the fixture papers with the answering page and a passage that must be located; some cannot be answered from the paper. Wired as `tests/golden_chat.rs`: locating and retrieval (recall@10) run always; answers with the real model are `--ignored`.
+- **Golden chat set** `fixtures/golden/chat/questions.toml` (P0.C.3): ≥ 50 questions on the fixture papers with the answering page and a passage that must be located; some cannot be answered from the paper. Wired as `tests/golden_chat.rs`: locating and retrieval (recall@10) run always; answers with the real model are `--ignored`. Measured 2026-12-08 with Qwen3-4B-Instruct-2507 Q4_K_M: the answer cites the answering page in 0.82 of the answerable questions, all 8 unanswerable ones are "the paper does not say", 3–5 s per answer. The misses are mostly the step model saying `cannot_answer` too early.
 - Live check with the real model on fixture papers (digest accepted share, example question finds the figure).
 
 ## Changelog

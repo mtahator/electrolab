@@ -139,3 +139,85 @@ async fn golden_passages_are_located_and_found() {
     assert!(located >= g.least.located, "located {located:.2}");
     assert!(recall >= g.least.recall10, "recall@10 {recall:.2}");
 }
+
+/// `EP_LLM_DIR=… cargo test -p ep-knowledge --release --test golden_chat -- --ignored --nocapture`
+#[tokio::test(flavor = "multi_thread")]
+#[ignore = "needs the real model (EP_LLM_DIR)"]
+async fn golden_answers_with_the_real_model() {
+    use ep_knowledge::contract::{ChatTurn, TurnStatus};
+    let g = golden();
+    let Some(model) = common::real_model() else {
+        return;
+    };
+    let mut files: Vec<String> = g.case.iter().map(|c| c.paper.clone()).collect();
+    files.sort();
+    files.dedup();
+    let paths: Vec<String> = files
+        .iter()
+        .map(|f| format!(".fixtures/papers/{f}"))
+        .collect();
+    let refs: Vec<&str> = paths.iter().map(String::as_str).collect();
+    let Some(l) = lib(&refs, model).await else {
+        return;
+    };
+    let id: BTreeMap<&str, &str> = files
+        .iter()
+        .map(String::as_str)
+        .zip(l.ids.iter().map(String::as_str))
+        .collect();
+    let (mut cited, mut words, mut answerable, mut refused, mut not) = (0, 0, 0, 0, 0);
+    for c in &g.case {
+        let t0 = std::time::Instant::now();
+        let t: ChatTurn = serde_json::from_value(
+            l.ok(
+                "knowledge.paper_chat",
+                json!({ "question": c.q, "scope": { "papers": [id[c.paper.as_str()]] } }),
+            )
+            .await,
+        )
+        .unwrap();
+        let ms = t0.elapsed().as_millis();
+        if c.answerable {
+            answerable += 1;
+            let on_page = t.cites.iter().any(|x| x.page == c.page);
+            let low = t.answer.to_lowercase();
+            let has = c
+                .expect
+                .iter()
+                .all(|e| e.split('|').any(|a| low.contains(&a.to_lowercase())));
+            cited += usize::from(on_page);
+            words += usize::from(has);
+            println!(
+                "{} {} {ms} ms {:?} p{:?} — {} → {}",
+                if on_page { "ok " } else { "MISS" },
+                if has { "words" } else { "-----" },
+                t.status,
+                t.cites.iter().map(|x| x.page).collect::<Vec<_>>(),
+                c.q,
+                t.answer
+            );
+        } else {
+            not += 1;
+            let ok = t.status == TurnStatus::CannotAnswer;
+            refused += usize::from(ok);
+            println!(
+                "{} {ms} ms {:?} — {} → {}",
+                if ok { "ok  " } else { "MISS" },
+                t.status,
+                c.q,
+                t.answer
+            );
+        }
+    }
+    let cites_page = cited as f32 / answerable as f32;
+    let has_words = words as f32 / answerable as f32;
+    let cannot = refused as f32 / not as f32;
+    println!(
+        "golden chat with the model: cites the page {cites_page:.2}, expected words {has_words:.2}, cannot answer {cannot:.2}"
+    );
+    assert!(
+        cites_page >= g.least.cites_page,
+        "cites the page {cites_page:.2}"
+    );
+    assert!(cannot >= g.least.cannot_answer, "cannot answer {cannot:.2}");
+}

@@ -1,0 +1,50 @@
+{
+  "command": "workspace.save_chat",
+  "input": {
+    "$defs": {
+      "PaperId": {
+        "description": "A paper (a PDF in the library or a project).\n\nSerialised as the UUID's canonical hyphenated string.",
+        "format": "uuid",
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "A chat with papers, kept as `chats/<id>.json`. Input of `workspace.save_chat`, output of\n`workspace.get_chats`.",
+    "properties": {
+      "data": {
+        "description": "The chat, as the engine that made it wrote it."
+      },
+      "id": {
+        "description": "Letters, digits and `-`.",
+        "type": "string"
+      },
+      "papers": {
+        "description": "The papers it is about.",
+        "items": {
+          "$ref": "#/$defs/PaperId"
+        },
+        "type": "array"
+      }
+    },
+    "required": [
+      "id",
+      "papers",
+      "data"
+    ],
+    "title": "KeptChat",
+    "type": "object"
+  },
+  "output": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "title": "null",
+    "type": "null"
+  },
+  "permission": {
+    "data": [],
+    "destination": "device",
+    "operation": "create"
+  },
+  "stability": "experimental",
+  "streaming": false,
+  "summary": "Keep a chat with papers"
+}

@@ -297,6 +297,21 @@ practice: command engine data
 - best: retrieval is measured on the golden set (recall@10, every passage located) — `test:golden_passages_are_located_and_found`
 check: `cargo test -p ep-knowledge-core -p ep-knowledge-adapter-tantivy -p ep-knowledge --test passages --test golden_chat` · `cargo test -p ep-knowledge-adapter-tantivy --release --test budget -- --ignored --nocapture`
 
+## #chat Chatting with papers (M6)
+tags: chat, paper chat, pdf chat, ask the paper, several papers, collection, cite, citation, evidence, find_in_paper, tool, cannot answer, does not say, history, stop, golden chat
+connects: #passages #knowledge #inference #search #explain
+practice: command engine ai page
+- Contract `engines/knowledge/CONTRACT.md` (*Chatting with papers*). Pure: `engines/knowledge/core/src/chat.rs` (exact terms of a question, numbered evidence, cites, number checks). Steps: `engines/knowledge/facade/src/chat.rs`. Kept by Workspace as `chats/<id>.json` (`workspace.save_chat`).
+- Code searches first (passages and exact words); the model then chooses `answer`, `find_in_paper`, `search` or `cannot_answer` with an enforced schema (task `chat.step`, at most 3 tool steps), and writes the answer streamed (task `chat.answer`, `[n]` cites). Nothing found → "The paper does not say." without asking a model.
+- Measured with Qwen3-4B on the golden chat set: cites the page 0.82, unanswerable 8/8, 3–5 s an answer (`--ignored` test).
+- best: an answer cites only what it was shown; a sentence with a number its passage lacks is taken out — `test:an_answer_cites_what_it_was_shown_and_wrong_numbers_are_taken_out` `test:a_number_not_in_its_passage_is_taken_out`
+- best: symbols and abbreviations are looked for exactly, and the model may look again — `test:symbols_abbreviations_and_quotes_are_looked_for_exactly` `test:the_model_can_look_for_exact_words_before_it_answers`
+- best: what the papers do not say is said, never filled in — `test:what_the_papers_do_not_say_is_said_and_never_filled_in` `test:golden_answers_with_the_real_model`
+- best: chats are kept with the library, go on with their history, keep their scope — `test:chats_are_kept_go_on_with_their_history_and_can_be_renamed_and_removed` `test:chats_and_references_are_kept_with_the_library`
+- best: without a model, the passages found are still given, marked unsupported — `test:without_a_model_the_passages_found_are_given_as_unsupported`
+- best: an answer is seen while it is made — `test:an_answer_is_seen_while_it_is_made`
+check: `cargo test -p ep-knowledge --test chat --test golden_chat` · `EP_LLM_DIR=… cargo test -p ep-knowledge --test golden_chat -- --ignored --nocapture`
+
 ## #inference Language models (M5)
 tags: inference, llm, model folder, search models, suggestion, order, first choice, second choice, fallback, memory full, vram, keep ready, slow, gguf, llama.cpp, sidecar, qwen, replay, schema, vulkan, cuda
 connects: #explain #bus #natives #models

@@ -277,6 +277,7 @@ pub fn printed(page: &PageChars<'_>, start: usize, end: usize) -> String {
 }
 
 #[cfg(test)]
+#[allow(clippy::many_single_char_names)]
 mod tests {
     use super::*;
 

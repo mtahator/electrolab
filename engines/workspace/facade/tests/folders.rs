@@ -292,3 +292,36 @@ async fn a_digest_is_kept_with_its_paper_and_goes_with_it() {
         .await;
     assert_eq!(kind(r), "not_found");
 }
+
+#[tokio::test]
+async fn chats_and_references_are_kept_with_the_library() {
+    let (l, p) = lib(2).await;
+    l.ok(
+        "workspace.save_references",
+        json!({ "paper": p[0], "data": { "works": [] } }),
+    )
+    .await;
+    let refs = l.ok("workspace.get_references", json!({})).await;
+    assert_eq!(refs[0]["paper"], json!(p[0]));
+    for (id, papers) in [("c-1", json!([p[0]])), ("c-2", json!([p[0], p[1]]))] {
+        l.ok(
+            "workspace.save_chat",
+            json!({ "id": id, "papers": papers, "data": { "title": id } }),
+        )
+        .await;
+    }
+    let all = l.ok("workspace.get_chats", json!({})).await;
+    assert_eq!(all.as_array().unwrap().len(), 2);
+    let about = l.ok("workspace.get_chats", json!({ "paper": p[1] })).await;
+    assert_eq!(about[0]["id"], json!("c-2"));
+    let bad = l
+        .call(
+            "workspace.save_chat",
+            json!({ "id": "../x", "papers": [], "data": {} }),
+        )
+        .await;
+    assert!(bad.is_err(), "no way out of the folder");
+    l.ok("workspace.remove_chat", json!({ "id": "c-1" })).await;
+    let left = l.ok("workspace.get_chats", json!({})).await;
+    assert_eq!(left.as_array().unwrap().len(), 1);
+}

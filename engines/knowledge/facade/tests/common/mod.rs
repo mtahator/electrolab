@@ -112,3 +112,51 @@ impl Lib {
 pub fn no_model() -> Arc<Inference> {
     Inference::with_backend(Arc::new(ep_inference::Replay::new()))
 }
+
+struct Spawner;
+struct Child(std::process::Child);
+
+impl Drop for Child {
+    fn drop(&mut self) {
+        let _ = self.0.kill();
+    }
+}
+
+impl ep_os::ChildProcess for Child {
+    fn id(&self) -> u32 {
+        self.0.id()
+    }
+    fn try_wait(&mut self) -> ep_os::Result<Option<i32>> {
+        Ok(self.0.try_wait()?.map(|s| s.code().unwrap_or(-1)))
+    }
+    fn kill(&mut self) -> ep_os::Result<()> {
+        Ok(self.0.kill()?)
+    }
+}
+
+impl ep_os::ProcessSpawner for Spawner {
+    fn spawn(&self, spec: &ep_os::ProcessSpec) -> ep_os::Result<Box<dyn ep_os::ChildProcess>> {
+        let child = std::process::Command::new(&spec.program)
+            .args(&spec.args)
+            .stdin(std::process::Stdio::null())
+            .stdout(std::process::Stdio::null())
+            .stderr(std::process::Stdio::null())
+            .spawn()?;
+        Ok(Box::new(Child(child)))
+    }
+}
+
+/// The real language model of `EP_LLM_DIR` (the user's own choices are never read or written).
+pub fn real_model() -> Option<Arc<Inference>> {
+    let Some(dir) = std::env::var_os("EP_LLM_DIR") else {
+        eprintln!("skipped: EP_LLM_DIR is not set");
+        return None;
+    };
+    Some(Inference::new(
+        vec![PathBuf::from(dir)],
+        vec![root().join(".natives")],
+        Arc::new(Spawner),
+        None,
+        None,
+    ))
+}

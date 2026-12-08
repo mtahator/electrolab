@@ -2,6 +2,7 @@
 //! the library (`engines/knowledge/CONTRACT.md`). It calls Document, Inference and Workspace over the
 //! bus only.
 
+mod chat;
 mod digest;
 mod find;
 mod passages;
@@ -13,9 +14,9 @@ use std::sync::{Arc, Weak};
 use ep_bus::{Bus, CommandError, Cx, Envelope, Permission, RegisterError, Spec, Stability};
 pub use ep_knowledge_contract as contract;
 use ep_knowledge_contract::{
-    DIGEST_VERSION, Digest, DigestInfo, DigestLibrary, DigestRequest, DigestStatus, FindRequest,
-    IndexRequest, Level, LocateRequest, PaperId, PaperRequest, Papers, PassageSearch, Waiting,
-    commands as cmd, events,
+    ChatRef, ChatRequest, DIGEST_VERSION, Digest, DigestInfo, DigestLibrary, DigestRequest,
+    DigestStatus, FindRequest, IndexRequest, Level, LocateRequest, PaperId, PaperRequest, Papers,
+    PassageSearch, RenameChat, ScopeRequest, Waiting, commands as cmd, events,
 };
 use ep_workspace_contract::{Paper, PaperDigest};
 use parking_lot::{Mutex, RwLock};
@@ -27,6 +28,15 @@ use digest::{GAVE_WAY, Item};
 
 /// How often the battery is looked at again.
 const BATTERY_LOOK: std::time::Duration = std::time::Duration::from_secs(5);
+
+/// A task that ends with its owner.
+pub(crate) struct Forward(tokio::task::JoinHandle<()>);
+
+impl Drop for Forward {
+    fn drop(&mut self) {
+        self.0.abort();
+    }
+}
 
 /// The engine.
 #[derive(Default)]
@@ -490,6 +500,7 @@ impl Knowledge {
     ///
     /// # Errors
     /// Duplicate names.
+    #[allow(clippy::too_many_lines)] // one entry per command
     pub fn register(self: &Arc<Self>, bus: &Arc<Bus>) -> Result<(), RegisterError> {
         *self.bus.write() = Arc::downgrade(bus);
         macro_rules! reg {
@@ -589,6 +600,36 @@ impl Knowledge {
             "The exact place of a quote on the page",
             Permission::read(),
             |me, cx, i: LocateRequest| me.locate(&cx, i).await
+        );
+        reg!(
+            cmd::PAPER_CHAT,
+            "Ask a chat with papers; the answer cites the passages it stands on",
+            Permission::create(),
+            |me, cx, i: ChatRequest| me.paper_chat(&cx, i).await
+        );
+        reg!(
+            cmd::CHATS,
+            "The chats with papers",
+            Permission::read(),
+            |me, cx, i: ScopeRequest| me.chats(&cx, i.scope).await
+        );
+        reg!(
+            cmd::CHAT,
+            "One chat with its questions and answers",
+            Permission::read(),
+            |me, cx, i: ChatRef| me.chat(&cx, i.id).await
+        );
+        reg!(
+            cmd::RENAME_CHAT,
+            "Rename a chat",
+            Permission::create(),
+            |me, cx, i: RenameChat| me.rename_chat(&cx, i.id, i.title).await
+        );
+        reg!(
+            cmd::REMOVE_CHAT,
+            "Remove a chat",
+            Permission::create(),
+            |me, cx, i: ChatRef| me.remove_chat(&cx, i.id).await
         );
         Ok(())
     }

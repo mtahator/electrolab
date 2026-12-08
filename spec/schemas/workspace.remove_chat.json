@@ -1,0 +1,31 @@
+{
+  "command": "workspace.remove_chat",
+  "input": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "Input of `workspace.remove_chat`.",
+    "properties": {
+      "id": {
+        "description": "The chat.",
+        "type": "string"
+      }
+    },
+    "required": [
+      "id"
+    ],
+    "title": "ChatId",
+    "type": "object"
+  },
+  "output": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "title": "null",
+    "type": "null"
+  },
+  "permission": {
+    "data": [],
+    "destination": "device",
+    "operation": "create"
+  },
+  "stability": "experimental",
+  "streaming": false,
+  "summary": "Remove a chat"
+}

@@ -8,7 +8,9 @@ use std::sync::Arc;
 use ep_bus::{CommandError, Cx};
 use ep_store::rusqlite::{OptionalExtension, params};
 use ep_types::PaperId;
-use ep_workspace_contract::{GetDigests, MAX_DIGEST, PaperDigest, errors};
+use ep_workspace_contract::{
+    ChatId, GetChats, GetDigests, KeptChat, MAX_DIGEST, PaperDigest, errors,
+};
 
 use super::{Workspace, sql_err};
 
@@ -17,17 +19,19 @@ use super::{Workspace, sql_err};
 pub(crate) enum Kept {
     Digests,
     Figures,
+    References,
 }
 
 impl Kept {
     /// Both, for what is done to all of them.
-    pub(crate) const ALL: [Self; 2] = [Self::Digests, Self::Figures];
+    pub(crate) const ALL: [Self; 3] = [Self::Digests, Self::Figures, Self::References];
 
     /// Folder in the library.
     pub(crate) fn folder(self) -> &'static str {
         match self {
             Self::Digests => "digests",
             Self::Figures => "figures",
+            Self::References => "references",
         }
     }
 }
@@ -69,6 +73,108 @@ impl Workspace {
         i: GetDigests,
     ) -> Result<Vec<PaperDigest>, CommandError> {
         self.kept(Kept::Figures, i).await
+    }
+
+    pub(crate) async fn save_references(
+        self: Arc<Self>,
+        _cx: Cx,
+        i: PaperDigest,
+    ) -> Result<(), CommandError> {
+        self.keep(Kept::References, i).await
+    }
+
+    pub(crate) async fn get_references(
+        self: Arc<Self>,
+        _cx: Cx,
+        i: GetDigests,
+    ) -> Result<Vec<PaperDigest>, CommandError> {
+        self.kept(Kept::References, i).await
+    }
+
+    fn chats_dir(&self) -> Result<PathBuf, CommandError> {
+        self.project_folder()
+            .map(|(_, dir)| dir.join("chats"))
+            .ok_or_else(|| CommandError::failed(errors::NO_PROJECT, "open a library first"))
+    }
+
+    pub(crate) async fn save_chat(
+        self: Arc<Self>,
+        _cx: Cx,
+        i: KeptChat,
+    ) -> Result<(), CommandError> {
+        self.require()?;
+        if i.id.is_empty()
+            || i.id.len() > 80
+            || !i.id.chars().all(|c| c.is_ascii_alphanumeric() || c == '-')
+        {
+            return Err(CommandError::InvalidInput {
+                message: "a chat id is letters, digits and -".into(),
+            });
+        }
+        let text = serde_json::to_vec_pretty(&i).map_err(|e| CommandError::InvalidInput {
+            message: e.to_string(),
+        })?;
+        if text.len() > MAX_DIGEST {
+            return Err(CommandError::InvalidInput {
+                message: format!("a chat has at most {MAX_DIGEST} bytes"),
+            });
+        }
+        let dir = self.chats_dir()?;
+        tokio::task::spawn_blocking(move || {
+            std::fs::create_dir_all(&dir)?;
+            let (part, file) = (
+                dir.join(format!("{}.part", i.id)),
+                dir.join(format!("{}.json", i.id)),
+            );
+            std::fs::write(&part, text)?;
+            std::fs::rename(part, file)
+        })
+        .await
+        .map_err(|e| CommandError::failed(errors::IO, e))?
+        .map_err(|e| CommandError::failed(errors::IO, e))
+    }
+
+    pub(crate) async fn get_chats(
+        self: Arc<Self>,
+        _cx: Cx,
+        i: GetChats,
+    ) -> Result<Vec<KeptChat>, CommandError> {
+        self.require()?;
+        let dir = self.chats_dir()?;
+        tokio::task::spawn_blocking(move || {
+            std::fs::read_dir(&dir)
+                .into_iter()
+                .flatten()
+                .flatten()
+                .filter(|e| e.path().extension().is_some_and(|x| x == "json"))
+                .filter_map(|e| {
+                    serde_json::from_slice::<KeptChat>(&std::fs::read(e.path()).ok()?).ok()
+                })
+                .filter(|c| i.ids.as_ref().is_none_or(|ids| ids.contains(&c.id)))
+                .filter(|c| i.paper.is_none_or(|p| c.papers.contains(&p)))
+                .collect()
+        })
+        .await
+        .map_err(|e| CommandError::failed(errors::IO, e))
+    }
+
+    pub(crate) async fn remove_chat(
+        self: Arc<Self>,
+        _cx: Cx,
+        i: ChatId,
+    ) -> Result<(), CommandError> {
+        self.require()?;
+        if !i.id.chars().all(|c| c.is_ascii_alphanumeric() || c == '-') {
+            return Err(CommandError::InvalidInput {
+                message: "a chat id is letters, digits and -".into(),
+            });
+        }
+        let file = self.chats_dir()?.join(format!("{}.json", i.id));
+        match tokio::fs::remove_file(file).await {
+            Ok(()) => Ok(()),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(()),
+            Err(e) => Err(CommandError::failed(errors::IO, e)),
+        }
     }
 
     async fn keep(&self, kept: Kept, i: PaperDigest) -> Result<(), CommandError> {

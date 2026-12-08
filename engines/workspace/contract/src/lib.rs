@@ -19,7 +19,7 @@ pub use library::*;
 pub use notes::*;
 
 /// Contract version; experimental until a second host uses it (Draft 2.2 §8.3).
-pub const VERSION: &str = "0.7.0";
+pub const VERSION: &str = "0.8.0";
 
 /// Project folder format written by this version (ADR-010).
 pub const PROJECT_FORMAT: u32 = 1;
@@ -60,6 +60,16 @@ pub mod commands {
     pub const SAVE_FIGURES: &str = "workspace.save_figures";
     /// What was seen in the figures of papers.
     pub const GET_FIGURES: &str = "workspace.get_figures";
+    /// Keep what is known of a paper's reference list.
+    pub const SAVE_REFERENCES: &str = "workspace.save_references";
+    /// What is known of the reference lists of papers.
+    pub const GET_REFERENCES: &str = "workspace.get_references";
+    /// Keep a chat with papers.
+    pub const SAVE_CHAT: &str = "workspace.save_chat";
+    /// Chats kept.
+    pub const GET_CHATS: &str = "workspace.get_chats";
+    /// Remove a chat.
+    pub const REMOVE_CHAT: &str = "workspace.remove_chat";
     /// Move a folder into another one.
     pub const MOVE_COLLECTION: &str = "workspace.move_collection";
     /// Put groups of papers into folders.

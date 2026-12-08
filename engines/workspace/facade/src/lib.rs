@@ -539,6 +539,36 @@ impl Workspace {
             get_figures
         );
         reg!(
+            cmd::SAVE_REFERENCES,
+            "Keep what is known of a paper's reference list with it",
+            Permission::create(),
+            save_references
+        );
+        reg!(
+            cmd::GET_REFERENCES,
+            "What is known of the reference lists of papers",
+            Permission::read(),
+            get_references
+        );
+        reg!(
+            cmd::SAVE_CHAT,
+            "Keep a chat with papers",
+            Permission::create(),
+            save_chat
+        );
+        reg!(
+            cmd::GET_CHATS,
+            "Chats with papers",
+            Permission::read(),
+            get_chats
+        );
+        reg!(
+            cmd::REMOVE_CHAT,
+            "Remove a chat",
+            Permission::create(),
+            remove_chat
+        );
+        reg!(
             cmd::MOVE_COLLECTION,
             "Move a folder into another one",
             Permission::create(),

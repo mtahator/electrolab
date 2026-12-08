@@ -1,0 +1,89 @@
+{
+  "command": "workspace.get_chats",
+  "input": {
+    "$defs": {
+      "PaperId": {
+        "description": "A paper (a PDF in the library or a project).\n\nSerialised as the UUID's canonical hyphenated string.",
+        "format": "uuid",
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "Input of `workspace.get_chats`.",
+    "properties": {
+      "ids": {
+        "default": null,
+        "description": "Only these.",
+        "items": {
+          "type": "string"
+        },
+        "type": [
+          "array",
+          "null"
+        ]
+      },
+      "paper": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/PaperId"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "description": "Only those about this paper."
+      }
+    },
+    "title": "GetChats",
+    "type": "object"
+  },
+  "output": {
+    "$defs": {
+      "KeptChat": {
+        "description": "A chat with papers, kept as `chats/<id>.json`. Input of `workspace.save_chat`, output of\n`workspace.get_chats`.",
+        "properties": {
+          "data": {
+            "description": "The chat, as the engine that made it wrote it."
+          },
+          "id": {
+            "description": "Letters, digits and `-`.",
+            "type": "string"
+          },
+          "papers": {
+            "description": "The papers it is about.",
+            "items": {
+              "$ref": "#/$defs/PaperId"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "papers",
+          "data"
+        ],
+        "type": "object"
+      },
+      "PaperId": {
+        "description": "A paper (a PDF in the library or a project).\n\nSerialised as the UUID's canonical hyphenated string.",
+        "format": "uuid",
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "items": {
+      "$ref": "#/$defs/KeptChat"
+    },
+    "title": "Array_of_KeptChat",
+    "type": "array"
+  },
+  "permission": {
+    "data": [],
+    "destination": "device",
+    "operation": "read"
+  },
+  "stability": "experimental",
+  "streaming": false,
+  "summary": "Chats with papers"
+}

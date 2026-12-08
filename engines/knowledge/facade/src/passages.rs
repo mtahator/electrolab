@@ -335,7 +335,8 @@ impl Knowledge {
             && ps.len() <= ON_THE_SPOT
         {
             for p in ps {
-                match self
+                // A paper without text is simply not found.
+                if let Err(CommandError::Cancelled) = self
                     .index_paper(
                         cx,
                         IndexRequest {
@@ -345,9 +346,7 @@ impl Knowledge {
                     )
                     .await
                 {
-                    Err(CommandError::Cancelled) => return Err(CommandError::Cancelled),
-                    // A paper without text is simply not found.
-                    Ok(_) | Err(_) => {}
+                    return Err(CommandError::Cancelled);
                 }
             }
         }

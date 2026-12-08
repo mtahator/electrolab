@@ -208,6 +208,84 @@ export interface CellRef {
 /** Whether a cell is the answer or was used for it. */
 export type CellRole = "answer" | "used";
 
+/** A chat with papers. */
+export interface Chat {
+  /** Made. */
+  created_ms: number;
+  /** Letters, digits and `-`. */
+  id: string;
+  /** The papers it is about. */
+  scope: PaperScope;
+  /** From the first question; can be renamed. */
+  title: string;
+  /** Questions and answers, oldest first. */
+  turns: ChatTurn[];
+  /** Last asked. */
+  updated_ms: number;
+}
+
+/** Input of `workspace.remove_chat`. */
+export interface ChatId {
+  /** The chat. */
+  id: string;
+}
+
+/** A chat in a list. */
+export interface ChatInfo {
+  /** The chat. */
+  id: string;
+  /** Its papers. */
+  scope: PaperScope;
+  /** Its title. */
+  title: string;
+  /** How many questions. */
+  turns: number;
+  /** Last asked. */
+  updated_ms: number;
+}
+
+/** Input of `knowledge.chat` and `knowledge.remove_chat`. */
+export interface ChatRef {
+  /** The chat. */
+  id: string;
+}
+
+/** Input of `knowledge.paper_chat`. */
+export type ChatRequest = {
+  /** The chat; a new one when missing. */
+  chat?: string | null;
+  /** The person allows asking trusted outside sources when the papers cannot answer. */
+  outside?: boolean;
+  /** The question. */
+  question: string;
+  /** The papers of a new chat (missing: the whole library). Ignored for an existing chat. */
+  scope?: PaperScope | null;
+  /** Send what is there while it is made (`knowledge.chatting`). */
+  stream?: FindStream | null;
+};
+
+/** A question and its answer. */
+export type ChatTurn = {
+  /** The answer, with `[n]` where it stands on cite `n`. */
+  answer: string;
+  /** When it was asked (ms since 1970). */
+  asked_ms: number;
+  /** What it stands on. */
+  cites: Cite[];
+  /** The model. */
+  model?: string | null;
+  /** Outside sources, for `outside`. */
+  outside?: OutsideSource[];
+  /** The question. */
+  question: string;
+  /** How well it stands. */
+  status: TurnStatus;
+  /** Tools the model used. */
+  steps: Step[];
+  /** Time taken. */
+  total_ms: number;
+};
+
 /** An in-text citation marker ("[12]", "[3–5, 9]", "(Smith et al., 2020)"). */
 export interface CitationMarker {
   /** Indexes into the reference list (0-based), in order. */
@@ -217,6 +295,24 @@ export interface CitationMarker {
   /** The text as printed. */
   text: string;
 }
+
+/** A passage an answer stands on. */
+export type Cite = {
+  /** The number the answer uses (`[n]`). */
+  n: number;
+  /** The numbers the answer takes from it stand in it. */
+  numbers_ok: boolean;
+  /** Its page. */
+  page: number;
+  /** The paper. */
+  paper: PaperId;
+  /** The passage id, when it is one. */
+  passage?: string | null;
+  /** Its lines on the page. */
+  quads: PageQuad[];
+  /** Its words, as printed. */
+  quote: string;
+};
 
 /** Output of `workspace.classify`. */
 export interface Classification {
@@ -834,6 +930,14 @@ export interface FolderSuggestion {
   unsure: string[];
 }
 
+/** Input of `workspace.get_chats`. */
+export type GetChats = {
+  /** Only these. */
+  ids?: string[] | null;
+  /** Only those about this paper. */
+  paper?: unknown & (PaperId | null);
+};
+
 /** Input of `workspace.get_digests` and `workspace.get_figures`. */
 export type GetDigests = {
   /** Which papers; all of the library when missing. */
@@ -901,6 +1005,19 @@ export interface IndexRequest {
   force?: boolean;
   /** The paper. */
   paper: PaperId;
+}
+
+/**
+ * A chat with papers, kept as `chats/<id>.json`. Input of `workspace.save_chat`, output of
+ * `workspace.get_chats`.
+ */
+export interface KeptChat {
+  /** The chat, as the engine that made it wrote it. */
+  data: unknown;
+  /** Letters, digits and `-`. */
+  id: string;
+  /** The papers it is about. */
+  papers: PaperId[];
 }
 
 /** Caps on the size of a result. Counts always include every occurrence. */
@@ -1492,6 +1609,16 @@ export type OutlineItem = {
   title: string;
 };
 
+/** A line of an outside answer and where it comes from. */
+export type OutsideSource = {
+  /** The scholarly source. */
+  source: string;
+  /** The work's title. */
+  title: string;
+  /** Where to read it. */
+  url?: string | null;
+};
+
 /** Page colours (`#rrggbb`) for drawing a page on a dark paper. */
 export interface PageColors {
   /** The page. */
@@ -2006,6 +2133,14 @@ export type RelatedPaper = {
   why?: string | null;
 };
 
+/** Input of `knowledge.rename_chat`. */
+export interface RenameChat {
+  /** The chat. */
+  id: string;
+  /** Its new title. */
+  title: string;
+}
+
 /** Input of `workspace.rename_collection`. */
 export interface RenameCollection {
   /** Which collection. */
@@ -2093,6 +2228,12 @@ export interface Scope {
   /** Only these pages (empty = all). */
   pages?: PageRange[];
 }
+
+/** Input of `knowledge.chats` and others that take an optional scope. */
+export type ScopeRequest = {
+  /** Only chats about these papers. */
+  scope?: unknown & (PaperScope | null);
+};
 
 /** Input of `document.search`. */
 export type SearchRequest = {
@@ -2247,6 +2388,16 @@ export type StageState = {
 
 /** How a stage stands for one file. */
 export type StageStatus = "pending" | "running" | "done" | "skipped" | "failed";
+
+/** One tool step of an answer. */
+export interface Step {
+  /** What it found. */
+  hits: number;
+  /** What it was given. */
+  input: string;
+  /** Which. */
+  tool: Tool;
+}
 
 /** Input of `understanding.suggest_folders`. */
 export type SuggestFolders = {
@@ -2403,6 +2554,12 @@ export interface ThumbnailsRequest {
   /** Width of each thumbnail in device pixels. */
   width_px: number;
 }
+
+/** A tool the model used. */
+export type Tool = "find_in_paper" | "search";
+
+/** How well an answer stands on the papers. */
+export type TurnStatus = "supported" | "partly" | "unsupported" | "cannot_answer" | "outside" | "stopped";
 
 /** The units check of an equation. */
 export interface UnitsCheck {
