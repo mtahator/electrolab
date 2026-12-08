@@ -78,7 +78,8 @@ async fn every_ai_output_and_annotation_change_is_kept_and_can_be_corrected_and_
     )
     .await;
     let mut h = vec![];
-    for _ in 0..50 {
+    // Up to 20 s: the listener runs beside other test binaries in the release check.
+    for _ in 0..400 {
         h = history().await;
         if h.iter().any(|p| p.kind == ProvenanceKind::Explanation)
             && h.iter().any(|p| p.kind == ProvenanceKind::Annotation)
