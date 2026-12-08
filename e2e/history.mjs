@@ -55,11 +55,8 @@ try {
     15000,
   );
   await s.shot("history-panel.png");
-  check(
-    "question_and_highlight_listed_newest_first",
-    listed?.[0]?.kind === "annotation" && /added highlight on p\. 1/.test(listed[0].text) && listed.some((e) => e.kind === "question" && /architecture/.test(e.text)),
-    { listed },
-  );
+  const newestFirst = listed?.[0]?.kind === "annotation" && /added highlight on p\. 1/.test(listed[0].text) && listed.some((e) => e.kind === "question" && /architecture/.test(e.text));
+  check("question_and_highlight_listed_newest_first", newestFirst, { listed });
 
   // Corrected: kept beside the original.
   await s.js(`[...document.querySelectorAll(".history-entry")].find((e) => e.dataset.kind === "question").querySelector('[aria-label="Correct"]').click()`);
