@@ -1332,19 +1332,18 @@ body,
   border: 1px solid var(--border);
   border-radius: 20px;
   background: var(--bg);
-  box-shadow: 0 1px 2px rgb(0 0 0 / 6%), 0 4px 14px rgb(0 0 0 / 6%);
+  box-shadow: var(--shadow-card);
   transition: border-color var(--dur-fast) var(--ease), box-shadow var(--dur-fast) var(--ease);
 }
 
 :root[data-theme="dark"] .chat-ask,
 :root[data-theme="night"] .chat-ask {
   background: var(--bg-panel);
-  box-shadow: 0 4px 18px rgb(0 0 0 / 35%);
 }
 
 .chat-ask:focus-within {
   border-color: color-mix(in srgb, var(--accent) 55%, var(--border));
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent), 0 4px 14px rgb(0 0 0 / 8%);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent), var(--shadow-card);
 }
 
 .chat-input {
@@ -1438,7 +1437,7 @@ body,
   border-color: color-mix(in srgb, var(--web) 40%, transparent);
   background: var(--web-soft);
   color: var(--web);
-  box-shadow: 0 1px 2px rgb(0 0 0 / 12%);
+  box-shadow: var(--shadow-raise);
 }
 
 .chat-model {
@@ -1493,7 +1492,7 @@ body,
   bottom: calc(100% + 6px);
   left: 0;
   z-index: 5;
-  min-width: 200px;
+  white-space: nowrap;
 }
 
 .chat-menu > button[aria-checked="true"] {

@@ -632,6 +632,7 @@ Nothing an answer or a note holds is ever put into the page as HTML: the text is
 - **Every statement has a source.** Code checks each paragraph and list item of the answer: one without a `[n]` is kept but marked (a dotted underline, tip *No source given*), counted in the turn (`uncited`), and the turn is *partly supported*. Headings, code blocks, formulas on their own lines and a line ending in a colon need no source.
 - **Two colours.** Paper cites are the accent chips used everywhere (*p. 4*). Web cites are teal chips with a globe icon and the source's short name (*Wikipedia*, *OpenAlex*); their tip shows the title and the words used; a click opens the page outside the app. The list of sources under the answer shows both groups, papers first, each in its own colour, so the two are never confused.
 - The web colour is its own token, `--web` (teal, 4.5 : 1 on both themes), never the accent.
+- The composer card lifts with `--shadow-card` and the Web pill, when on, with `--shadow-raise` (none in High contrast, which draws borders instead).
 - Only the question's words are sent; nothing from the papers leaves the computer.
 - Turning Web on is the person allowing the network (as *Ask outside sources* is): when the network was off, the click turns it on, and the tip says so. Web stays on for the next questions until turned off; it is remembered per window.
 
