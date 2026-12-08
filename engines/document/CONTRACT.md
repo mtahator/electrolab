@@ -1,6 +1,6 @@
 # Document engine — contract
 
-Version: 0.4.2      Stability: experimental      Tier: T1
+Version: 0.4.3      Stability: experimental      Tier: T1
 Crates: `ep-document-contract` (types), `ep-document-core` (pure logic), `ep-document-adapter-pdfium`, `ep-document-adapter-lopdf`, `ep-document-adapter-onnx`, `ep-document` (facade)
 
 ## Purpose
@@ -62,7 +62,7 @@ The store is the truth; a PDF is an export. Annotations belong to a **paper** (`
 Writing (ADR-006): standard subtypes with appearance streams; our id in `/NM`, category in `/Subj`, author in `/T`; notes get a closed `/Popup`; replies are `/Text` with `/IRT`; a resolved thread adds a `Review`/`Completed` state annotation. Unchanged imported annotations keep their original object; changed or deleted ones are dropped from `/Annots` (their popups and review states with them); kinds the Reader does not edit are never touched. Free text that is not Latin-1 has no appearance yet (P1.M3.PDF.5).
 
 Errors: `no_project_open`, `invalid_annotation`, `conflict`, `write_failed`, `not_found`, `unreadable` (encrypted PDFs cannot be annotated yet).
-Event: `document.annotations_changed { paper }` after every change.
+Event: `document.annotations_changed { paper, changes: [{ action: added | changed | removed, kind, page, text, body }] }` after every change (`changes` lists at most 20 of a person's edit, empty for undo and redo; kept as provenance by the Knowledge engine).
 
 Rendering: `document.render` and `document.thumbnails` leave annotations out of page images (the viewer draws them from the store).
 
@@ -134,6 +134,7 @@ Raw numbers: `engines/document/core/benches-results/search-2026-11-13.jsonl`; re
 - none yet (the Greek-name table and stemming rules are code; they move to assets if they become language-specific lists).
 
 ## Changelog
+- 0.4.3 (2026-12-08): `document.annotations_changed` lists what a person's edit changed (`changes`), for provenance (M6 PRV.1).
 - 0.4.2 (2026-11-29): `document.render` keeps a few sizes of each page instead of one picture for every width asked (a page zoomed step by step had up to 97); the result can be wider than asked (at most twice); a picture with annotations no longer shares the cache entry of one without; old entries and pictures nothing names are swept.
 - 0.4.1 (2026-11-25): better columns of `document.table`: a heading over several columns does not join them, entries of one column that stand apart are one column; a row with words below a whole heading is not a heading.
 - 0.3.0 (2026-11-14): annotations — `annotations`, `annotations_apply`, `annotations_undo`, `annotations_redo`, `annotate` (P1.M3); page images no longer include annotations.

@@ -325,3 +325,75 @@ async fn chats_and_references_are_kept_with_the_library() {
     let left = l.ok("workspace.get_chats", json!({})).await;
     assert_eq!(left.as_array().unwrap().len(), 1);
 }
+
+#[tokio::test]
+async fn provenance_is_kept_listed_newest_first_corrected_and_forgotten() {
+    let (l, p) = lib(2).await;
+    for (i, (id, paper)) in [("p-1", &p[0]), ("p-2", &p[0]), ("p-3", &p[1])]
+        .into_iter()
+        .enumerate()
+    {
+        l.ok(
+            "workspace.add_provenance",
+            json!({ "id": id, "paper": paper, "kind": "answer", "at_ms": 1000 + i, "text": format!("said {id}"),
+                    "model": "m", "assets": ["chat.answer@1"], "sources": [{ "paper": paper, "page": 2, "quote": "q" }] }),
+        )
+        .await;
+    }
+    let about = l.ok("workspace.provenance", json!({ "paper": p[0] })).await;
+    let ids: Vec<&str> = about
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|e| e["id"].as_str().unwrap())
+        .collect();
+    assert_eq!(ids, ["p-2", "p-1"], "newest first, only about the paper");
+    let one = l.ok("workspace.provenance", json!({ "limit": 1 })).await;
+    assert_eq!(one[0]["id"], json!("p-3"));
+    let e = l
+        .ok(
+            "workspace.edit_provenance",
+            json!({ "id": "p-1", "text": "corrected" }),
+        )
+        .await;
+    assert_eq!(
+        (e["text"].as_str(), e["edited"].as_str()),
+        (Some("said p-1"), Some("corrected"))
+    );
+    let e = l
+        .ok(
+            "workspace.edit_provenance",
+            json!({ "id": "p-1", "text": " " }),
+        )
+        .await;
+    assert!(
+        e.get("edited").is_none(),
+        "an empty correction takes it back"
+    );
+    assert!(
+        l.call(
+            "workspace.add_provenance",
+            json!({ "id": "../x", "kind": "answer", "at_ms": 0, "text": "" })
+        )
+        .await
+        .is_err()
+    );
+    // Deleting asks first.
+    let asked = l
+        .call(
+            "workspace.forget_provenance",
+            json!({ "ids": ["p-1", "p-3"] }),
+        )
+        .await;
+    let Err(CommandError::NeedsApproval { rule, .. }) = asked else {
+        panic!("{asked:?}")
+    };
+    let mut env = Envelope::new(
+        "workspace.forget_provenance",
+        json!({ "ids": ["p-1", "p-3"] }),
+    );
+    env.approved.insert(rule);
+    l.bus.call(env).await.unwrap();
+    let left = l.ok("workspace.provenance", json!({})).await;
+    assert_eq!(left.as_array().unwrap().len(), 1);
+}

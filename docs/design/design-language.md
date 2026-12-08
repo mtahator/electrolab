@@ -225,6 +225,7 @@ Rules:
 | Pages | `layout-grid` | — |
 | Find | `search` | Ctrl+F |
 | Where a term is used (selection bar) | `search` | — |
+| History of a paper (left panel) | `history` | — |
 | Bookmarks | `bookmark` | Ctrl+D (add) |
 | Annotations list | `list-checks` | — |
 | Library | `library` | Ctrl+L |
@@ -590,6 +591,15 @@ Every app works fully on touch laptops and with precision touchpads, not only wi
 2. **Every form.** The abbreviation and its written-out form are looked for together, as the paper defines them ("Also looked for: Model Predictive Control"); the list of references is left out.
 3. **Pages first, then places.** A row of page chips (`p. 4 ×3`) goes to the page. Below, *Defined* (the sentences that define the term) comes before *Used* (every other place in page order), each a page chip and the words around it with the term marked; a click goes to the place and closes the card. More than 60 places end in a muted count.
 4. **Nothing found** is one muted line; no model is needed and nothing leaves the device.
+
+### 17.17 History of a paper (M6, added 2026-12-08)
+
+1. **Where:** the **History** tab of the left panel (`history`), after References. It lists, newest first, the questions asked about the paper, the answers, the explanations and the annotation changes, each with its kind (strong), when (muted) and its text.
+2. **Where it came from:** an AI entry shows the page chips of the places it stands on (a click goes there), and in muted text *Generated · model* and the prompts used (`chat.answer@1`). An answer from outside sources lists the works' titles instead of chips.
+3. **Filter:** chips *All*, *Question*, *Answer*, *Explanation*, *Annotations* (only the kinds there are).
+4. **Correct** (`pencil`, not for annotation changes): the text opens in place; *Save* keeps the person's words above the original, which stays visible, struck through, under *Your correction:*. Saving an empty text takes the correction back.
+5. **Delete** (`trash`) one entry, or *Delete all* / *Delete these* at the top: always asked in the confirm dialog, which says that only the history goes (chats, notes and annotations stay) and that it cannot be undone.
+6. **Nothing yet** is one muted sentence saying what will appear here.
 
 ### 17.7 Transient things
 Hover popovers and previews close by themselves when:

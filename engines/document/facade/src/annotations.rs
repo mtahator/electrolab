@@ -211,10 +211,34 @@ impl Document {
     }
 
     fn changed(&self, cx: &Cx, paper: PaperId) {
+        self.changed_with(cx, paper, &[]);
+    }
+
+    /// `document.annotations_changed`, with what a person's edit changed (for provenance).
+    fn changed_with(&self, cx: &Cx, paper: PaperId, changes: &[core::Change]) {
         if let Some(bus) = self.bus.lock().upgrade() {
+            let what: Vec<serde_json::Value> = changes
+                .iter()
+                .filter_map(|c| {
+                    let a = c.after.as_ref().or(c.before.as_ref())?;
+                    let action = match (&c.before, &c.after) {
+                        (None, Some(_)) => "added",
+                        (Some(_), None) => "removed",
+                        _ => "changed",
+                    };
+                    Some(json!({
+                        "action": action,
+                        "kind": a.kind,
+                        "page": a.page,
+                        "text": a.text.clone().unwrap_or_default().chars().take(300).collect::<String>(),
+                        "body": a.body.chars().take(300).collect::<String>(),
+                    }))
+                })
+                .take(20)
+                .collect();
             bus.events().publish(
                 annotation_events::CHANGED,
-                json!({ "paper": paper }),
+                json!({ "paper": paper, "changes": what }),
                 cx.clock.now_ms(),
             );
         }
@@ -292,13 +316,13 @@ impl Document {
         let out = blocking(move || {
             let p = i.paper.to_string();
             store
-                .write(|c| -> Result<AnnotationSet, Fail> {
+                .write(|c| -> Result<(AnnotationSet, Vec<core::Change>), Fail> {
                     let mut set = load(c, &p)?;
                     // Page bounds come from the annotations' own pages: the viewer only offers
                     // existing pages, and the PDF writer refuses pages that do not exist.
                     let changes = core::apply(&mut set, i.ops, u32::MAX, now).map_err(edit_err)?;
                     if changes.is_empty() {
-                        return Ok(state(c, i.paper)?);
+                        return Ok((state(c, i.paper)?, vec![]));
                     }
                     // A new edit discards whatever could have been redone.
                     c.execute(
@@ -332,12 +356,13 @@ impl Document {
                         params![p, step - HISTORY],
                     )?;
                     set_unsaved(c, &p, true)?;
-                    Ok(state(c, i.paper)?)
+                    Ok((state(c, i.paper)?, changes))
                 })
                 .map_err(|f| f.0)
         })
         .await?;
-        self.changed(&cx, out.paper);
+        let (out, changes) = out;
+        self.changed_with(&cx, out.paper, &changes);
         Ok(out)
     }
 

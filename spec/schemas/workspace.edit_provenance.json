@@ -1,0 +1,171 @@
+{
+  "command": "workspace.edit_provenance",
+  "input": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "Input of `workspace.edit_provenance`.",
+    "properties": {
+      "id": {
+        "description": "The entry.",
+        "type": "string"
+      },
+      "text": {
+        "description": "The person's correction (empty takes it back).",
+        "type": "string"
+      }
+    },
+    "required": [
+      "id",
+      "text"
+    ],
+    "title": "EditProvenance",
+    "type": "object"
+  },
+  "output": {
+    "$defs": {
+      "PaperId": {
+        "description": "A paper (a PDF in the library or a project).\n\nSerialised as the UUID's canonical hyphenated string.",
+        "format": "uuid",
+        "type": "string"
+      },
+      "ProvenanceKind": {
+        "description": "What an entry is.",
+        "oneOf": [
+          {
+            "const": "question",
+            "description": "A question the person asked.",
+            "type": "string"
+          },
+          {
+            "const": "answer",
+            "description": "An answer of a chat.",
+            "type": "string"
+          },
+          {
+            "const": "explanation",
+            "description": "An explanation of a selection, a formula, a figure or a table.",
+            "type": "string"
+          },
+          {
+            "const": "summary",
+            "description": "A summary of a paper.",
+            "type": "string"
+          },
+          {
+            "const": "annotation",
+            "description": "Annotations were added, changed or removed.",
+            "type": "string"
+          }
+        ]
+      },
+      "SourceRef": {
+        "description": "A place an output stands on.",
+        "properties": {
+          "page": {
+            "default": 0,
+            "description": "Its page (0 for an outside source).",
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "paper": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/PaperId"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The paper (missing for an outside source)."
+          },
+          "quote": {
+            "description": "The words it stands on, or an outside work's title.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "quote"
+        ],
+        "type": "object"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "One AI output or annotation change. Input of `workspace.add_provenance`.",
+    "properties": {
+      "assets": {
+        "default": [],
+        "description": "The prompts and checks used (`task@version`).",
+        "items": {
+          "type": "string"
+        },
+        "type": "array"
+      },
+      "at_ms": {
+        "description": "When.",
+        "format": "int64",
+        "type": "integer"
+      },
+      "edited": {
+        "description": "The person's correction, kept beside the original.",
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "id": {
+        "description": "Letters, digits and `-`.",
+        "type": "string"
+      },
+      "kind": {
+        "$ref": "#/$defs/ProvenanceKind",
+        "description": "What it is."
+      },
+      "model": {
+        "description": "The model that made it.",
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "paper": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/PaperId"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "description": "The paper it is about."
+      },
+      "sources": {
+        "default": [],
+        "description": "What it stands on.",
+        "items": {
+          "$ref": "#/$defs/SourceRef"
+        },
+        "type": "array"
+      },
+      "text": {
+        "description": "What was said or changed (at most 20 000 characters).",
+        "type": "string"
+      }
+    },
+    "required": [
+      "id",
+      "kind",
+      "at_ms",
+      "text"
+    ],
+    "title": "Provenance",
+    "type": "object"
+  },
+  "permission": {
+    "data": [],
+    "destination": "device",
+    "operation": "create"
+  },
+  "stability": "experimental",
+  "streaming": false,
+  "summary": "Keep the person's correction beside an entry"
+}

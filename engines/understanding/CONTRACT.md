@@ -1,6 +1,6 @@
 # Understanding engine — contract
 
-Version: 0.5.0      Stability: experimental      Tier: T1
+Version: 0.5.1      Stability: experimental      Tier: T1
 Crates: `ep-understanding-contract` (types), `ep-understanding-core` (pure: tables, symbols, units, numbers), `ep-understanding` (facade)
 
 ## Purpose
@@ -81,6 +81,7 @@ Error kinds besides those above: `no_object`, `not_a_table`, `too_large`, `empty
 ## Events (hub)
 - `understanding.explaining` `{ id, phase: draft | checking | check, text }` — the text so far of the answer shown: the draft while it streams (`draft`), the finished draft while it is checked (`checking`), the corrected text if there is one (`check`).
 
+- `understanding.explained` `{ file, paper?, page, kind: selection | object, about, text, model, sources: [{ page, quote }] }` — an explanation was made (of a selection, a region, an equation or a figure); the Knowledge engine keeps it as provenance (PRV.1).
 - `understanding.symbols` `{ id, symbols }` — the symbols of an equation, as they are found (sent again when more is known).
 - `understanding.looking` `{ id, done, total, label, text }` — pictures looked at, and the text of the one being read as it grows.
 
@@ -110,6 +111,7 @@ Error kinds besides those above: `no_object`, `not_a_table`, `too_large`, `empty
 - Golden Explain set (P0.C.2) with the real model when present: ≥ the S3 result (98% correct after the check with Qwen3-4B).
 
 ## Changelog
+- 0.5.1 (2026-12-08): the event `understanding.explained` after every explanation, for provenance (M6 PRV.1).
 - 0.5.0 (2026-11-29): writing notes — `math_markup` (formulas drawn as MathML, no model), `math_words` (formula hints with the paper's own symbols), `continue_notes` (a suggestion on request, evidence with it); prompts version 4.
 - 0.4.0 (2026-11-25): objects (`explain_region`, `explain_equation`, `explain_figure`, `table_answer`, `look_at_figures`, `figures_seen`), depth, prompts as an asset; `explain_span` begins an abbreviation with the paper's own words; golden set.
 - 0.3.1 (2026-11-24): any number of papers fits one question; a part that cannot be read stays where it is instead of failing the whole.

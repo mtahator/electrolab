@@ -231,6 +231,7 @@ fn main() -> anyhow::Result<()> {
     let protocol_doc = document.clone();
     let events_bus = bus.clone();
     let warm_bus = bus.clone();
+    let listening = knowledge.clone();
     let mut builder = tauri::Builder::default();
     // One window per user; a run with its own data folder (tests, EP_DATA_DIR) is separate, so
     // it can run next to the user's own Reader.
@@ -269,6 +270,8 @@ fn main() -> anyhow::Result<()> {
             shell::save_text_file
         ])
         .setup(move |app| {
+            // Explanations and annotation edits are kept as provenance (M6 PRV.1), from the runtime.
+            tauri::async_runtime::spawn(async move { listening.listen() });
             // Hub events go to the window; the publisher never waits for the UI.
             let handle = app.handle().clone();
             let mut sub = events_bus.events().subscribe("");

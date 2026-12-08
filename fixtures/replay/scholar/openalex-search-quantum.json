@@ -46,96 +46,104 @@
           ],
           "networks": [
             5,
-            33
+            35
           ],
-          "with": [
-            6,
-            34
+          "on": [
+            6
           ],
           "a": [
             7
           ],
-          "quantum": [
+          "D-Wave": [
             8
           ],
-          "annealer": [
-            9,
-            24
+          "2000Q": [
+            9
           ],
-          "by": [
+          "quantum": [
             10
           ],
-          "casting": [
-            11
-          ],
-          "the": [
-            12,
-            23
-          ],
-          "training": [
-            13
-          ],
-          "loss": [
-            14
-          ],
-          "as": [
-            15,
-            27,
-            29
-          ],
-          "an": [
-            16
-          ],
-          "Ising": [
-            17
-          ],
-          "problem.": [
-            18
-          ],
-          "On": [
-            19
-          ],
-          "toy": [
-            20
-          ],
-          "regression": [
-            21
-          ],
-          "tasks": [
-            22
-          ],
-          "finds": [
-            25
-          ],
-          "weights": [
+          "annealer": [
+            11,
             26
           ],
-          "good": [
-            28
+          "by": [
+            12
           ],
-          "gradient": [
-            30
+          "casting": [
+            13
           ],
-          "descent": [
+          "the": [
+            14,
+            25
+          ],
+          "training": [
+            15
+          ],
+          "loss": [
+            16
+          ],
+          "as": [
+            17,
+            29,
             31
           ],
-          "for": [
+          "an": [
+            18
+          ],
+          "Ising": [
+            19
+          ],
+          "problem.": [
+            20
+          ],
+          "On": [
+            21
+          ],
+          "toy": [
+            22
+          ],
+          "regression": [
+            23
+          ],
+          "tasks": [
+            24
+          ],
+          "finds": [
+            27
+          ],
+          "weights": [
+            28
+          ],
+          "good": [
+            30
+          ],
+          "gradient": [
             32
           ],
-          "up": [
-            35
+          "descent": [
+            33
           ],
-          "to": [
+          "for": [
+            34
+          ],
+          "with": [
             36
           ],
-          "64": [
+          "up": [
             37
           ],
-          "binary": [
+          "to": [
             38
           ],
-          "weights.": [
+          "64": [
             39
+          ],
+          "binary": [
+            40
+          ],
+          "weights.": [
+            41
           ]
         }
       },

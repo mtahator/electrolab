@@ -10,7 +10,7 @@ pub use ep_document_contract::ObjectRef;
 pub use ep_types::{BlobRef, PageRect};
 
 /// Contract version; experimental until a second host uses it (Draft 2.2 §8.3).
-pub const VERSION: &str = "0.5.0";
+pub const VERSION: &str = "0.5.1";
 
 /// Command names.
 pub mod commands {
@@ -42,6 +42,8 @@ pub mod commands {
 pub mod events {
     /// The answer so far: `{ id, phase: draft | checking | check, text }`.
     pub const EXPLAINING: &str = "understanding.explaining";
+    /// An explanation was made: `{ file, paper?, page, kind, about, text, model, sources: [{ page, quote }] }`.
+    pub const EXPLAINED: &str = "understanding.explained";
     /// The symbols of an equation as they are found: `{ id, symbols: [Symbol] }`.
     pub const SYMBOLS: &str = "understanding.symbols";
     /// Pictures looked at: `{ id, done, total, label, text }` (the text of one picture grows).

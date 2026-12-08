@@ -91,12 +91,18 @@ export interface Commands {
   "knowledge.digest_stop": { input: null; output: T.DigestStatus };
   /** What digests there are */
   "knowledge.digests": { input: T.DigestPapers; output: T.DigestInfo[] };
+  /** Keep the person's correction beside what AI said */
+  "knowledge.edit_memory": { input: T.EditProvenance; output: T.Provenance };
   /** Add the open-access copy of a work to the library */
   "knowledge.fetch_fulltext": { input: T.FetchFulltext; output: T.Fetched };
   /** Ask the library: papers it can be in, and the nearest places */
   "knowledge.find": { input: T.FindRequest; output: T.FindResult };
+  /** Delete entries of what AI said or what changed */
+  "knowledge.forget": { input: T.ForgetProvenance; output: null };
   /** The digest of a paper */
   "knowledge.get_digest": { input: T.DigestRequest; output: T.Digest | null };
+  /** What AI said and what changed about a paper, newest first */
+  "knowledge.history": { input: T.GetProvenance; output: T.Provenance[] };
   /** Make the passages of a paper and index them */
   "knowledge.index_paper": { input: T.IndexRequest; output: T.IndexInfo };
   /** What is indexed */
@@ -157,6 +163,8 @@ export interface Commands {
   "workspace.add_bookmark": { input: T.AddBookmark; output: T.Bookmark };
   /** Add a PDF as a managed copy (the original is never changed) */
   "workspace.add_file": { input: T.FilePath; output: T.Added };
+  /** Keep one AI output or annotation change in the library */
+  "workspace.add_provenance": { input: T.Provenance; output: null };
   /** Put papers in a collection */
   "workspace.add_to_collection": { input: T.CollectionPapers; output: T.Collection };
   /** Put groups of papers into folders, all of it or nothing */
@@ -171,6 +179,10 @@ export interface Commands {
   "workspace.current": { input: null; output: T.ProjectInfo | null };
   /** Delete a collection (its papers stay in the library) */
   "workspace.delete_collection": { input: T.CollectionRef; output: null };
+  /** Keep the person's correction beside an entry */
+  "workspace.edit_provenance": { input: T.EditProvenance; output: T.Provenance };
+  /** Delete entries of what AI said or what changed */
+  "workspace.forget_provenance": { input: T.ForgetProvenance; output: null };
   /** Chats with papers */
   "workspace.get_chats": { input: T.GetChats; output: T.KeptChat[] };
   /** Digests kept with the papers */
@@ -199,6 +211,8 @@ export interface Commands {
   "workspace.open_default_library": { input: null; output: T.ProjectInfo };
   /** Open a library or project folder */
   "workspace.open_project": { input: T.OpenProject; output: T.ProjectInfo };
+  /** What AI said and what changed about the papers, newest first */
+  "workspace.provenance": { input: T.GetProvenance; output: T.Provenance[] };
   /** Reading time and pages read for a paper */
   "workspace.reading_stats": { input: T.PaperInput; output: T.ReadingStats };
   /** Count active reading time on a visible page */

@@ -1,0 +1,34 @@
+{
+  "command": "knowledge.forget",
+  "input": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "Input of `workspace.forget_provenance`.",
+    "properties": {
+      "ids": {
+        "description": "The entries.",
+        "items": {
+          "type": "string"
+        },
+        "type": "array"
+      }
+    },
+    "required": [
+      "ids"
+    ],
+    "title": "ForgetProvenance",
+    "type": "object"
+  },
+  "output": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "title": "null",
+    "type": "null"
+  },
+  "permission": {
+    "data": [],
+    "destination": "device",
+    "operation": "destructive"
+  },
+  "stability": "experimental",
+  "streaming": false,
+  "summary": "Delete entries of what AI said or what changed"
+}

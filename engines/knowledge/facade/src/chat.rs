@@ -705,6 +705,7 @@ impl Knowledge {
         let papers: Vec<PaperId> =
             papers.unwrap_or_else(|| turn.cites.iter().map(|c| c.paper).collect());
         self.save_chat(&chat, &papers).await?;
+        self.remember_turn(cx, &turn, &papers).await;
         self.say_chat(
             cx,
             sid,
@@ -713,13 +714,8 @@ impl Knowledge {
             Some(turn.answer.clone()),
             Some(turn.clone()),
         );
-        self.remember_turn(cx, &chat, &turn);
         Ok(turn)
     }
-
-    /// Provenance of a turn (filled in with PRV.1).
-    #[allow(clippy::unused_self)]
-    fn remember_turn(&self, _cx: &Cx, _chat: &Chat, _turn: &ChatTurn) {}
 }
 
 fn cite(f: &Found, numbers_ok: bool) -> Cite {

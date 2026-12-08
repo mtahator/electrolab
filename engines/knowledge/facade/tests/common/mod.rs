@@ -28,6 +28,11 @@ impl BlobAccess for Blobs {
     fn put(&self, bytes: &[u8], media_type: MediaType) -> std::io::Result<BlobRef> {
         self.0.store_blob(bytes, media_type)
     }
+    fn project(&self) -> Option<(String, PathBuf)> {
+        self.0
+            .project_folder()
+            .map(|(id, dir)| (id.to_string(), dir))
+    }
 }
 
 pub struct Lib {

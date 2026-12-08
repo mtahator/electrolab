@@ -325,6 +325,7 @@ practice: command engine data page
 - Recorded replies: `fixtures/replay/scholar/` (hand-made in each source's shape; `EP_SCHOLAR_REPLAY` makes the app use them).
 - Reader: citation card in `ui/reader/src/intel/Peek.tsx` with `references/WorkView.tsx`; panel `references/ReferencesPanel.tsx` (left panel); Settings → `references/ScholarlySources.tsx`; state `references/state.ts`; design §17.15.
 - best: every source is read into one shape, from recorded replies — `test:a_doi_is_read_from_crossref_and_openalex_into_one_work` `test:an_arxiv_id_is_read_from_the_atom_feed` `test:europe_pmc_is_read_with_its_free_copy`
+- Measured offline on the 19 fixture papers: 1 345 entries, 11 % with a DOI or arXiv id, 99 % with a title — `test:resolution_rate_on_the_fixture_papers` (`--ignored`).
 - best: a found title is taken only when it is the same work — `test:a_title_is_taken_only_when_it_matches`
 - best: one client: cache, rate limits, retries, a log of every request — `test:answers_are_cached_and_sources_asked_no_faster_than_they_allow` `test:a_failing_source_is_tried_again_then_given_up`
 - best: nothing is asked online until the person allows it — `test:references_are_known_offline_and_looked_up_only_when_allowed` `test:references_listed_offline_and_nothing_asked`
@@ -343,6 +344,17 @@ practice: command engine ai page
 - Measured with Qwen3-4B: the judges agree with the hand labels 0.97 (31 of 32).
 - best: judges are measured against hand labels with the real model — `test:judges_agree_with_the_labels`
 check: `cargo test -p ep-knowledge --test terms --test judges` · `EP_LLM_DIR=… cargo test -p ep-knowledge --test judges -- --ignored --nocapture` · `node e2e/references.mjs <reader.exe> <scratch> <out>`
+
+## #provenance History of a paper: what AI said and what changed (M6)
+tags: provenance, history, memory, forget, delete history, correct, correction, edit memory, what ai said, model, assets, prompts, sources, annotation changes, audit
+connects: #chat #explain #annotations #knowledge #library
+practice: command engine ai page
+- Contracts: `engines/knowledge/CONTRACT.md` (*Provenance*), `engines/workspace/CONTRACT.md` (`workspace.add_provenance` …). Store: `engines/workspace/facade/src/provenance.rs` (`provenance/<id>.json` in the library folder). Recording: `engines/knowledge/facade/src/provenance.rs` (chat turns from `finish` in `chat.rs`; `understanding.explained` and `document.annotations_changed` with `changes`, listened to from `register`).
+- Reader: `ui/reader/src/history/HistoryPanel.tsx` (left panel *History*, design §17.17); deleting asks through the confirm dialog (`ask` in `App.tsx`, with its own detail text).
+- best: every AI output and annotation change is kept with model, prompts and sources, and can be corrected and deleted — `test:every_ai_output_and_annotation_change_is_kept_and_can_be_corrected_and_deleted`
+- best: the store lists newest first, keeps a correction beside the original, deletes only after approval — `test:provenance_is_kept_listed_newest_first_corrected_and_forgotten`
+- best: the person sees, corrects and deletes the history of a paper — `test:question_and_highlight_listed_newest_first` `test:correction_kept_beside_the_original` `test:entry_deleted_after_confirming`
+check: `cargo test -p ep-knowledge --test provenance` · `cargo test -p ep-workspace --test folders` · `node e2e/history.mjs <reader.exe> <scratch> <out>`
 
 ## #inference Language models (M5)
 tags: inference, llm, model folder, search models, suggestion, order, first choice, second choice, fallback, memory full, vram, keep ready, slow, gguf, llama.cpp, sidecar, qwen, replay, schema, vulkan, cuda

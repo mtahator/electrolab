@@ -30,6 +30,7 @@ mod digests;
 mod folders;
 mod library;
 mod notes;
+mod provenance;
 use serde_json::json;
 
 /// An open library or project.
@@ -567,6 +568,30 @@ impl Workspace {
             "Remove a chat",
             Permission::create(),
             remove_chat
+        );
+        reg!(
+            cmd::ADD_PROVENANCE,
+            "Keep one AI output or annotation change in the library",
+            Permission::create(),
+            add_provenance
+        );
+        reg!(
+            cmd::PROVENANCE,
+            "What AI said and what changed about the papers, newest first",
+            Permission::read(),
+            provenance
+        );
+        reg!(
+            cmd::EDIT_PROVENANCE,
+            "Keep the person's correction beside an entry",
+            Permission::create(),
+            edit_provenance
+        );
+        reg!(
+            cmd::FORGET_PROVENANCE,
+            "Delete entries of what AI said or what changed",
+            Permission::destructive(),
+            forget_provenance
         );
         reg!(
             cmd::MOVE_COLLECTION,

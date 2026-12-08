@@ -7,6 +7,7 @@ mod digest;
 mod find;
 mod judges;
 mod passages;
+mod provenance;
 mod references;
 mod terms;
 
@@ -66,6 +67,8 @@ pub struct Knowledge {
     net: Mutex<references::Net>,
     /// Itself, for callbacks that must not keep it alive.
     me: RwLock<Weak<Knowledge>>,
+    /// Events kept as provenance, subscribed at `register`; listened to once a runtime runs.
+    waiting: Mutex<Vec<ep_bus::Subscription>>,
 }
 
 /// Is a digest finished, and of the file as it is now?
@@ -707,6 +710,25 @@ impl Knowledge {
             Permission::create(),
             |me, _cx, i: NetworkSetting| me.set_network(i)
         );
+        reg!(
+            cmd::HISTORY,
+            "What AI said and what changed about a paper, newest first",
+            Permission::read(),
+            |me, cx, i: ep_workspace_contract::GetProvenance| me.history(&cx, i).await
+        );
+        reg!(
+            cmd::EDIT_MEMORY,
+            "Keep the person's correction beside what AI said",
+            Permission::create(),
+            |me, cx, i: ep_workspace_contract::EditProvenance| me.edit_memory(&cx, i).await
+        );
+        reg!(
+            cmd::FORGET,
+            "Delete entries of what AI said or what changed",
+            Permission::destructive(),
+            |me, cx, i: ep_workspace_contract::ForgetProvenance| me.forget(&cx, i).await
+        );
+        self.listen_for_provenance(bus);
         Ok(())
     }
 }

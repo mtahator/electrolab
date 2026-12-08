@@ -13,10 +13,12 @@ mod digests;
 mod folders;
 mod library;
 mod notes;
+mod provenance;
 pub use digests::*;
 pub use folders::*;
 pub use library::*;
 pub use notes::*;
+pub use provenance::*;
 
 /// Contract version; experimental until a second host uses it (Draft 2.2 §8.3).
 pub const VERSION: &str = "0.8.0";
@@ -70,6 +72,14 @@ pub mod commands {
     pub const GET_CHATS: &str = "workspace.get_chats";
     /// Remove a chat.
     pub const REMOVE_CHAT: &str = "workspace.remove_chat";
+    /// Keep one AI output or annotation change.
+    pub const ADD_PROVENANCE: &str = "workspace.add_provenance";
+    /// What AI said and what changed, newest first.
+    pub const PROVENANCE: &str = "workspace.provenance";
+    /// Keep the person's correction beside an entry.
+    pub const EDIT_PROVENANCE: &str = "workspace.edit_provenance";
+    /// Delete entries.
+    pub const FORGET_PROVENANCE: &str = "workspace.forget_provenance";
     /// Move a folder into another one.
     pub const MOVE_COLLECTION: &str = "workspace.move_collection";
     /// Put groups of papers into folders.

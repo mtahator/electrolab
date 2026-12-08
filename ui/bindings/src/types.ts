@@ -677,6 +677,14 @@ export interface DrawnFormula {
   unknown: string[];
 }
 
+/** Input of `workspace.edit_provenance`. */
+export interface EditProvenance {
+  /** The entry. */
+  id: string;
+  /** The person's correction (empty takes it back). */
+  text: string;
+}
+
 /** One command call, as sent by any host (UI, CLI, MCP, IPC). */
 export type Envelope = {
   /** Who asks. */
@@ -942,6 +950,12 @@ export interface FolderSuggestion {
   unsure: string[];
 }
 
+/** Input of `workspace.forget_provenance`. */
+export interface ForgetProvenance {
+  /** The entries. */
+  ids: string[];
+}
+
 /** Input of `workspace.get_chats`. */
 export type GetChats = {
   /** Only these. */
@@ -961,6 +975,14 @@ export interface GetPaper {
   /** Which paper. */
   id: PaperId;
 }
+
+/** Input of `workspace.provenance`. */
+export type GetProvenance = {
+  /** At most this many (newest first; 500 when missing). */
+  limit?: number | null;
+  /** Only about this paper. */
+  paper?: unknown & (PaperId | null);
+};
 
 /** BLAKE3 content hash (hex) */
 export type Hash = string;
@@ -2075,6 +2097,31 @@ export interface ProjectInfo {
 /** Library (the user's collection) or project (a focused piece of work). */
 export type ProjectKind = "library" | "project";
 
+/** One AI output or annotation change. Input of `workspace.add_provenance`. */
+export type Provenance = {
+  /** The prompts and checks used (`task@version`). */
+  assets?: string[];
+  /** When. */
+  at_ms: number;
+  /** The person's correction, kept beside the original. */
+  edited?: string | null;
+  /** Letters, digits and `-`. */
+  id: string;
+  /** What it is. */
+  kind: ProvenanceKind;
+  /** The model that made it. */
+  model?: string | null;
+  /** The paper it is about. */
+  paper?: PaperId | null;
+  /** What it stands on. */
+  sources?: SourceRef[];
+  /** What was said or changed (at most 20 000 characters). */
+  text: string;
+};
+
+/** What an entry is. */
+export type ProvenanceKind = "question" | "answer" | "explanation" | "summary" | "annotation";
+
 /** A sentence of the paper. */
 export interface Quote {
   /** 1-based page. */
@@ -2465,6 +2512,16 @@ export type SortPaper = {
   id: string;
   /** Title or file name. */
   title: string;
+};
+
+/** A place an output stands on. */
+export type SourceRef = {
+  /** Its page (0 for an outside source). */
+  page?: number;
+  /** The paper (missing for an outside source). */
+  paper?: PaperId | null;
+  /** The words it stands on, or an outside work's title. */
+  quote: string;
 };
 
 /** How settled a command's contract is (Draft 2.2 §8.3). */

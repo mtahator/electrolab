@@ -79,6 +79,7 @@ const LEFT_TABS: { id: LeftTab; icon: Parameters<typeof IconButton>[0]["icon"]; 
   { id: "bookmarks", icon: "bookmark", label: () => t("panel.bookmarks") },
   { id: "annotations", icon: "list-checks", label: () => t("panel.annotations") },
   { id: "references", icon: "quote", label: () => t("panel.references") },
+  { id: "history", icon: "history", label: () => t("panel.history") },
 ];
 const TOOL_KEYS = [
   ["select", "V"],
@@ -103,7 +104,7 @@ export function App(): JSX.Element {
   const [findFocus, setFindFocus] = createSignal(0);
   const [palette, setPalette] = createSignal(false);
   const [keymap, setKeymap] = createSignal(false);
-  const [confirm, setConfirm] = createSignal<{ message: string; answer: (ok: boolean) => void } | null>(null);
+  const [confirm, setConfirm] = createSignal<{ message: string; detail?: string; answer: (ok: boolean) => void } | null>(null);
   const [urlPrompt, setUrlPrompt] = createSignal(false);
   const [savingPdf, setSavingPdf] = createSignal(false);
   const [showSaved, setShowSaved] = createSignal(false);
@@ -162,7 +163,7 @@ export function App(): JSX.Element {
   };
   onAnnotationError(report);
   onNotesError(report);
-  const ask = (message: string): Promise<boolean> => new Promise((answer) => setConfirm({ message, answer }));
+  const ask = (message: string, detail?: string): Promise<boolean> => new Promise((answer) => setConfirm({ message, detail, answer }));
   const current = (): { api: ViewerApi | undefined; status: ViewerStatus | undefined; paper: Paper | null } => {
     const tab = activeTab();
     return { api: tab ? apis.get(tab.id) : undefined, status: tab ? status[tab.id] : undefined, paper: tab?.paper ?? null };
@@ -709,6 +710,7 @@ export function App(): JSX.Element {
                       onGoTo={(page, y) => current().api?.goTo(page, y)}
                       onHits={showHits}
                       findFocus={findFocus()}
+                      confirm={ask}
                     />
                   </Panel>
                 </div>
@@ -1007,7 +1009,7 @@ export function App(): JSX.Element {
               </>
             }
           >
-            {t("confirm.papers_stay")}
+            {c().detail ?? t("confirm.papers_stay")}
           </Dialog>
         )}
       </Show>

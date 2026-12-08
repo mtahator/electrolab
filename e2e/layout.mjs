@@ -51,12 +51,12 @@ const selectWords = () =>
 
 // covers: App.tsx (menus, model question, address, confirm), shell/Settings.tsx, shell/LanguageModels.tsx, shell/Print.tsx, shell/Overlays.tsx (palette, shortcuts, address)
 // covers: shell/BrainMark.tsx, shell/LibraryView.tsx, shell/LibraryFolders.tsx, shell/SortSheet.tsx, shell/AskView.tsx, shell/SummarySheet.tsx, shell/SidePanel.tsx, assistant/ExplainCard.tsx, annotations/SelectionBar.tsx, annotations/ToolRail.tsx, annotations/Editor.tsx, annotations/AnnotationLayer.tsx
-// covers: annotations/AnnotationsPanel.tsx, intel/Peek.tsx, intel/TableView.tsx, intel/PageLinks.tsx, notes/NotesPanel.tsx, assistant/ChatPanel.tsx, intel/TermPeek.tsx, viewer/Viewer.tsx, annotations/MarginNotes.tsx
+// covers: annotations/AnnotationsPanel.tsx, history/HistoryPanel.tsx, intel/Peek.tsx, intel/TableView.tsx, intel/PageLinks.tsx, notes/NotesPanel.tsx, assistant/ChatPanel.tsx, intel/TermPeek.tsx, viewer/Viewer.tsx, annotations/MarginNotes.tsx
 /** Parts of the interface: open it (true when it is there), close it. */
 const PARTS = {
   reading: { open: () => has(".pane.focused img.page-canvas") },
   ...Object.fromEntries(
-    [0, 1, 2, 3, 4, 5].map((i) => [
+    [0, 1, 2, 3, 4, 5, 6].map((i) => [
       `side_panel_${i}`,
       { open: () => s.js(`(() => { if (!document.querySelector(".side.left")) document.querySelector('.topbar [aria-label^="Side panel"]').click(); const b = document.querySelectorAll(".side.left .ep-panel button.ep-icon-button")[${i}]; b?.click(); return !!b; })()`) },
     ]),

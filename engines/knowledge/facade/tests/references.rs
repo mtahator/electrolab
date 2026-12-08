@@ -151,3 +151,60 @@ async fn a_copy_is_fetched_only_when_it_is_open_access() {
     let missing = json!({ "work": { "title": "Gone", "links": { "pdf": "https://example.org/missing.pdf" }, "open_access": true } });
     assert!(l.call("knowledge.fetch_fulltext", missing).await.is_err());
 }
+
+/// KNO.8: how many references of the fixture papers are known from the entry alone (offline), with
+/// an id (DOI or arXiv) or a title that the sources can be asked for (`--ignored`: every paper).
+#[tokio::test]
+#[ignore = "reads every fixture paper (slow)"]
+async fn resolution_rate_on_the_fixture_papers() {
+    let dir = root().join(".fixtures/papers");
+    let mut files: Vec<String> = std::fs::read_dir(&dir)
+        .unwrap()
+        .flatten()
+        .filter(|e| e.path().extension().is_some_and(|x| x == "pdf"))
+        .map(|e| format!(".fixtures/papers/{}", e.file_name().to_string_lossy()))
+        .collect();
+    files.sort();
+    let names: Vec<&str> = files.iter().map(String::as_str).collect();
+    let Some(l) = lib(&names, no_model()).await else {
+        return;
+    };
+    let (mut all, mut with_id, mut with_title) = (0usize, 0usize, 0usize);
+    for (f, paper) in files.iter().zip(&l.ids) {
+        let refs = entries(
+            l.ok("knowledge.references", json!({ "paper": paper }))
+                .await,
+        );
+        let id = refs
+            .iter()
+            .filter(|r| {
+                r.work
+                    .as_ref()
+                    .is_some_and(|w| w.ids.doi.is_some() || w.ids.arxiv.is_some())
+            })
+            .count();
+        let title = refs
+            .iter()
+            .filter(|r| {
+                r.work
+                    .as_ref()
+                    .is_some_and(|w| w.title.split_whitespace().count() >= 3)
+            })
+            .count();
+        println!(
+            "{f}: {} references, {id} with an id, {title} with a title",
+            refs.len()
+        );
+        all += refs.len();
+        with_id += id;
+        with_title += title;
+    }
+    #[allow(clippy::cast_precision_loss)]
+    let share = |n: usize| n as f32 / all.max(1) as f32;
+    println!(
+        "all: {all} references; with an id {:.2}; with a title {:.2}",
+        share(with_id),
+        share(with_title)
+    );
+    assert!(all > 200 && share(with_title) > 0.6);
+}

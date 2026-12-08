@@ -3108,3 +3108,80 @@ body,
   background: var(--accent-soft);
   color: inherit;
 }
+
+/* History of a paper (§17.17). */
+.history-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.history-head,
+.history-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-1);
+}
+
+.history-kinds {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+
+.history-kinds .chip[aria-pressed="true"] {
+  border-color: var(--accent);
+}
+
+.history-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.history-entry {
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.history-kind {
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.history-row .muted {
+  margin-right: auto;
+}
+
+.history-text {
+  margin: var(--space-1) 0 0;
+  white-space: pre-wrap;
+  font-size: var(--text-sm);
+}
+
+.history-original {
+  text-decoration: line-through;
+  opacity: 0.7;
+}
+
+.history-edited {
+  font-weight: 600;
+}
+
+.history-edit {
+  width: 100%;
+  margin-top: var(--space-1);
+  font: inherit;
+}
+
+.history-sources {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  margin-top: var(--space-1);
+}
+
+.history-meta {
+  margin: var(--space-1) 0 0;
+}

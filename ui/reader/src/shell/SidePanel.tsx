@@ -9,11 +9,12 @@ import { For, type JSX, Match, Show, Switch, createEffect, createMemo, createRes
 import { AnnotationsPanel } from "../annotations/AnnotationsPanel";
 import { bus, onBusEvent, renderUrl } from "../host";
 import { ObjectPicture } from "../intel/ObjectPicture";
+import { HistoryPanel } from "../history/HistoryPanel";
 import { ReferencesPanel } from "../references/ReferencesPanel";
 import { type FindOptions, find, pickHit, setFind, showFindMarks, stepFind } from "../viewer/find";
 import { previewWidth } from "../viewer/previews";
 
-export type PanelKind = "outline" | "thumbnails" | "find" | "bookmarks" | "annotations" | "references";
+export type PanelKind = "outline" | "thumbnails" | "find" | "bookmarks" | "annotations" | "references" | "history";
 
 
 export interface SidePanelProps {
@@ -26,6 +27,8 @@ export interface SidePanelProps {
   /** Show hits (`paper` id → hits), and which one is active. */
   onHits: (hits: Hit[], active: number | null) => void;
   findFocus: number;
+  /** Ask the person before something is deleted. */
+  confirm: (message: string, detail: string) => Promise<boolean>;
 }
 
 export function SidePanel(props: SidePanelProps): JSX.Element {
@@ -49,6 +52,9 @@ export function SidePanel(props: SidePanelProps): JSX.Element {
         </Match>
         <Match when={props.kind === "references"}>
           <ReferencesPanel paper={props.paper as Paper} onGoTo={(page, y) => props.onGoTo(page, y)} />
+        </Match>
+        <Match when={props.kind === "history"}>
+          <HistoryPanel paper={props.paper as Paper} onGoTo={(page, y) => props.onGoTo(page, y)} confirm={props.confirm} />
         </Match>
         <Match when={props.kind === "bookmarks"}>
           <Bookmarks paper={props.paper as Paper} current={props.current} onGoTo={props.onGoTo} />

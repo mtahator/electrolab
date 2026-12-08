@@ -181,6 +181,39 @@ impl Understanding {
         }
     }
 
+    /// `understanding.explained`: an explanation was made (kept as provenance by the Knowledge
+    /// engine).
+    #[allow(clippy::too_many_arguments)]
+    fn explained(
+        &self,
+        cx: &Cx,
+        file: &BlobRef,
+        paper: Option<&str>,
+        page: u32,
+        kind: &str,
+        about: &str,
+        text: &str,
+        model: &str,
+        evidence: &[Evidence],
+    ) {
+        if let Ok(bus) = self.bus() {
+            bus.events().publish(
+                events::EXPLAINED,
+                json!({
+                    "file": file.hash.to_string(),
+                    "paper": paper,
+                    "page": page,
+                    "kind": kind,
+                    "about": about,
+                    "text": text,
+                    "model": model,
+                    "sources": evidence.iter().map(|e| json!({ "page": e.page, "quote": e.quote })).collect::<Vec<_>>(),
+                }),
+                cx.clock.now_ms(),
+            );
+        }
+    }
+
     /// The text around the selection on its page.
     async fn nearby(&self, cx: &Cx, i: &ExplainRequest) -> (String, String) {
         if i.before.is_some() || i.after.is_some() {
@@ -458,7 +491,14 @@ impl Understanding {
             },
             move |cx, i: ExplainRequest| {
                 let me = me.clone();
-                async move { me.explain_span(&cx, i).await }
+                async move {
+                    let (file, page) = (i.file.clone(), i.page);
+                    let r = me.explain_span(&cx, i).await;
+                    if let Ok(e) = &r {
+                        me.explained(&cx, &file, None, page, "selection", &e.selection, &e.text, &e.model, &e.evidence);
+                    }
+                    r
+                }
             },
         )?;
         let me = self.clone();
@@ -497,7 +537,15 @@ impl Understanding {
             },
             move |cx, i: ExplainRegion| {
                 let me = me.clone();
-                async move { me.explain_region(&cx, i, None).await }
+                async move {
+                    let (file, paper, page) = (i.file.clone(), i.paper.clone(), i.page);
+                    let r = me.explain_region(&cx, i, None).await;
+                    if let Ok(e) = &r {
+                        let about = e.label.clone().unwrap_or_default();
+                        me.explained(&cx, &file, paper.as_deref(), page, "object", &about, &e.text, &e.model, &e.evidence);
+                    }
+                    r
+                }
             },
         )?;
         let me = self.clone();
@@ -511,8 +559,25 @@ impl Understanding {
             move |cx, i: ExplainRegion| {
                 let me = me.clone();
                 async move {
-                    me.explain_region(&cx, i, Some(ExplainedKind::Equation))
-                        .await
+                    let (file, paper, page) = (i.file.clone(), i.paper.clone(), i.page);
+                    let r = me
+                        .explain_region(&cx, i, Some(ExplainedKind::Equation))
+                        .await;
+                    if let Ok(e) = &r {
+                        let about = e.label.clone().unwrap_or_default();
+                        me.explained(
+                            &cx,
+                            &file,
+                            paper.as_deref(),
+                            page,
+                            "object",
+                            &about,
+                            &e.text,
+                            &e.model,
+                            &e.evidence,
+                        );
+                    }
+                    r
                 }
             },
         )?;
@@ -526,7 +591,25 @@ impl Understanding {
             },
             move |cx, i: ExplainRegion| {
                 let me = me.clone();
-                async move { me.explain_region(&cx, i, Some(ExplainedKind::Figure)).await }
+                async move {
+                    let (file, paper, page) = (i.file.clone(), i.paper.clone(), i.page);
+                    let r = me.explain_region(&cx, i, Some(ExplainedKind::Figure)).await;
+                    if let Ok(e) = &r {
+                        let about = e.label.clone().unwrap_or_default();
+                        me.explained(
+                            &cx,
+                            &file,
+                            paper.as_deref(),
+                            page,
+                            "object",
+                            &about,
+                            &e.text,
+                            &e.model,
+                            &e.evidence,
+                        );
+                    }
+                    r
+                }
             },
         )?;
         let me = self.clone();

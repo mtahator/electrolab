@@ -1,6 +1,6 @@
 # Knowledge engine — contract
 
-Version: 0.4.0      Stability: experimental      Tier: T1
+Version: 0.5.0      Stability: experimental      Tier: T1
 Crates: `ep-knowledge-contract` (types), `ep-knowledge-core` (splitting, passages, locating, checks, ranking, exact vectors, fusion — pure), `ep-knowledge-adapter-tantivy` (the `TextIndex` adapter), `ep-knowledge-adapter-scholar` (the `ScholarSource` adapters and the one HTTP client), `ep-knowledge` (facade)
 
 ## Purpose
@@ -38,7 +38,7 @@ Know what is in the library and find it again (Draft 2.2 §14.3). First slice (f
 | `knowledge.network_log` | `{ limit? }` → `[NetworkEntry { at_ms, source, url, status, ms, cached }]` (newest first) | read |
 | `knowledge.network_setting` | `null` → `NetworkSetting { allowed }` | read |
 | `knowledge.set_network` | `NetworkSetting` → `NetworkSetting` (kept in the app's config folder as `knowledge.json`) | create |
-| `knowledge.history` | `{ paper }` → `[Provenance]` (questions, answers, explanations and annotation changes about the paper, newest first) | read |
+| `knowledge.history` | `{ paper?, limit? }` → `[Provenance]` (questions, answers, explanations and annotation changes about the paper, newest first) | read |
 | `knowledge.forget` | `{ ids }` → `null` (provenance entries removed; `memory.forget`) | destructive |
 | `knowledge.edit_memory` | `{ id, text }` → `Provenance` (`memory.edit`: the person's own correction is kept beside the original) | create |
 
@@ -88,11 +88,17 @@ Narrow yes/no questions asked of the model with a schema; each judge is an asset
 - **`ScholarSource` port**, adapters **OpenAlex, Semantic Scholar, arXiv, Crossref, Europe PMC**, all giving `Work`. One HTTP client for all (HTTPS with rustls and the Mozilla roots): a rate limiter per source (arXiv one request in 3 s, Semantic Scholar one a second, the others about eight a second), a response cache with expiry (7 days; under `index/scholar/`), retries with back-off and jitter (3), timeouts (10 s), and a generic client name (no contact details unless the person adds them).
 - **Network only when allowed:** the setting `knowledge.network` (off until the person turns it on, or allows it once in a card). Every request is written to the network log (`knowledge.network_log`, shown in Settings): what, where, when, answer, from the cache or not. Nothing about the person's papers is sent except the words of the reference or question looked up.
 - **`resolve_reference`:** first the entry alone (DOI, arXiv id and URL in its text, authors, year and title as `document.references` reads them) — this always works offline. With the network: by DOI (Crossref, then OpenAlex), by arXiv id (arXiv), else by title and first author (OpenAlex, then Semantic Scholar), accepted only when the title matches (≥ 0.9 of its words, year within one). Results are kept with the paper (`references/<paper>.json` through Workspace).
+- **Resolution rate, measured 2026-12-08 on the 19 fixture papers, offline** (`resolution_rate_on_the_fixture_papers`, `--ignored`): 1 345 entries read; 11 % carry a DOI or arXiv id (asked of sources by id), 99 % a title of three words or more (asked by title). Not yet measured: how many of those the live sources accept — that needs recorded live replies, which are made only with the person's consent to use the network. Known gaps of the list reader (`document.references`): three papers yield no entries, and the NACA report's 597 are over-split.
 - **Record and replay:** tests use recorded answers (`fixtures/replay/scholar/`, one file per URL: `{ url, status, body }`); CI never calls a live service. The first set is written by hand in each source's reply shape; replies recorded live replace them once the person agrees to the requests.
 - **Downloading a cited paper is a user action,** only from an open-access location, written to the log, and the file added to the library.
 
 ## Provenance (PRV.1–2)
-Every AI output — answers, explanations, summaries — and every annotation change is kept as `Provenance { id, paper?, kind: question | answer | explanation | summary | annotation, at_ms, text, model?, assets: [asset@version], sources: [{ paper, page, quote }], edited? }`, from the bus events of the engines (`knowledge.chatting`, `understanding.explained`, `knowledge.digested`, `document.annotations_changed`), in the library's store. Nothing is sent anywhere; the person can read, correct and delete every entry.
+Every AI output and every annotation change is kept as a `Provenance` entry in the library's store (`workspace.add_provenance`, `provenance/<id>.json`): `{ id, paper?, kind: question | answer | explanation | summary | annotation, at_ms, text, model?, assets: ["task@version"], sources: [{ paper?, page, quote }], edited? }`.
+- **Chat:** each turn keeps the question and, when there is one, the answer with its model, prompts (`chat.step@1`, `chat.answer@1`; `chat.outside@1` for outside sources) and the passages it cites (for outside sources, the works' titles).
+- **Explanations:** from `understanding.explained` (selection, region, equation, figure): the words explained, the explanation, its model, prompts and the places it stands on.
+- **Annotations:** from `document.annotations_changed` with `changes`: one entry per edit of the person ("added highlight on p. 3: “…”").
+- **History:** `knowledge.history { paper?, limit? }` lists them newest first; `knowledge.edit_memory { id, text }` keeps the person's correction beside the original (an empty text takes it back); `knowledge.forget { ids }` deletes them — destructive, so the policy asks the person first.
+- Nothing is sent anywhere; a failure to keep an entry never stops the output it is about.
 
 ## The digest (kept with the paper)
 `Digest { version, paper, pages, level: basic | full, title, kind, summary, topics, questions, sections, objects, model?, made_ms, complete }`
@@ -148,6 +154,7 @@ Each step is sent as it is there (`knowledge.finding`); the first one holds what
 - Live check with the real model on fixture papers (digest accepted share, example question finds the figure).
 
 ## Changelog
+- 0.5.0 (2026-12-08): provenance — every chat turn, explanation and annotation change kept; `history`, `edit_memory`, `forget` (PRV.1–2).
 - 0.4.0 (2026-12-08): `network_setting`, `set_network`; commands marked *network* use the permission `scholarly` (external API, public papers only, which the policy allows), and the engine itself refuses them with `network_off` until the person allows the network.
 - 0.3.0 (2026-12-08): M6 — passages, hybrid index, locate, paper chat, term usage, judges, references and scholarly sources, provenance.
 - 0.2.0 (2026-11-24): understood by itself; `ready`, `problem`, `auto`, `waiting`, `stopped`.
