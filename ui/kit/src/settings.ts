@@ -42,6 +42,25 @@ export function setTextSize(s: TextSize): void {
   write("ep.text-size", s);
 }
 
+/** Which keys send a message to the assistant (design §17.18): Enter (Shift+Enter or Ctrl+Enter
+ *  for a new line), or Ctrl+Enter (Enter for a new line). */
+export type SendKey = "enter" | "ctrl-enter";
+const [sendKey, setSendKeySignal] = createSignal<SendKey>(read("ep.send-key", (v) => v === '"enter"' || v === '"ctrl-enter"', "enter"));
+export { sendKey };
+
+export function setSendKey(k: SendKey): void {
+  setSendKeySignal(k);
+  write("ep.send-key", k);
+}
+
+/** Whether a key press in a message box sends it, following the setting; never while an input
+ *  method is composing. */
+export function sends(e: { key: string; ctrlKey: boolean; metaKey: boolean; shiftKey: boolean; isComposing?: boolean }): boolean {
+  if (e.key !== "Enter" || e.isComposing) return false;
+  const mod = e.ctrlKey || e.metaKey;
+  return sendKey() === "enter" ? !mod && !e.shiftKey : mod;
+}
+
 /** Apply the remembered settings at start-up. */
 export function applySettings(): void {
   setDensity(density());

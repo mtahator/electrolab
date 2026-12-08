@@ -20,6 +20,8 @@ pub mod base {
     pub const CROSSREF: &str = "https://api.crossref.org";
     /// Europe PMC.
     pub const EUROPEPMC: &str = "https://www.ebi.ac.uk/europepmc/webservices/rest/search";
+    /// English Wikipedia's API.
+    pub const WIKIPEDIA: &str = "https://en.wikipedia.org/w/api.php";
 }
 
 const S2_FIELDS: &str =
@@ -168,6 +170,15 @@ pub mod url {
         format!(
             "{}?query={}&format=json&resultType=core&pageSize={n}",
             base::EUROPEPMC,
+            enc(q)
+        )
+    }
+    /// Wikipedia search: the plain-text introduction and address of the pages found.
+    #[must_use]
+    pub fn wikipedia_search(q: &str, n: u32) -> String {
+        format!(
+            "{}?action=query&format=json&formatversion=2&generator=search&gsrsearch={}&gsrlimit={n}&prop=extracts%7Cinfo&exintro=1&explaintext=1&exlimit={n}&inprop=url",
+            base::WIKIPEDIA,
             enc(q)
         )
     }
@@ -348,6 +359,9 @@ impl Scholar {
                     parse::europepmc_list(&json(Some(b.to_string())))
                 }),
                 ScholarName::Arxiv => (url::arxiv_search(q, n), parse::arxiv),
+                ScholarName::Wikipedia => (url::wikipedia_search(q, n), |b| {
+                    parse::wikipedia(&json(Some(b.to_string())))
+                }),
                 ScholarName::Entry => continue,
             };
             match self.get(*s, &u).await {

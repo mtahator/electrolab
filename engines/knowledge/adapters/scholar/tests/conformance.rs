@@ -352,3 +352,35 @@ async fn answers_are_cached_and_sources_asked_no_faster_than_they_allow() {
     assert!(log[0].cached && !log[1].cached, "{log:?}");
     assert_eq!(log[0].url, u);
 }
+
+#[tokio::test(start_paused = true)]
+async fn wikipedia_gives_the_introduction_of_the_pages_found_in_search_order() {
+    let (s, r) = scholar();
+    let found = s
+        .search(
+            "physics informed neural network",
+            &[ScholarName::Wikipedia],
+            2,
+        )
+        .await
+        .unwrap();
+    // The page without an introduction is left out; the first of the search comes first.
+    assert_eq!(found.len(), 1, "{found:?}");
+    let w = &found[0];
+    assert_eq!(w.title, "Physics-informed neural networks");
+    assert!(
+        w.r#abstract
+            .as_deref()
+            .unwrap()
+            .contains("embed physical laws")
+    );
+    assert_eq!(
+        w.links.page.as_deref(),
+        Some("https://en.wikipedia.org/wiki/Physics-informed_neural_networks")
+    );
+    assert_eq!(w.sources, vec![ScholarName::Wikipedia]);
+    assert!(
+        r.asked()[0]
+            .starts_with(url::wikipedia_search("physics informed neural network", 2).as_str())
+    );
+}

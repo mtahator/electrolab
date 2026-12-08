@@ -7,7 +7,7 @@ import { createSignal } from "solid-js";
 import { bus, cancelCall, onBusEvent } from "../host";
 
 /** Where an answer is (event `knowledge.chatting`). */
-export type ChatStep = "searching" | "finding" | "answering" | "checking" | "done";
+export type ChatStep = "searching" | "finding" | "web" | "answering" | "checking" | "done";
 
 /** The answer being made. */
 export interface Asking {
@@ -25,7 +25,26 @@ const [asking, setAsking] = createSignal<Asking | null>(null);
 const [failure, setFailure] = createSignal<string | null>(null);
 const [chats, setChats] = createSignal<ChatInfo[]>([]);
 
-export { asking, chat, chats, failure, scope };
+/** Web beside the papers (design §17.18): remembered in this window until turned off. */
+function readWeb(): boolean {
+  try {
+    return globalThis.sessionStorage?.getItem("ep.chat-web") === "1";
+  } catch {
+    return false;
+  }
+}
+const [web, setWebSignal] = createSignal(readWeb());
+
+export { asking, chat, chats, failure, scope, web };
+
+export function setWeb(on: boolean): void {
+  setWebSignal(on);
+  try {
+    globalThis.sessionStorage?.setItem("ep.chat-web", on ? "1" : "0");
+  } catch {
+    // A convenience.
+  }
+}
 
 let listening = false;
 
@@ -66,7 +85,7 @@ export async function openChat(id: string): Promise<void> {
 }
 
 /** Ask a question in the chat in view (a new chat when none); `outside`: the papers could not answer
- * it and the person asks outside sources (P1.M6.KNO.6). */
+ * it and the person asks outside sources (P1.M6.KNO.6). The web is asked too while Web is on. */
 export async function ask(question: string, outside = false): Promise<ChatTurn | null> {
   const q = question.trim();
   if (!q || asking()) return null;
@@ -78,7 +97,7 @@ export async function ask(question: string, outside = false): Promise<ChatTurn |
   try {
     const turn = await bus(
       "knowledge.paper_chat",
-      { chat: c?.id ?? null, scope: c ? null : scope(), question: q, outside, stream: { id } },
+      { chat: c?.id ?? null, scope: c ? null : scope(), question: q, outside, web: web(), stream: { id } },
       { id },
     );
     // The turn is kept by the engine; read the chat back (a new one is named by the events).

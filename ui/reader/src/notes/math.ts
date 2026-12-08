@@ -9,50 +9,26 @@ import type { BlobRef, DrawnFormula } from "@electropaper/bindings";
 import { t } from "@electropaper/kit";
 
 import { bus } from "../host";
+import { drawing } from "../text/math";
 import { type Hint, hintsFor, insideMath, snippetOf } from "./writing";
 
 // --- Drawn formulas ---------------------------------------------------------------------------
 
-const drawn = new Map<string, DrawnFormula>();
-const asked = new Set<string>();
-let waiting: { latex: string; display: boolean }[] = [];
-const waitingViews = new Set<EditorView>();
 /** A drawing arrived: lines are formatted again. */
 export const redrawn = StateEffect.define<null>();
-const keyOf = (latex: string, display: boolean): string => `${display ? "d" : "i"}${latex}`;
+const redraws = new WeakMap<EditorView, () => void>();
 
 /** The drawing of a formula, or nothing yet: then it is asked for (with the others of this
- *  moment, in one call) and the view is redrawn when it arrives. */
+ *  moment, in one call, the cache shared with answers) and the view is redrawn when it arrives. */
 export function drawingOf(view: EditorView, latex: string, display: boolean): DrawnFormula | undefined {
-  const key = keyOf(latex, display);
-  const d = drawn.get(key);
-  if (d) return d;
-  waitingViews.add(view);
-  if (asked.has(key)) return undefined;
-  asked.add(key);
-  if (waiting.length === 0) setTimeout(askWaiting, 0);
-  waiting.push({ latex, display });
-  return undefined;
-}
-
-function askWaiting(): void {
-  const formulas = waiting.splice(0, 500);
-  const views = [...waitingViews];
-  waitingViews.clear();
-  void bus("understanding.math_markup", { formulas })
-    .then((r) => {
-      r.drawn.forEach((d, i) => {
-        const f = formulas[i];
-        if (f) drawn.set(keyOf(f.latex, f.display), d);
-      });
-    })
-    .catch(() => {
-      // Not drawn: the formula stays as typed; asked again next time the app starts.
-    })
-    .finally(() => {
-      for (const v of views) if (v.dom.isConnected) v.dispatch({ effects: redrawn.of(null) });
-      if (waiting.length) setTimeout(askWaiting, 0);
-    });
+  let redraw = redraws.get(view);
+  if (!redraw) {
+    redraw = () => {
+      if (view.dom.isConnected) view.dispatch({ effects: redrawn.of(null) });
+    };
+    redraws.set(view, redraw);
+  }
+  return drawing(latex, display, redraw);
 }
 
 export class MathWidget extends WidgetType {

@@ -4,7 +4,9 @@
 //
 // Typed with real key events: a heading, bold words, a link, a list and formulas are formatted
 // once the cursor leaves their line (formulas drawn as MathML); a formula hint shows after a
-// backslash inside `$…$` and fills in its places. Continue (Ctrl+J): without a model it says what
+// backslash inside `$…$` and fills in its places. Numbered items show badges, tasks show boxes a
+// click ticks, inline code is a pill and a fenced block is coloured under a header with Copy
+// (§6). Continue (Ctrl+J): without a model it says what
 // is missing and writes nothing; with a model (EP_LLM_DIR) the suggestion streams in grey, Esc
 // drops it, Tab keeps it with a chip to the paper.
 
@@ -107,6 +109,34 @@ delete process.env.EP_LLM_DIR;
     const says = await s.until(`document.querySelector(".ep-toast span")?.textContent ?? null`, 8000);
     await sleep(500);
     check("continue_without_a_model_says_so", /No language model/.test(says ?? "") && !(await s.js(`!!${editor}.querySelector(".cm-ghost")`)) && (await doc(s)) === before, { says });
+
+    // Lists, tasks and code (notes-writing §6): numbers in badges, tasks as boxes a click ticks,
+    // inline code as a pill, a fenced block coloured by its language under a header with Copy.
+    await press(s, "End", true);
+    await press(s, "Enter");
+    await press(s, "Enter");
+    for (const step of ["1. First", "Enter", "Second", "Enter", "Enter", "- [ ] Read the paper", "Enter", "Write notes", "Enter", "Enter", "Use `pip install` now.", "Enter", "```python", "Enter", "total = 1 + 2  # sum", "Enter", "```", "Enter", "After code"]) {
+      if (step === "Enter") await press(s, "Enter");
+      else await type(s, step);
+    }
+    await sleep(800);
+    const lists = await s.js(`(() => {
+      const e = ${editor};
+      const head = e.querySelector(".cm-code-head");
+      return {
+        badges: [...e.querySelectorAll(".cm-badge")].map((b) => b.textContent),
+        tasks: e.querySelectorAll(".cm-task").length,
+        pill: e.querySelector(".cm-inline-code")?.textContent ?? null,
+        head: head?.textContent ?? null,
+        coloured: [...e.querySelectorAll(".cm-code-line [class*=tok-]")].map((x) => x.className),
+        codeLines: e.querySelectorAll(".cm-code-line").length,
+      };
+    })()`);
+    await s.shot("notes-lists-code.png");
+    await s.js(`${editor}.querySelector(".cm-task")?.dispatchEvent(new MouseEvent("click", { bubbles: true }))`);
+    await sleep(1200);
+    const ticked = await doc(s);
+    check("lists_tasks_and_code_formatted_and_a_task_ticks", lists.badges.join() === "1,2" && lists.tasks === 2 && lists.pill === "pip install" && /python/.test(lists.head ?? "") && /Copy/.test(lists.head ?? "") && lists.coloured.some((c) => /tok-number|tok-comment/.test(c)) && lists.codeLines === 3 && /- \[x\] Read the paper/.test(ticked ?? ""), { lists, ticked: ticked?.slice(-140) });
   } finally {
     s.app.kill();
   }

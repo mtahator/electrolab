@@ -216,6 +216,8 @@ Rules:
 | Send a question | `send` | Enter |
 | Chats; rename a chat | `messages-square`; `pencil` | — |
 | Leaves the device (outside sources, network log) | `cloud` | — |
+| Web beside the papers (Assistant's Web toggle, web cites) | `globe` | — |
+| Send a message | `arrow-up` | Enter or Ctrl+Enter (Settings) |
 | References panel; copy citation | `quote` | — |
 | Papers citing it; related papers | `arrow-up-right`; `network` | — |
 | In library (open) | `book-open` | — |
@@ -600,6 +602,38 @@ Every app works fully on touch laptops and with precision touchpads, not only wi
 4. **Correct** (`pencil`, not for annotation changes): the text opens in place; *Save* keeps the person's words above the original, which stays visible, struck through, under *Your correction:*. Saving an empty text takes the correction back.
 5. **Delete** (`trash`) one entry, or *Delete all* / *Delete these* at the top: always asked in the confirm dialog, which says that only the history goes (chats, notes and annotations stay) and that it cannot be undone.
 6. **Nothing yet** is one muted sentence saying what will appear here.
+
+### 17.18 Writing to the assistant, formatted answers and web sources (added 2026-12-08)
+
+**The composer** (the way chat assistants look today). One large card at the foot of the Assistant tab: `--bg-raised`, 1 px `--border`, radius 20 px, a soft shadow, and a focus ring around the whole card when the text has focus. The text sits on top, without a border of its own, and grows with what is written up to 8 lines, then scrolls; there is no resize corner. Under it, one row of round tools, 32 px, inside the card:
+
+- left: **`+`** (*What to ask about*) opens a small menu: *This paper*, *Open papers (n)*, *Whole library*; the choice starts a new chat with that scope (it replaces the scope menu of the header, whose label stays as the chat's title line);
+- next to it, a **pill of toggles** (one tinted track, the active one a raised chip): **Web** (globe). Off: muted text. On: the web colour, raised. Its tip says what is sent: only the question's words, to OpenAlex, Semantic Scholar and Wikipedia;
+- right: the **model's name** in muted text with a small chevron (opens Settings → Models; *No model* when there is none), then the round **Send** button: a light disc with a dark arrow-up in Dark, a dark disc with a light arrow in Light (`--fg` on `--bg`), faded and inert while the text is empty. While an answer is being written it becomes a round **Stop** button (a square) in the same place, so the hand does not move.
+- Under the card, one line of small muted text: *Enter to send · Shift+Enter for a new line* (or the other way round, following the setting); it hides when the panel is narrower than 320 px.
+
+Keys follow **Settings → Assistant → Send with**: *Enter* (default: Enter sends, Shift+Enter or Ctrl+Enter adds a line) or *Ctrl+Enter* (Ctrl+Enter sends, Enter adds a line). An input method that is composing (`isComposing`) never sends.
+
+**Formatted text, one engine for chat and notes.** Answers and notes use the same Markdown (CommonMark with GitHub tables, task lists and strikethrough), drawn by one module (`ui/reader/src/text/`):
+
+- headings, **bold**, *italic*, ~~struck~~, links (opened outside the app after a click), quotes, rules;
+- bullet lists, numbered lists (priorities: the number is set in a small tinted badge), task lists (`- [ ]` / `- [x]`, drawn as check boxes; ticked in notes, read-only in chat);
+- formulas: `$…$` inline and `$$…$$` on their own lines, drawn as MathML by `understanding.math_markup` (§ notes-writing 2; nothing downloaded, one cache for the whole window);
+- `inline code`: monospace on a tinted pill; a click copies it (toast *Copied*);
+- fenced code (```` ```python ````): a block with a header (the language, and a **Copy** button), coloured like VS Code (Dark Modern / Light Modern palettes as tokens `--code-*`), the language taken from the fence or, when missing, guessed from the text (Python, JavaScript/TypeScript, Rust, C/C++, Java, JSON, SQL, shell, LaTeX, HTML/CSS). Grammars come from `@codemirror/language-data`, each loaded only when a block uses it;
+- tables: header row tinted, numbers right-aligned, scrolls sideways when wide.
+
+Nothing an answer or a note holds is ever put into the page as HTML: the text is parsed and drawn as elements; only the engine's MathML, which escapes its text, is set as markup.
+
+**Answers in Markdown.** The model is asked to answer in Markdown: lists for several items, `$…$` for formulas, fenced code with its language for code. Each sentence or list item still ends with its sources `[n]`.
+
+**Web sources.** With the Web toggle on (and the network allowed in Settings), a question is answered from the papers *and* from the web: OpenAlex and Semantic Scholar abstracts and Wikipedia introductions found for the question's words. Passages and web texts are numbered in one list; the answer cites both.
+
+- **Every statement has a source.** Code checks each paragraph and list item of the answer: one without a `[n]` is kept but marked (a dotted underline, tip *No source given*), counted in the turn (`uncited`), and the turn is *partly supported*. Headings, code blocks, formulas on their own lines and a line ending in a colon need no source.
+- **Two colours.** Paper cites are the accent chips used everywhere (*p. 4*). Web cites are teal chips with a globe icon and the source's short name (*Wikipedia*, *OpenAlex*); their tip shows the title and the words used; a click opens the page outside the app. The list of sources under the answer shows both groups, papers first, each in its own colour, so the two are never confused.
+- The web colour is its own token, `--web` (teal, 4.5 : 1 on both themes), never the accent.
+- Only the question's words are sent; nothing from the papers leaves the computer.
+- Turning Web on is the person allowing the network (as *Ask outside sources* is): when the network was off, the click turns it on, and the tip says so. Web stays on for the next questions until turned off; it is remembered per window.
 
 ### 17.7 Transient things
 Hover popovers and previews close by themselves when:

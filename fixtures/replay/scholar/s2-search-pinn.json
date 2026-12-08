@@ -1,0 +1,10 @@
+{
+  "note": "Made by hand in the source's reply shape (not recorded live); the text is written for the tests.",
+  "url": "https://api.semanticscholar.org/graph/v1/paper/search?query=physics%20informed%20neural%20network&limit=3&fields=title,authors,venue,year,abstract,externalIds,openAccessPdf,isOpenAccess,citationCount,url",
+  "status": 200,
+  "body": {
+    "total": 0,
+    "offset": 0,
+    "data": []
+  }
+}

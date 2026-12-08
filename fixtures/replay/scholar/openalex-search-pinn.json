@@ -1,0 +1,11 @@
+{
+  "note": "Made by hand in the source's reply shape (not recorded live); the text is written for the tests.",
+  "url": "https://api.openalex.org/works?search=physics%20informed%20neural%20network&per-page=3",
+  "status": 200,
+  "body": {
+    "meta": {
+      "count": 0
+    },
+    "results": []
+  }
+}

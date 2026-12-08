@@ -163,6 +163,11 @@
             "type": "string"
           },
           {
+            "const": "wikipedia",
+            "description": "en.wikipedia.org (search only: the introduction of the pages found).",
+            "type": "string"
+          },
+          {
             "const": "entry",
             "description": "The bibliography entry itself (no network).",
             "type": "string"

@@ -61,6 +61,19 @@ const pairs = [
   ["success", "bg-panel", TEXT],
   ["warning", "bg-panel", TEXT],
   ["border", "bg", 1.2],
+  ["web", "bg", TEXT],
+  ["web", "bg-panel", TEXT],
+  ["web", "web-soft", TEXT],
+  ["code-fg", "code-bg", TEXT],
+  ["code-keyword", "code-bg", TEXT],
+  ["code-control", "code-bg", TEXT],
+  ["code-string", "code-bg", TEXT],
+  ["code-number", "code-bg", TEXT],
+  ["code-comment", "code-bg", TEXT],
+  ["code-function", "code-bg", TEXT],
+  ["code-type", "code-bg", TEXT],
+  ["code-variable", "code-bg", TEXT],
+  ["code-meta", "code-bg", TEXT],
 ];
 
 for (const [name, t] of Object.entries(themes)) {

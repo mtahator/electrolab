@@ -349,6 +349,46 @@ pub fn europepmc_list(v: &Value) -> Vec<Work> {
         .collect()
 }
 
+/// Wikipedia's search (`generator=search`, `prop=extracts|info`), in the search's order; pages
+/// without an introduction are left out.
+#[must_use]
+pub fn wikipedia(v: &Value) -> Vec<Work> {
+    let mut pages: Vec<&Value> = v["query"]["pages"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter(|p| p["missing"].as_bool() != Some(true))
+        .collect();
+    pages.sort_by_key(|p| p["index"].as_u64().unwrap_or(u64::MAX));
+    pages
+        .into_iter()
+        .filter_map(|p| {
+            let title = p["title"].as_str()?.trim().to_string();
+            let intro = p["extract"].as_str().map(str::trim).unwrap_or_default();
+            if title.is_empty() || intro.is_empty() {
+                return None;
+            }
+            let page = p["fullurl"].as_str().map(str::to_string).or_else(|| {
+                Some(format!(
+                    "https://en.wikipedia.org/wiki/{}",
+                    title.replace(' ', "_")
+                ))
+            });
+            Some(Work {
+                title,
+                r#abstract: Some(intro.to_string()),
+                links: WorkLinks {
+                    page,
+                    ..WorkLinks::default()
+                },
+                open_access: true,
+                sources: vec![ScholarName::Wikipedia],
+                ..Work::default()
+            })
+        })
+        .collect()
+}
+
 /// arXiv's Atom feed.
 #[must_use]
 pub fn arxiv(xml: &str) -> Vec<Work> {

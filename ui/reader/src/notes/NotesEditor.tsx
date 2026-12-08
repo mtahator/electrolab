@@ -3,16 +3,19 @@
 // buttons that go back to the place in the paper.
 
 import { defaultKeymap, history, historyKeymap } from "@codemirror/commands";
-import { markdown } from "@codemirror/lang-markdown";
+import { markdown, markdownLanguage } from "@codemirror/lang-markdown";
 import { HighlightStyle, syntaxHighlighting, syntaxTree } from "@codemirror/language";
+import { languages } from "@codemirror/language-data";
 import { EditorSelection, EditorState, type Extension, type Range } from "@codemirror/state";
 import { Decoration, type DecorationSet, EditorView, MatchDecorator, ViewPlugin, type ViewUpdate, WidgetType, keymap, placeholder } from "@codemirror/view";
-import { tags } from "@lezer/highlight";
+import { classHighlighter, tags } from "@lezer/highlight";
 import type { BlobRef } from "@electropaper/bindings";
 import { t } from "@electropaper/kit";
 import { type JSX, createEffect, on, onCleanup, onMount } from "solid-js";
 
 import { goToPlace } from "../shell/frame";
+import { copyText } from "../text/RichText";
+import { MathSyntax } from "../text/syntax";
 import { continuing, startContinue } from "./continue";
 import { MathWidget, drawingOf, mathHints, redrawn } from "./math";
 import { edit, flush, incoming, notesOf, parseLoc } from "./state";
@@ -97,6 +100,80 @@ class Bullet extends WidgetType {
   }
 }
 
+/** A task's box (notes-writing §6): a click ticks or unticks the line, one change. */
+class Check extends WidgetType {
+  constructor(
+    readonly done: boolean,
+    readonly from: number,
+    readonly to: number,
+  ) {
+    super();
+  }
+  override eq(o: Check): boolean {
+    return o.done === this.done && o.from === this.from;
+  }
+  toDOM(view: EditorView): HTMLElement {
+    const b = document.createElement("span");
+    b.className = this.done ? "cm-task cm-task-done" : "cm-task";
+    b.setAttribute("role", "checkbox");
+    b.setAttribute("aria-checked", String(this.done));
+    b.setAttribute("aria-label", this.done ? t("text.done") : t("text.to_do"));
+    b.addEventListener("mousedown", (e) => e.preventDefault());
+    b.addEventListener("click", () => view.dispatch({ changes: { from: this.from, to: this.to, insert: this.done ? "[ ]" : "[x]" } }));
+    return b;
+  }
+  override ignoreEvent(): boolean {
+    return true;
+  }
+}
+
+/** A numbered item's number, in a small badge (priorities). */
+class Badge extends WidgetType {
+  constructor(readonly n: string) {
+    super();
+  }
+  override eq(o: Badge): boolean {
+    return o.n === this.n;
+  }
+  toDOM(): HTMLElement {
+    const s = document.createElement("span");
+    s.className = "cm-badge";
+    s.textContent = this.n;
+    return s;
+  }
+}
+
+/** A code block's first line: its language and Copy. */
+class CodeHead extends WidgetType {
+  constructor(
+    readonly lang: string,
+    readonly code: string,
+  ) {
+    super();
+  }
+  override eq(o: CodeHead): boolean {
+    return o.lang === this.lang && o.code === this.code;
+  }
+  toDOM(): HTMLElement {
+    const head = document.createElement("span");
+    head.className = "cm-code-head";
+    const lang = document.createElement("span");
+    lang.textContent = this.lang || t("text.code");
+    const copy = document.createElement("button");
+    copy.type = "button";
+    copy.className = "cm-code-copy";
+    copy.textContent = t("chat.copy");
+    copy.setAttribute("aria-label", t("text.copy_code"));
+    copy.addEventListener("mousedown", (e) => e.preventDefault());
+    copy.addEventListener("click", () => copyText(this.code));
+    head.append(lang, copy);
+    return head;
+  }
+  override ignoreEvent(): boolean {
+    return true;
+  }
+}
+
 const MARKS = new Set(["HeaderMark", "EmphasisMark", "CodeMark", "StrikethroughMark", "QuoteMark"]);
 const CODE = new Set(["InlineCode", "FencedCode", "CodeBlock"]);
 
@@ -148,7 +225,45 @@ const livePreview = ViewPlugin.fromClass(
             if (node.name === "Blockquote") {
               for (let l = line.number; l <= doc.lineAt(node.to).number; l++) out.push(Decoration.line({ class: "cm-quote-line" }).range(doc.line(l).from));
             }
+            if (node.name === "Table") {
+              for (let l = line.number; l <= doc.lineAt(node.to).number; l++) out.push(Decoration.line({ class: "cm-table-line" }).range(doc.line(l).from));
+              return false;
+            }
+            if (node.name === "FencedCode") {
+              // A tinted block coloured by its language; the fences give way to a header with Copy.
+              const last = doc.lineAt(node.to).number;
+              const editing = [...active].some((n) => n >= line.number && n <= last);
+              for (let l = line.number; l <= last; l++) {
+                const cls = `cm-code-line${l === line.number ? " cm-code-first" : ""}${l === last ? " cm-code-last" : ""}`;
+                out.push(Decoration.line({ class: cls }).range(doc.line(l).from));
+              }
+              if (!editing && last > line.number) {
+                const info = node.node.getChild("CodeInfo");
+                const text = node.node.getChild("CodeText");
+                const lang = info ? doc.sliceString(info.from, info.to).trim() : "";
+                out.push(Decoration.replace({ widget: new CodeHead(lang, text ? doc.sliceString(text.from, text.to) : "") }).range(line.from, line.to));
+                const close = doc.line(last);
+                if (/^\s*(`{3,}|~{3,})\s*$/.test(close.text)) out.push(Decoration.replace({}).range(close.from, close.to));
+              }
+              return false;
+            }
+            if (node.name === "InlineCode") out.push(Decoration.mark({ class: "cm-inline-code" }).range(node.from, node.to));
             if (active.has(line.number) || inMath(node.from)) return;
+            if (node.name === "TaskMarker") {
+              const done = /x/i.test(doc.sliceString(node.from, node.to));
+              out.push(Decoration.replace({ widget: new Check(done, node.from, node.to) }).range(node.from, node.to));
+              return;
+            }
+            if (node.name === "ListMark" && node.node.parent?.getChild("Task")) {
+              // A task's box stands for its bullet.
+              const end = doc.sliceString(node.to, node.to + 1) === " " ? node.to + 1 : node.to;
+              out.push(Decoration.replace({}).range(node.from, end));
+              return;
+            }
+            if (node.name === "ListMark" && /^\d+[.)]$/.test(doc.sliceString(node.from, node.to))) {
+              out.push(Decoration.replace({ widget: new Badge(doc.sliceString(node.from, node.to - 1)) }).range(node.from, node.to));
+              return;
+            }
             if (node.name === "Link") {
               // `[words](address)` shows its words; location chips have their own button.
               const marks = node.node.getChildren("LinkMark");
@@ -217,8 +332,9 @@ export function NotesEditor(props: { paper: string; file?: BlobRef }): JSX.Eleme
         extensions: [
           history(),
           keymap.of([{ key: "Mod-b", run: wrap("**") }, { key: "Mod-i", run: wrap("*") }, ...historyKeymap, ...defaultKeymap]),
-          markdown(),
+          markdown({ base: markdownLanguage, codeLanguages: languages, extensions: [MathSyntax] }),
           syntaxHighlighting(style),
+          syntaxHighlighting(classHighlighter),
           livePreview,
           EditorView.lineWrapping,
           placeholder(t("notes.empty")),

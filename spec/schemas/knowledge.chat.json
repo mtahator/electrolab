@@ -112,6 +112,20 @@
             "description": "Time taken.",
             "format": "int64",
             "type": "integer"
+          },
+          "uncited": {
+            "default": 0,
+            "description": "Paragraphs and list items of the answer that cite nothing.",
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "web": {
+            "description": "Web texts the answer cites.",
+            "items": {
+              "$ref": "#/$defs/WebSource"
+            },
+            "type": "array"
           }
         },
         "required": [
@@ -349,6 +363,43 @@
             "type": "string"
           }
         ]
+      },
+      "WebSource": {
+        "description": "A web text an answer stands on (`[n]` naming it).",
+        "properties": {
+          "n": {
+            "description": "The number the answer uses (`[n]`).",
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "quote": {
+            "description": "The first words of the text read (at most 300 characters).",
+            "type": "string"
+          },
+          "source": {
+            "description": "The source's short name (`Wikipedia`, `OpenAlex`, `Semantic Scholar`).",
+            "type": "string"
+          },
+          "title": {
+            "description": "The page or work's title.",
+            "type": "string"
+          },
+          "url": {
+            "description": "Where to read it.",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "n",
+          "title",
+          "source",
+          "quote"
+        ],
+        "type": "object"
       }
     },
     "$schema": "https://json-schema.org/draft/2020-12/schema",

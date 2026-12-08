@@ -2,7 +2,7 @@
 // optional layout model, removing it again. Models shipped with the app are listed but fixed.
 
 import type { ModelInfo } from "@electropaper/bindings";
-import { Button, Dialog, Icon, type MessageKey, PAPERS, type PaperChoice, TEXT_SIZES, THEMES, type TextSize, type Theme, density, paperChoice, setDensity, setPaper, setTextSize, setTheme, t, textSize, theme } from "@electropaper/kit";
+import { Button, Dialog, Icon, type MessageKey, PAPERS, type PaperChoice, type SendKey, TEXT_SIZES, THEMES, type TextSize, type Theme, density, paperChoice, sendKey, setDensity, setPaper, setSendKey, setTextSize, setTheme, t, textSize, theme } from "@electropaper/kit";
 import { For, type JSX, Show, createSignal } from "solid-js";
 
 import { download, fetchModel, models, removeModel } from "../intel/state";
@@ -58,6 +58,15 @@ export function Settings(props: { onClose: () => void; onModelReady: () => void 
             <span>{t("settings.compact")}</span>
             <input type="checkbox" checked={density() === "compact"} onChange={(e) => setDensity(e.currentTarget.checked ? "compact" : "comfortable")} />
           </label>
+        </section>
+        <section>
+          <h3>{t("settings.assistant")}</h3>
+          <Choice
+            label={t("settings.send_with")}
+            value={sendKey()}
+            options={[["enter", t("settings.send_enter")] as const, ["ctrl-enter", t("settings.send_ctrl_enter")] as const]}
+            onChange={(v) => setSendKey(v as SendKey)}
+          />
         </section>
         <section>
           <h3>{t("settings.models")}</h3>

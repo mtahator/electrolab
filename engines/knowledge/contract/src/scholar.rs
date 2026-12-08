@@ -20,6 +20,8 @@ pub enum ScholarName {
     Crossref,
     /// europepmc.org.
     EuropePmc,
+    /// en.wikipedia.org (search only: the introduction of the pages found).
+    Wikipedia,
     /// The bibliography entry itself (no network).
     Entry,
 }

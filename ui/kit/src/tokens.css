@@ -63,6 +63,19 @@
   --hit-active-ring: #ff7800;
   --selection: rgb(42 100 214 / 30%);
   --scrim: rgb(0 0 0 / 30%);
+  --web: #0a6e69;
+  --web-soft: #e0f2f0;
+  --code-bg: #f6f8fa;
+  --code-fg: #1f2328;
+  --code-keyword: #0000ff;
+  --code-control: #af00db;
+  --code-string: #a31515;
+  --code-number: #09784f;
+  --code-comment: #007300;
+  --code-function: #795e26;
+  --code-type: #1f6f8b;
+  --code-variable: #001080;
+  --code-meta: #0000ff;
   color-scheme: light;
 }
 
@@ -93,6 +106,19 @@
   --scrim: rgb(0 0 0 / 50%);
   --shadow-1: 0 4px 16px rgb(0 0 0 / 45%);
   --shadow-2: 0 8px 32px rgb(0 0 0 / 60%);
+  --web: #4cc9bf;
+  --web-soft: #173634;
+  --code-bg: #16181c;
+  --code-fg: #d4d4d4;
+  --code-keyword: #569cd6;
+  --code-control: #c586c0;
+  --code-string: #ce9178;
+  --code-number: #b5cea8;
+  --code-comment: #6a9955;
+  --code-function: #dcdcaa;
+  --code-type: #4ec9b0;
+  --code-variable: #9cdcfe;
+  --code-meta: #569cd6;
   color-scheme: dark;
 }
 
@@ -117,6 +143,19 @@
   --scrim: rgb(0 0 0 / 55%);
   --shadow-1: 0 4px 16px rgb(0 0 0 / 50%);
   --shadow-2: 0 8px 32px rgb(0 0 0 / 65%);
+  --web: #7cc4b0;
+  --web-soft: #1b2a25;
+  --code-bg: #120f0b;
+  --code-fg: #ddd0b9;
+  --code-keyword: #569cd6;
+  --code-control: #c586c0;
+  --code-string: #ce9178;
+  --code-number: #b5cea8;
+  --code-comment: #6a9955;
+  --code-function: #dcdcaa;
+  --code-type: #4ec9b0;
+  --code-variable: #9cdcfe;
+  --code-meta: #569cd6;
   color-scheme: dark;
 }
 
@@ -140,6 +179,19 @@
   --scrim: rgb(0 0 0 / 70%);
   --shadow-1: 0 0 0 1px #ffffff;
   --shadow-2: 0 0 0 2px #ffffff;
+  --web: #2ee6d6;
+  --web-soft: #002b28;
+  --code-bg: #0a0a0a;
+  --code-fg: #ffffff;
+  --code-keyword: #569cd6;
+  --code-control: #c586c0;
+  --code-string: #ce9178;
+  --code-number: #b5cea8;
+  --code-comment: #7ca668;
+  --code-function: #dcdcaa;
+  --code-type: #4ec9b0;
+  --code-variable: #9cdcfe;
+  --code-meta: #569cd6;
   color-scheme: dark;
 }
 
@@ -160,6 +212,19 @@
   --page-shadow: 0 1px 3px rgb(60 40 10 / 22%);
   --viewer-bg: #ebe1cd;
   --selection: rgb(133 84 28 / 25%);
+  --web: #0b5f5a;
+  --web-soft: #dcebe2;
+  --code-bg: #efe5d1;
+  --code-fg: #3b3024;
+  --code-keyword: #0000ff;
+  --code-control: #8f00b5;
+  --code-string: #a31515;
+  --code-number: #066048;
+  --code-comment: #006400;
+  --code-function: #6b5220;
+  --code-type: #1b5e75;
+  --code-variable: #001080;
+  --code-meta: #0000ff;
   color-scheme: light;
 }
 

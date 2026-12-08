@@ -262,6 +262,11 @@ export type ChatRequest = {
   scope?: PaperScope | null;
   /** Send what is there while it is made (`knowledge.chatting`). */
   stream?: FindStream | null;
+  /**
+   * The person turned Web on: the web is asked beside the papers (only when the network is
+   * allowed).
+   */
+  web?: boolean;
 };
 
 /** A question and its answer. */
@@ -284,6 +289,10 @@ export type ChatTurn = {
   steps: Step[];
   /** Time taken. */
   total_ms: number;
+  /** Paragraphs and list items of the answer that cite nothing. */
+  uncited?: number;
+  /** Web texts the answer cites. */
+  web?: WebSource[];
 };
 
 /** An in-text citation marker ("[12]", "[3–5, 9]", "(Smith et al., 2020)"). */
@@ -2355,7 +2364,7 @@ export type SaveReadingState = {
 };
 
 /** A scholarly source. */
-export type ScholarName = "open_alex" | "semantic_scholar" | "arxiv" | "crossref" | "europe_pmc" | "entry";
+export type ScholarName = "open_alex" | "semantic_scholar" | "arxiv" | "crossref" | "europe_pmc" | "wikipedia" | "entry";
 
 /** Input of `knowledge.scholar_search`. */
 export type ScholarSearch = {
@@ -2811,6 +2820,20 @@ export type VisionRead = {
   pictures: LlmPicture[];
   /** Stream the texts, and say what is done, with this id. */
   stream?: LlmStream | null;
+};
+
+/** A web text an answer stands on (`[n]` naming it). */
+export type WebSource = {
+  /** The number the answer uses (`[n]`). */
+  n: number;
+  /** The first words of the text read (at most 300 characters). */
+  quote: string;
+  /** The source's short name (`Wikipedia`, `OpenAlex`, `Semantic Scholar`). */
+  source: string;
+  /** The page or work's title. */
+  title: string;
+  /** Where to read it. */
+  url?: string | null;
 };
 
 /** A paper as scholarly sources know it. */

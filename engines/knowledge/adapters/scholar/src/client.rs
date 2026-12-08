@@ -121,6 +121,7 @@ pub fn spacing(s: ScholarName) -> u64 {
         ScholarName::Arxiv => 3000,
         ScholarName::SemanticScholar => 1100,
         ScholarName::OpenAlex | ScholarName::Crossref | ScholarName::EuropePmc => 120,
+        ScholarName::Wikipedia => 200,
         ScholarName::Entry => 0,
     }
 }

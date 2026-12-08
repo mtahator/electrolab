@@ -132,8 +132,10 @@
   }
 }
 
+/* The right panel stands at the window's edge: it fades in without sliding, so it never leaves
+   the window while it opens. */
 .side.right {
-  --side-from: 8px;
+  --side-from: 0px;
 }
 
 .side.left {
@@ -1128,22 +1130,14 @@ body,
   gap: var(--space-1);
 }
 
-.chat-scope {
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  padding: 2px var(--space-1);
-  border: none;
-  border-radius: var(--radius);
-  background: none;
+.chat-scope-label {
+  min-width: 0;
+  overflow: hidden;
   color: var(--fg);
-  font: inherit;
   font-size: var(--text-sm);
-  cursor: pointer;
-}
-
-.chat-scope:hover {
-  background: var(--bg-hover);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .chat-menu,
@@ -1225,13 +1219,69 @@ body,
   white-space: pre-wrap;
 }
 
-.chat-answer p {
-  margin: 0 0 var(--space-1);
-  white-space: pre-wrap;
+.chat-answer .loc-chip,
+.chat-answer .web-chip {
+  margin-inline: 1px;
 }
 
-.chat-answer .loc-chip {
-  margin-inline: 1px;
+/* Web cites (§17.18): their own colour, a globe, never the accent of paper cites. */
+.web-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  max-width: 100%;
+  margin: 0 2px;
+  padding: 0 7px 0 5px;
+  border: 1px solid color-mix(in srgb, var(--web) 35%, transparent);
+  border-radius: 999px;
+  background: var(--web-soft);
+  color: var(--web);
+  font: inherit;
+  font-size: var(--text-xs);
+  line-height: 1.6;
+  vertical-align: baseline;
+  cursor: pointer;
+}
+
+.web-chip > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.web-chip:hover {
+  border-color: var(--web);
+}
+
+.chat-sources {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin-top: var(--space-1);
+  padding-top: var(--space-1);
+  border-top: 1px solid var(--border);
+}
+
+.chat-sources-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+
+.chat-sources-label {
+  margin-inline-end: var(--space-1);
+  color: var(--fg-muted);
+  font-size: var(--text-xs);
+}
+
+.chat-sources-group.web .chat-sources-label {
+  color: var(--web);
+}
+
+.chat-outside-n {
+  color: var(--fg-muted);
+  font-size: var(--text-xs);
 }
 
 .chat-status {
@@ -1265,31 +1315,538 @@ body,
   font-size: var(--text-sm);
 }
 
+/* The composer (§17.18): one large card, the text on top, a row of round tools under it. */
+.chat-composer {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  container-type: inline-size;
+}
+
 .chat-ask {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: var(--space-1);
+  padding: var(--space-2) var(--space-2) var(--space-1);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  background: var(--bg);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 6%), 0 4px 14px rgb(0 0 0 / 6%);
+  transition: border-color var(--dur-fast) var(--ease), box-shadow var(--dur-fast) var(--ease);
 }
 
-.chat-ask textarea {
+:root[data-theme="dark"] .chat-ask,
+:root[data-theme="night"] .chat-ask {
+  background: var(--bg-panel);
+  box-shadow: 0 4px 18px rgb(0 0 0 / 35%);
+}
+
+.chat-ask:focus-within {
+  border-color: color-mix(in srgb, var(--accent) 55%, var(--border));
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent), 0 4px 14px rgb(0 0 0 / 8%);
+}
+
+.chat-input {
   width: 100%;
-  min-height: calc(var(--control-h) * 2);
-  padding: var(--space-1) var(--space-2);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--bg);
+  min-height: calc(1.5em + 2px);
+  max-height: calc(1.5em * 8);
+  padding: 2px var(--space-1);
+  border: none;
+  background: none;
   color: var(--fg);
   font: inherit;
-  resize: vertical;
+  line-height: 1.5;
+  resize: none;
+  overflow-y: auto;
 }
 
-.chat-ask textarea:focus-visible {
+.chat-input:focus,
+.chat-input:focus-visible {
+  outline: none;
+}
+
+.chat-input::placeholder {
+  color: var(--fg-muted);
+}
+
+.chat-tools {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.chat-tools > .grow {
+  flex: 1;
+  min-width: 0;
+}
+
+.chat-tool,
+.chat-send {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: none;
+  color: var(--fg-muted);
+  cursor: pointer;
+  transition: background var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease), opacity var(--dur-fast) var(--ease);
+}
+
+.chat-tool:hover,
+.chat-tool[aria-expanded="true"] {
+  background: var(--bg-hover);
+  color: var(--fg);
+}
+
+/* The pill of toggles: one tinted track, the active toggle a raised chip. */
+.chat-toggles {
+  display: inline-flex;
+  min-width: 0;
+  padding: 2px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--bg-sunken);
+}
+
+.chat-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 26px;
+  padding: 0 10px 0 8px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: none;
+  color: var(--fg-muted);
+  font: inherit;
+  font-size: var(--text-sm);
+  cursor: pointer;
+  transition: background var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
+}
+
+.chat-toggle:hover {
+  color: var(--fg);
+}
+
+.chat-toggle.web[aria-pressed="true"] {
+  border-color: color-mix(in srgb, var(--web) 40%, transparent);
+  background: var(--web-soft);
+  color: var(--web);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 12%);
+}
+
+.chat-model {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  min-width: 0;
+  max-width: 45%;
+  height: 28px;
+  padding: 0 8px;
+  border: none;
+  border-radius: 999px;
+  background: none;
+  color: var(--fg-muted);
+  font: inherit;
+  font-size: var(--text-sm);
+  cursor: pointer;
+}
+
+.chat-model > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.chat-model:hover {
+  background: var(--bg-hover);
+  color: var(--fg);
+}
+
+/* Send: a disc in the text colour, the arrow in the background's (light disc in dark themes). */
+.chat-send {
+  background: var(--fg);
+  color: var(--bg);
+}
+
+.chat-send:hover:not(:disabled) {
+  opacity: 0.85;
+}
+
+.chat-send:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+
+.chat-send.stop svg {
+  fill: currentColor;
+}
+
+.chat-ask .chat-menu {
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: 0;
+  z-index: 5;
+  min-width: 200px;
+}
+
+.chat-menu > button[aria-checked="true"] {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.chat-hint {
+  margin: 0;
+  color: var(--fg-muted);
+  font-size: var(--text-xs);
+  text-align: center;
+}
+
+@container (max-width: 320px) {
+  .chat-hint,
+  .chat-model {
+    display: none;
+  }
+}
+
+/* Formatted text (§17.18): one look for answers and anything written in Markdown. */
+.rich-text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.rich-text p {
+  margin: 0;
+}
+
+.rt-h {
+  margin-top: var(--space-1);
+  font-weight: 650;
+  line-height: 1.3;
+}
+
+.rt-h1 {
+  font-size: var(--text-lg);
+}
+
+.rt-h2 {
+  font-size: calc(var(--text-md) * 1.08);
+}
+
+.rt-h3,
+.rt-h4 {
+  font-size: var(--text-md);
+}
+
+.rt-ul,
+.rt-ol {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rt-ul > li,
+.rt-ol > li {
+  position: relative;
+  display: flex;
+  gap: var(--space-1);
+  align-items: baseline;
+}
+
+.rt-ul > li::before {
+  flex: none;
+  width: 1.1em;
+  color: var(--fg-muted);
+  text-align: center;
+  content: "•";
+}
+
+/* Numbered items: the number in a small tinted badge (priorities). */
+.rt-ol {
+  counter-reset: rt-n;
+}
+
+.rt-ol > li {
+  counter-increment: rt-n;
+}
+
+.rt-ol > li::before {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  min-width: 1.45em;
+  height: 1.45em;
+  padding: 0 3px;
+  border-radius: 6px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: var(--text-xs);
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  content: counter(rt-n);
+  transform: translateY(-1px);
+}
+
+.rt-ul > li.rt-task::before {
+  display: none;
+}
+
+.rt-check {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 15px;
+  height: 15px;
+  border: 1.5px solid var(--fg-muted);
+  border-radius: 4px;
+  color: var(--accent-fg);
+  transform: translateY(2px);
+}
+
+.rt-done > .rt-check {
+  border-color: var(--accent);
+  background: var(--accent);
+}
+
+.rt-done > .rt-li-body {
+  color: var(--fg-muted);
+  text-decoration: line-through;
+}
+
+.rt-li-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.rt-quote {
+  margin: 0;
+  padding: 2px var(--space-2);
+  border-left: 3px solid var(--border);
+  color: var(--fg-muted);
+}
+
+.rt-hr {
+  width: 100%;
+  border: none;
+  border-top: 1px solid var(--border);
+}
+
+.rt-link {
+  color: var(--accent);
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, var(--accent) 40%, transparent);
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+/* Inline code: a tinted pill; a click copies it. */
+.rt-inline-code {
+  display: inline;
+  padding: 1px 5px;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  background: var(--code-bg);
+  color: var(--code-fg);
+  font-family: var(--font-mono);
+  font-size: 0.88em;
+  cursor: copy;
+}
+
+.rt-inline-code:hover {
+  border-color: var(--accent);
+}
+
+.rt-math {
+  font-size: 1.05em;
+}
+
+.rt-display {
+  overflow-x: auto;
+  padding: var(--space-1) 0;
+  text-align: center;
+}
+
+.rt-math-raw {
+  font-family: var(--font-mono);
+  font-size: 0.9em;
+}
+
+.rt-math-unknown {
+  text-decoration: underline dotted var(--warning);
+}
+
+/* Code blocks: a header with the language and Copy, the code coloured like VS Code. */
+.rt-code {
+  margin: 0;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--code-bg);
+}
+
+.rt-code-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 2px 4px 2px var(--space-2);
+  border-bottom: 1px solid var(--border);
+  color: var(--fg-muted);
+  font-size: var(--text-xs);
+}
+
+.rt-code-lang {
+  text-transform: lowercase;
+}
+
+.rt-pre {
+  margin: 0;
+  padding: var(--space-2);
+  overflow-x: auto;
+  color: var(--code-fg);
+  font-family: var(--font-mono);
+  font-size: 0.86em;
+  line-height: 1.55;
+  tab-size: 4;
+}
+
+.rt-pre:focus-visible {
   outline: 2px solid var(--accent);
-  outline-offset: -1px;
+  outline-offset: -2px;
 }
 
-.chat-ask > :last-child {
-  align-self: flex-end;
+.rt-pre .tok-keyword,
+.cm-code-line .tok-keyword,
+.rt-pre .tok-bool,
+.cm-code-line .tok-bool,
+.rt-pre .tok-atom,
+.cm-code-line .tok-atom,
+.rt-pre .tok-meta,
+.cm-code-line .tok-meta {
+  color: var(--code-keyword);
+}
+
+.rt-pre .tok-controlKeyword,
+.cm-code-line .tok-controlKeyword,
+.rt-pre .tok-namespace,
+.cm-code-line .tok-namespace,
+.rt-pre .tok-macroName,
+.cm-code-line .tok-macroName {
+  color: var(--code-control);
+}
+
+.rt-pre .tok-string,
+.cm-code-line .tok-string,
+.rt-pre .tok-string2,
+.cm-code-line .tok-string2,
+.rt-pre .tok-literal,
+.cm-code-line .tok-literal,
+.rt-pre .tok-url,
+.cm-code-line .tok-url {
+  color: var(--code-string);
+}
+
+.rt-pre .tok-number,
+.cm-code-line .tok-number {
+  color: var(--code-number);
+}
+
+.rt-pre .tok-comment,
+.cm-code-line .tok-comment {
+  color: var(--code-comment);
+  font-style: italic;
+}
+
+.rt-pre .tok-definition,
+.cm-code-line .tok-definition,
+.rt-pre .tok-function,
+.cm-code-line .tok-function {
+  color: var(--code-function);
+}
+
+.rt-pre .tok-typeName,
+.cm-code-line .tok-typeName,
+.rt-pre .tok-className,
+.cm-code-line .tok-className {
+  color: var(--code-type);
+}
+
+.rt-pre .tok-variableName,
+.cm-code-line .tok-variableName,
+.rt-pre .tok-propertyName,
+.cm-code-line .tok-propertyName,
+.rt-pre .tok-labelName,
+.cm-code-line .tok-labelName {
+  color: var(--code-variable);
+}
+
+.rt-pre .tok-variableName.tok-definition,
+.cm-code-line .tok-variableName.tok-definition {
+  color: var(--code-function);
+}
+
+.rt-pre .tok-operator,
+.cm-code-line .tok-operator,
+.rt-pre .tok-punctuation,
+.cm-code-line .tok-punctuation {
+  color: var(--code-fg);
+}
+
+.rt-pre .tok-invalid,
+.cm-code-line .tok-invalid {
+  color: var(--danger);
+}
+
+/* Tables: header tinted, numbers right-aligned by the table, wide ones scroll. */
+.rt-table-wrap {
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.rt-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.rt-table th,
+.rt-table td {
+  padding: 4px var(--space-2);
+  border-bottom: 1px solid var(--border);
+  text-align: start;
+  vertical-align: top;
+}
+
+.rt-table th {
+  background: var(--bg-sunken);
+  font-weight: 600;
+}
+
+.rt-table tr:last-child td {
+  border-bottom: none;
+}
+
+/* A statement with no source (§17.18). */
+.rt-uncited {
+  text-decoration: underline dotted var(--warning);
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 3px;
 }
 
 /* Paper notes (right panel, §10.2) */
@@ -1391,6 +1948,106 @@ body,
 
 .notes-editor .cm-bullet {
   color: var(--fg-muted);
+}
+
+/* Lists, tasks and code in notes (notes-writing §6), as in answers (§17.18). */
+.notes-editor .cm-badge {
+  display: inline-grid;
+  place-items: center;
+  min-width: 1.45em;
+  height: 1.45em;
+  padding: 0 3px;
+  border-radius: 6px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: var(--text-xs);
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  vertical-align: 1px;
+}
+
+.notes-editor .cm-task {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  margin-inline-end: 6px;
+  border: 1.5px solid var(--fg-muted);
+  border-radius: 4px;
+  vertical-align: -2px;
+  cursor: pointer;
+}
+
+.notes-editor .cm-task-done {
+  border-color: var(--accent);
+  background: var(--accent);
+}
+
+.notes-editor .cm-task-done::after {
+  display: block;
+  color: var(--accent-fg);
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 11px;
+  text-align: center;
+  content: "✓";
+}
+
+.notes-editor .cm-inline-code {
+  padding: 1px 4px;
+  border-radius: 5px;
+  background: var(--code-bg);
+  color: var(--code-fg);
+  font-family: var(--font-mono);
+  font-size: 0.9em;
+}
+
+.notes-editor .cm-code-line {
+  padding-inline: var(--space-2);
+  background: var(--code-bg);
+  color: var(--code-fg);
+  font-family: var(--font-mono);
+  font-size: 0.88em;
+  border-inline: 1px solid var(--border);
+}
+
+.notes-editor .cm-code-first {
+  border-top: 1px solid var(--border);
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+}
+
+.notes-editor .cm-code-last {
+  border-bottom: 1px solid var(--border);
+  border-radius: 0 0 var(--radius-lg) var(--radius-lg);
+}
+
+.notes-editor .cm-code-head {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  color: var(--fg-muted);
+  font-family: var(--font-ui);
+  font-size: var(--text-xs);
+}
+
+.notes-editor .cm-code-copy {
+  padding: 0 6px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--bg);
+  color: var(--fg-muted);
+  font: inherit;
+  cursor: pointer;
+}
+
+.notes-editor .cm-code-copy:hover {
+  color: var(--fg);
+}
+
+.notes-editor .cm-table-line {
+  font-family: var(--font-mono);
+  font-size: 0.88em;
+  white-space: pre;
 }
 
 .notes-editor .cm-ghost {

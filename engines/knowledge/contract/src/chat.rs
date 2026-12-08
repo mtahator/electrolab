@@ -20,6 +20,10 @@ pub struct ChatRequest {
     /// The person allows asking trusted outside sources when the papers cannot answer.
     #[serde(default)]
     pub outside: bool,
+    /// The person turned Web on: the web is asked beside the papers (only when the network is
+    /// allowed).
+    #[serde(default)]
+    pub web: bool,
     /// Send what is there while it is made (`knowledge.chatting`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub stream: Option<Stream>,
@@ -97,6 +101,22 @@ pub struct OutsideSource {
     pub source: String,
 }
 
+/// A web text an answer stands on (`[n]` naming it).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+pub struct WebSource {
+    /// The number the answer uses (`[n]`).
+    pub n: u32,
+    /// The page or work's title.
+    pub title: String,
+    /// Where to read it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub url: Option<String>,
+    /// The source's short name (`Wikipedia`, `OpenAlex`, `Semantic Scholar`).
+    pub source: String,
+    /// The first words of the text read (at most 300 characters).
+    pub quote: String,
+}
+
 /// A question and its answer.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, JsonSchema)]
 pub struct ChatTurn {
@@ -113,6 +133,12 @@ pub struct ChatTurn {
     /// Outside sources, for `outside`.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub outside: Vec<OutsideSource>,
+    /// Web texts the answer cites.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub web: Vec<WebSource>,
+    /// Paragraphs and list items of the answer that cite nothing.
+    #[serde(default)]
+    pub uncited: u32,
     /// The model.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub model: Option<String>,
@@ -178,6 +204,8 @@ pub enum ChatStep {
     Searching,
     /// The model looks for words.
     Finding,
+    /// The web is searched.
+    Web,
     /// The answer is written.
     Answering,
     /// It is checked against the passages.

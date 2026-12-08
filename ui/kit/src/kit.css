@@ -335,9 +335,19 @@ textarea.ep-input {
 
 .ep-status-side {
   display: flex;
+  flex: 0 1 auto;
   align-items: center;
   gap: var(--space-4);
   min-width: 0;
+}
+
+/* Long status text gives way first, with "…"; the right side (page, zoom) keeps its size. */
+.ep-status-side:first-child {
+  flex: 1 1 auto;
+}
+
+.ep-status-side:last-child > .ep-status-item {
+  flex: none;
 }
 
 .ep-status-item {
@@ -350,6 +360,19 @@ textarea.ep-input {
   color: inherit;
   font: inherit;
   white-space: nowrap;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ep-status-item > svg {
+  flex: none;
+}
+
+.ep-status-item > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 button.ep-status-item {

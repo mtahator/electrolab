@@ -201,7 +201,7 @@ practice: popup data
 check: `node e2e/annotations.mjs <reader.exe> <scratch> <out>`
 
 ## #notes-writing Writing notes: formatting, formulas, hints, Continue
-tags: notes, markdown, formula, math, latex, mathml, hint, autocomplete, continue, suggestion, ghost text
+tags: notes, markdown, formula, math, latex, mathml, hint, autocomplete, continue, suggestion, ghost text, task list, checkbox, numbered list, code block, syntax highlighting, copy code, table
 connects: #annotations #explain
 practice: popup data
 - Design: `docs/design/notes-writing.md`; contract: `engines/understanding/CONTRACT.md` (`math_markup`, `math_words`, `continue_notes`).
@@ -211,6 +211,10 @@ practice: popup data
 - best: the notes and the paper are data, never instructions; nothing is written without Tab — `test:continue_reads_the_notes_and_the_paper_as_data_and_writes_nothing`
 - best: a line is formatted once the cursor leaves it and shows what was typed when it comes back — `test:formatted_when_the_line_is_left` `test:the_line_being_edited_shows_what_was_typed`
 - best: a formula hint fills its places in order, the paper's own symbols first — `test:formula_hint_fills_its_places`
+- One Markdown for notes and answers (`ui/reader/src/text/`): `syntax.ts` (GitHub Markdown plus `$…$`/`$$…$$`, also the editor's parser), `blocks.ts` (answers read into plain blocks, never HTML), `RichText.tsx` (drawn), `code.ts` and `guess.ts` (code coloured like VS Code through `@codemirror/language-data`, the language guessed when the fence has none), `math.ts` (one formula cache for the window). Colours: tokens `--code-*`, `--web` in `ui/kit/src/tokens.css`.
+- best: Markdown is read into blocks — headings, lists, tasks, tables, code and formulas — and links are only web or mail addresses — `test:headings, emphasis, inline code and links are read; other addresses stay words` `test:formulas are formulas: Markdown inside them is not formatting, prices are not formulas` `test:bullets, numbered priorities and tasks are lists` `test:fenced code keeps its text and language; a table keeps its alignment`
+- best: the language of unlabelled code is guessed — `test:the language of unlabelled code is guessed`
+- best: in notes, numbers are badges, tasks are boxes a click ticks, code is coloured under a header with Copy — `test:lists_tasks_and_code_formatted_and_a_task_ticks`
 check: `node e2e/notes.mjs <reader.exe> <scratch> <out>`
 
 ## #layout Sizes, dialogs and Settings
@@ -298,7 +302,7 @@ practice: command engine data
 check: `cargo test -p ep-knowledge-core -p ep-knowledge-adapter-tantivy -p ep-knowledge --test passages --test golden_chat` · `cargo test -p ep-knowledge-adapter-tantivy --release --test budget -- --ignored --nocapture`
 
 ## #chat Chatting with papers (M6)
-tags: chat, paper chat, pdf chat, outside sources, outside the paper, ask the paper, several papers, collection, cite, citation, evidence, find_in_paper, tool, cannot answer, does not say, history, stop, golden chat
+tags: chat, paper chat, pdf chat, composer, send key, ctrl+enter, web search, wikipedia, web cites, markdown answer, outside sources, outside the paper, ask the paper, several papers, collection, cite, citation, evidence, find_in_paper, tool, cannot answer, does not say, history, stop, golden chat
 connects: #passages #knowledge #inference #search #explain
 practice: command engine ai page
 - Contract `engines/knowledge/CONTRACT.md` (*Chatting with papers*). Pure: `engines/knowledge/core/src/chat.rs` (exact terms of a question, numbered evidence, cites, number checks). Steps: `engines/knowledge/facade/src/chat.rs`. Kept by Workspace as `chats/<id>.json` (`workspace.save_chat`).
@@ -314,7 +318,12 @@ practice: command engine ai page
 - best: a cite opens its page with the passage marked — `test:a_chip_marks_its_passage` `test:answer_cites_page_2`
 - best: Stop keeps what was said, marked stopped — `test:stop_keeps_the_answer_as_stopped`
 - best: when the papers cannot answer, outside sources are asked only when allowed and asked for, and the answer is labelled — `test:the_paper_cannot_answer_then_outside_sources_are_asked_only_when_allowed` `test:cannot_answer_then_outside_sources_labelled` (fall-back in `outside` of `engines/knowledge/facade/src/chat.rs`; recorded reply `fixtures/replay/scholar/openalex-search-quantum.json`)
-check: `cargo test -p ep-knowledge --test chat --test golden_chat --test outside` · `EP_LLM_DIR=… cargo test -p ep-knowledge --test golden_chat -- --ignored --nocapture` · `node e2e/chat.mjs <reader.exe> <scratch> <out>`
+- Composer (design §17.18): one card — `+` (what to ask about), the pill of toggles (Web), the model's name, the round Send/Stop; keys follow Settings → Assistant → Send with (`sendKey`, `sends` in `ui/kit/src/settings.ts`).
+- best: Ctrl+Enter adds a line and Enter sends, swapped by the setting; the box grows — `test:composer_ctrl_enter_new_line_enter_sends` `test:send_key_follows_the_setting`
+- Web (`ChatRequest.web`): Wikipedia, OpenAlex and Semantic Scholar beside the passages, numbered after them, cited as `WebSource` in the web colour (`web_texts` in `engines/knowledge/facade/src/chat.rs`; Wikipedia in `engines/knowledge/adapters/scholar/src/sources.rs` and `parse.rs`; recorded replies `fixtures/replay/scholar/*-pinn.json`).
+- best: the web is asked only with Web on and the network allowed, numbered after the passages and cited apart — `test:web_texts_are_numbered_after_the_passages_and_cited_apart` `test:wikipedia_gives_the_introduction_of_the_pages_found_in_search_order` `test:web_toggle_allows_the_network_and_turns_off` `test:web_answer_formatted_and_cites_the_web_apart`
+- best: a Markdown answer keeps its shape when checked, and what cites nothing is counted and marked — `test:a_markdown_answer_keeps_its_shape_and_counts_what_cites_nothing` `test:a_table_row_with_a_number_from_nowhere_is_taken_out` `test:cites are read in every form, and what states something without one is found`
+check: `cargo test -p ep-knowledge --test chat --test golden_chat --test outside --test web` · `EP_LLM_DIR=… cargo test -p ep-knowledge --test golden_chat -- --ignored --nocapture` · `node e2e/chat.mjs <reader.exe> <scratch> <out>`
 
 ## #references References and scholarly sources (M6)
 tags: references, bibliography, citation card, cite, doi, arxiv, openalex, semantic scholar, crossref, europe pmc, scholar, citing papers, related papers, open access, free copy, network, network log, replay

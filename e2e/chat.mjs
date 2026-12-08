@@ -5,8 +5,11 @@
 // Without a model: a question in the Assistant tab ends in "not checked" with the passages found as
 // page chips; a chip opens its page and marks the passage; the chat is kept, listed and renamed; a
 // chat over all open papers keeps both.
+// The composer (§17.18): Enter sends and Ctrl+Enter adds a line, swapped by Settings → Send with; it
+// grows with its text; Web turns on (allowing the network) and off.
 // With a model (EP_LLM_DIR names a folder with a known GGUF): the answer streams, cites page 2 with a
-// chip, and Stop ends an answer that is kept as stopped.
+// chip, and Stop ends an answer that is kept as stopped; with Web on, the answer is formatted and
+// cites the web in its own colour. Scholarly sources and Wikipedia are recorded replies throughout.
 
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
@@ -48,6 +51,8 @@ async function assistant(s, n = 1) {
   return { shown, papers };
 }
 async function ask(s, q) {
+  // A question is taken only once the last one is done (Send, not Stop, in the composer).
+  await s.until(`document.querySelector(".chat-ask .chat-send.stop") ? null : true`, 30000);
   await s.js(`document.querySelector(".chat-ask textarea").focus()`);
   await s.send("Input.insertText", { text: q });
   for (const type of ["rawKeyDown", "keyUp"]) await s.send("Input.dispatchKeyEvent", { type, key: "Enter", code: "Enter", windowsVirtualKeyCode: 13 });
@@ -58,6 +63,27 @@ const lastTurn = (s, ms) =>
     `(() => { if (document.querySelector(".chat-panel .spinner")) return null; const a = [...document.querySelectorAll(".chat-turn .chat-answer")].at(-1); return a ? { status: a.dataset.status, text: a.textContent, chips: [...a.querySelectorAll(".explain-evidence .loc-chip, p .loc-chip")].map((c) => c.textContent) } : null; })()`,
     ms,
   );
+
+/** A key with modifiers (2: Ctrl); `text` types it as well (a new line in a text box). */
+async function press(s, key, modifiers = 0, text) {
+  const code = key === "Enter" ? { code: "Enter", windowsVirtualKeyCode: 13 } : { code: key, windowsVirtualKeyCode: key.toUpperCase().charCodeAt(0) };
+  await s.send("Input.dispatchKeyEvent", { type: text ? "keyDown" : "rawKeyDown", key, modifiers, ...code, ...(text ? { text } : {}) });
+  await s.send("Input.dispatchKeyEvent", { type: "keyUp", key, modifiers, ...code });
+}
+/** Settings → Assistant → Send with. */
+async function sendWith(s, value) {
+  await s.key(",", { ctrl: true });
+  await s.until(`document.querySelector(".ep-dialog .settings") ? true : null`, 5000);
+  const set = await s.js(`(() => { const row = [...document.querySelectorAll(".ep-dialog .settings-row")].find((r) => r.textContent.startsWith("Send with")); const sel = row?.querySelector("select"); if (!sel) return false; sel.value = ${JSON.stringify(value)}; sel.dispatchEvent(new Event("change", { bubbles: true })); return true; })()`);
+  await click(s, ".ep-dialog button", "Close");
+  const closed = await s.until(`document.querySelector(".ep-dialog") ? null : true`, 3000);
+  return set && closed === true;
+}
+const turns = (s) => s.js(`document.querySelectorAll(".chat-turns .chat-turn").length`);
+const box = (s) => s.js(`(() => { const t = document.querySelector(".chat-ask textarea"); return { value: t.value, height: t.getBoundingClientRect().height }; })()`);
+
+// Every scholarly source and Wikipedia answer from recorded replies: nothing reaches the network.
+process.env.EP_SCHOLAR_REPLAY = join(root, "fixtures/replay/scholar");
 
 // ---- no model ---------------------------------------------------------------------------------
 delete process.env.EP_LLM_DIR;
@@ -86,14 +112,59 @@ delete process.env.EP_LLM_DIR;
     check("chat_is_renamed", renamed?.title === "Savings", { title: renamed?.title });
     // Several papers: a new chat over all open papers.
     await click(s, '.chat-head [aria-label^="Chats"]');
-    await click(s, ".chat-head .chat-scope");
-    await click(s, '.chat-menu [role="menuitem"]', "All open papers");
+    await click(s, '.chat-ask .chat-tool[aria-label="What to ask about"]');
+    await click(s, '.chat-ask .chat-menu [role="menuitem"]', "All open papers");
     await ask(s, "Which methods are compared in these papers?");
     const several = await lastTurn(s, 15000);
     const all = await s.call("knowledge.chats", { scope: null });
     const wide = all?.find((c) => c.id !== kept?.[0]?.id);
     await s.shot("chat-several-papers.png");
     check("chat_over_several_papers", wide?.scope?.papers?.length === 2 && several?.chips.length > 0, { several, scope: wide?.scope });
+
+    // The composer: Ctrl+Enter is a new line and the box grows; Enter sends.
+    const n0 = await turns(s);
+    await s.js(`document.querySelector(".chat-ask textarea").focus()`);
+    const one = await box(s);
+    await s.send("Input.insertText", { text: "first line" });
+    await press(s, "Enter", 2);
+    await s.send("Input.insertText", { text: "second line" });
+    await sleep(100);
+    const two = await box(s);
+    const n1 = await turns(s);
+    const look = await s.js(`(() => { const a = document.querySelector(".chat-ask"); const send = a.querySelector(".chat-send"); const r = a.getBoundingClientRect(); return { radius: getComputedStyle(a).borderRadius, send: send?.getAttribute("aria-label"), round: send ? getComputedStyle(send).borderRadius : "", tools: [...a.querySelectorAll(".chat-tools > button, .chat-tools .chat-toggle")].map((b) => b.getAttribute("aria-label") || b.textContent.trim()), inside: [...a.querySelectorAll(".chat-tools *")].every((e) => { const b = e.getBoundingClientRect(); return b.width === 0 || (b.left >= r.left - 0.5 && b.right <= r.right + 0.5); }) }; })()`);
+    await s.shot("chat-composer.png");
+    await press(s, "Enter");
+    const n2 = await s.until(`document.querySelectorAll(".chat-turns .chat-turn").length > ${n1} ? document.querySelectorAll(".chat-turns .chat-turn").length : null`, 5000);
+    await lastTurn(s, 15000);
+    check("composer_ctrl_enter_new_line_enter_sends", two.value === "first line\nsecond line" && two.height > one.height && n1 === n0 && n2 === n0 + 1 && look.inside && look.send === "Send" && look.tools.includes("What to ask about") && look.tools.includes("Web"),
+      { one, two, n0, n1, n2, look },
+    );
+
+    // Settings → Send with Ctrl+Enter: Enter adds a line, Ctrl+Enter sends.
+    const set = await sendWith(s, "ctrl-enter");
+    const hint = await s.js(`document.querySelector(".chat-hint")?.textContent`);
+    await s.js(`document.querySelector(".chat-ask textarea").focus()`);
+    await s.send("Input.insertText", { text: "one" });
+    await press(s, "Enter", 0, "\r");
+    await s.send("Input.insertText", { text: "two" });
+    await sleep(100);
+    const swapped = await box(s);
+    const m1 = await turns(s);
+    await press(s, "Enter", 2);
+    const m2 = await s.until(`document.querySelectorAll(".chat-turns .chat-turn").length > ${m1} ? document.querySelectorAll(".chat-turns .chat-turn").length : null`, 5000);
+    await lastTurn(s, 15000);
+    const back = await sendWith(s, "enter");
+    check("send_key_follows_the_setting", set && back && /^Ctrl\+Enter to send/.test(hint ?? "") && swapped.value === "one\ntwo" && m2 === m1 + 1, { set, hint, swapped, m1, m2 });
+
+    // Web: on allows the network and is shown pressed; off again.
+    const netBefore = (await s.call("knowledge.network_setting", null))?.allowed;
+    await click(s, ".chat-ask .chat-toggle.web");
+    const on = await s.until(`document.querySelector(".chat-toggle.web")?.getAttribute("aria-pressed") === "true" ? true : null`, 3000);
+    const netAfter = (await s.call("knowledge.network_setting", null))?.allowed;
+    await s.shot("chat-web-on.png");
+    await click(s, ".chat-ask .chat-toggle.web");
+    const off = await s.until(`document.querySelector(".chat-toggle.web")?.getAttribute("aria-pressed") === "false" ? true : null`, 3000);
+    check("web_toggle_allows_the_network_and_turns_off", netBefore === false && on && netAfter === true && off, { netBefore, on, netAfter, off });
   } finally {
     s.app.kill();
   }
@@ -102,8 +173,6 @@ delete process.env.EP_LLM_DIR;
 // ---- with a model -----------------------------------------------------------------------------
 if (llm) {
   process.env.EP_LLM_DIR = llm;
-  // Outside sources are recorded replies: nothing reaches the network.
-  process.env.EP_SCHOLAR_REPLAY = join(root, "fixtures/replay/scholar");
   const s = await open("chat-model", 9361);
   try {
     const { papers } = await assistant(s);
@@ -118,7 +187,7 @@ if (llm) {
     await ask(s, "Explain in detail how the physics informed network is trained and what its inputs are.");
     await s.until(`document.querySelector(".chat-panel .spinner") ? true : null`, 10000);
     await sleep(1500);
-    await click(s, ".chat-ask button", "Stop");
+    await click(s, ".chat-ask .chat-send.stop");
     const stopped = await lastTurn(s, 10000);
     check("stop_keeps_the_answer_as_stopped", stopped?.status === "stopped", { stopped });
     const kept = await s.call("knowledge.chats", { scope: { papers } });
@@ -132,6 +201,15 @@ if (llm) {
     const asked = await s.call("knowledge.network_log", { limit: 50 });
     await s.shot("chat-outside.png");
     check("cannot_answer_then_outside_sources_labelled", notSaid?.status === "cannot_answer" && before === 0 && outside?.status === "outside" && /Outside the paper/.test(outside.label) && outside.sources.some((x) => /Quantum annealing/.test(x)) && asked?.some((e) => e.url.includes("search=quantum")), { notSaid: notSaid?.status, outside, asked: asked?.length });
+    // Web on: the answer is formatted Markdown and cites the web in its own colour (§17.18).
+    await click(s, ".chat-ask .chat-toggle.web");
+    await ask(s, "What is a physics-informed neural network? Answer as a short list.");
+    const webbed = await s.until(`(() => { if (document.querySelector(".chat-panel .spinner")) return null; const a = [...document.querySelectorAll(".chat-turn .chat-answer")].at(-1); if (!a) return null; const chip = a.querySelector(".web-chip"); const paper = a.querySelector(".loc-chip"); return { status: a.dataset.status, web: [...a.querySelectorAll(".web-chip")].map((c) => c.textContent), paper: !!paper, colours: chip && paper ? [getComputedStyle(chip).color, getComputedStyle(paper).color] : null, raw: /\\*\\*|^\\s*[-*] /m.test(a.querySelector(".rich-text")?.textContent ?? ""), list: !!a.querySelector(".rich-text li") }; })()`, 180000);
+    const wiki = (await s.call("knowledge.network_log", { limit: 50 }))?.some((e) => e.url.includes("wikipedia.org") && e.url.includes("physics"));
+    await s.shot("chat-web-answer.png");
+    check("web_answer_formatted_and_cites_the_web_apart", wiki && ["supported", "partly", "outside"].includes(webbed?.status) && webbed.web.some((w) => /Wikipedia/.test(w)) && !webbed.raw && (!webbed.colours || webbed.colours[0] !== webbed.colours[1]),
+      { wiki, webbed },
+    );
   } finally {
     s.app.kill();
   }

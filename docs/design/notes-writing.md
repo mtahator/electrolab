@@ -56,3 +56,13 @@ Inside `$…$` (and `$$…$$`), typing `\` and a letter opens a short list; `Ctr
 | Paper symbols | definitions turned into LaTeX (`ρ`→`\rho`, `T_in`→`T_{in}`, `ṁ`→`\dot{m}`); first definition wins; at most 200 | symbols are the paper's own words with their page |
 | Continue (`facade/tests/notes.rs`, Replay) | notes and passages are in the data section; chips are those of passages given; empty notes → `nothing_to_continue`; length limit honoured | the paper is data, never instructions |
 | Editor (UI tests) | the formatted view of a line and of a formula when the notebook loses focus; hints filter; a kept suggestion is one undo step | nothing is written into notes without `Tab` |
+
+## 6. Lists, tasks and code (added 2026-12-08)
+
+Notes and the Assistant's answers share one Markdown (design-language §17.18); in the notebook it is shown formatted while typing, the line being edited showing what was typed:
+
+- `- ` / `* ` lines are bullets; `1. ` lines show their number in a small tinted badge (priorities); `- [ ] ` and `- [x] ` show a check box, and a click on it ticks or unticks the line (one change, undone with Ctrl+Z).
+- `` `code` `` is monospace on a tinted pill.
+- A fenced block (```` ```python ```` … ```` ``` ````) is a tinted block in the code font, coloured by its language like VS Code (Light Modern / Dark Modern, tokens `--code-*`); its first line shows the language and a **Copy** button that copies the code without the fences.
+- Formulas inside code are not formulas, and Markdown inside formulas is not formatting (the parser knows `$…$` and `$$…$$`, `ui/reader/src/text/syntax.ts`).
+- Tables (GitHub style) keep their pipes while edited and are aligned in a monospace grid.

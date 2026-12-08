@@ -107,7 +107,15 @@ fn gather(dir: &Path, wanted: &dyn Fn(&Path) -> bool, out: &mut String) {
 /// All code in which a test can be defined.
 pub fn all_code(root: &Path) -> String {
     let mut code = String::new();
-    for d in ["engines", "foundation", "hosts", "xtask", "e2e"] {
+    for d in [
+        "engines",
+        "foundation",
+        "hosts",
+        "xtask",
+        "e2e",
+        "ui/reader/tests",
+        "ui/kit/tests",
+    ] {
         gather(
             &root.join(d),
             &|p| p.extension().is_some_and(|x| x == "rs" || x == "mjs"),
@@ -128,9 +136,12 @@ pub fn all_contracts(root: &Path) -> String {
     text
 }
 
-/// Whether a test of this name is defined (`fn name` in Rust, `check("name"` end to end).
+/// Whether a test of this name is defined (`fn name` in Rust, `check("name"` end to end,
+/// `test("name"` in the interface's Node tests).
 pub fn has_test(code: &str, name: &str) -> bool {
-    code.contains(&format!("fn {name}(")) || code.contains(&format!("check(\"{name}\""))
+    code.contains(&format!("fn {name}("))
+        || code.contains(&format!("check(\"{name}\""))
+        || code.contains(&format!("test(\"{name}\""))
 }
 
 /// Topics one of whose paths holds a changed file.
