@@ -5,6 +5,7 @@ import { test } from "node:test";
 
 import { citeNumbers, plainText, toBlocks, uncited } from "../src/text/blocks.ts";
 import { guessLanguage } from "../src/text/guess.ts";
+import { HELP, HELP_GROUPS, findHelp } from "../src/notes/help.ts";
 
 test("headings, emphasis, inline code and links are read; other addresses stay words", () => {
   const b = toBlocks("## Results\n\nThe **loss** is *small*, see `train.py` and [the site](https://example.org) or [this](javascript:alert(1)).");
@@ -78,4 +79,22 @@ test("the language of unlabelled code is guessed", () => {
   assert.equal(guessLanguage("pip install numpy\ncd build && make"), "shell");
   assert.equal(guessLanguage("\\begin{equation} x \\end{equation}"), "latex");
   assert.equal(guessLanguage("just some words"), "");
+});
+
+test("the writing help: every group has rows and every example is read as the block it names", () => {
+  for (const g of HELP_GROUPS) assert.ok(HELP.some((r) => r.group === g), g);
+  for (const r of HELP.filter((x) => x.kind === "md")) {
+    const blocks = toBlocks(r.type);
+    assert.equal(blocks[0]?.t, r.block, r.name);
+  }
+  const tasks = toBlocks(HELP.find((r) => r.name === "Tasks").type)[0];
+  assert.deepEqual(tasks.items.map((i) => i.task), [false, true]);
+});
+
+test("the writing help is found by name, explanation and what is typed", () => {
+  assert.ok(findHelp("table").some((r) => r.name === "Table"));
+  assert.ok(findHelp("ctrl+j").some((r) => r.name === "Continue writing"));
+  assert.ok(findHelp("tick box").some((r) => r.name === "Tasks"));
+  assert.equal(findHelp("").length, HELP.length);
+  assert.equal(findHelp("zzzz nothing").length, 0);
 });

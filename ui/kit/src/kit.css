@@ -322,6 +322,10 @@ textarea.ep-input {
 /* Status line -------------------------------------------------------------------------------- */
 .ep-status {
   display: flex;
+  /* Never wider than the window: the left side gives way (its text with "…"). */
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-4);
@@ -344,6 +348,10 @@ textarea.ep-input {
 /* Long status text gives way first, with "…"; the right side (page, zoom) keeps its size. */
 .ep-status-side:first-child {
   flex: 1 1 auto;
+}
+
+.ep-status-side:last-child {
+  flex: none;
 }
 
 .ep-status-side:last-child > .ep-status-item {

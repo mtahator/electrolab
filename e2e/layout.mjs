@@ -51,7 +51,7 @@ const selectWords = () =>
 
 // covers: App.tsx (menus, model question, address, confirm), shell/Settings.tsx, shell/LanguageModels.tsx, shell/Print.tsx, shell/Overlays.tsx (palette, shortcuts, address)
 // covers: shell/BrainMark.tsx, shell/LibraryView.tsx, shell/LibraryFolders.tsx, shell/SortSheet.tsx, shell/AskView.tsx, shell/SummarySheet.tsx, shell/SidePanel.tsx, assistant/ExplainCard.tsx, annotations/SelectionBar.tsx, annotations/ToolRail.tsx, annotations/Editor.tsx, annotations/AnnotationLayer.tsx
-// covers: annotations/AnnotationsPanel.tsx, history/HistoryPanel.tsx, intel/Peek.tsx, intel/TableView.tsx, intel/PageLinks.tsx, notes/NotesPanel.tsx, assistant/ChatPanel.tsx, intel/TermPeek.tsx, viewer/Viewer.tsx, annotations/MarginNotes.tsx
+// covers: annotations/AnnotationsPanel.tsx, history/HistoryPanel.tsx, intel/Peek.tsx, intel/TableView.tsx, intel/PageLinks.tsx, notes/NotesPanel.tsx, notes/NotesVersions.tsx, notes/NotesHelp.tsx, assistant/ChatPanel.tsx, intel/TermPeek.tsx, viewer/Viewer.tsx, annotations/MarginNotes.tsx
 /** Parts of the interface: open it (true when it is there), close it. */
 const PARTS = {
   reading: { open: () => has(".pane.focused img.page-canvas") },
@@ -62,6 +62,8 @@ const PARTS = {
     ]),
   ),
   notes: { open: async () => (await bar("Notes"), has(".side.right, aside[aria-label*='otes']")), close: () => bar("Notes") },
+  notes_versions: { open: async () => (await bar("Notes"), await click('.side.right .notes-actions [aria-label="Earlier versions"]'), has(".side.right .nv")), close: () => bar("Notes") },
+  notes_help: { open: async () => (await bar("Notes"), await click('.side.right .notes-actions [aria-label="Writing help"]'), has(".ep-dialog .nh")), close: async () => (await escape(), await bar("Notes")) },
   assistant: { open: async () => (await bar("Notes"), await click('.side.right [role="tab"][aria-label^="Assistant"]'), has(".chat-panel .chat-ask textarea")), keep: true },
   chat_list: {
     open: async () => (await click('.chat-head [aria-label^="Chats"]'), has(".chat-list")),
@@ -214,7 +216,7 @@ try {
         check("controls_do_not_touch", m.touching?.length === 0, { id, touching: m.touching });
         if (size !== "90" && (w === 800 || (w === 1400 && size === "100"))) await s.shot(`layout-${name}-${w}-${size}.png`);
         await part.close?.();
-        if (["settings", "shortcuts", "print", "model_question", "address", "suggested_folders", "paper_summary"].includes(name)) await gone(".ep-dialog");
+        if (["settings", "notes_help", "shortcuts", "print", "model_question", "address", "suggested_folders", "paper_summary"].includes(name)) await gone(".ep-dialog");
         await sleep(120);
       }
     }

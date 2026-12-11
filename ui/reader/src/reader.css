@@ -4037,3 +4037,167 @@ body,
 .nv-none p {
   margin: 0 0 var(--space-1);
 }
+
+/* Writing help of the notes (notes-writing §8) ---------------------------------------------- */
+.nh {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-height: 0;
+}
+
+.nh-find {
+  width: 100%;
+}
+
+/* The dialog body scrolls; the search stays on top of it. */
+.nh > .nh-find {
+  position: sticky;
+  top: calc(-1 * var(--space-1));
+  z-index: 2;
+  box-shadow: 0 0 0 var(--space-1) var(--bg);
+}
+
+
+.nh-group + .nh-group {
+  margin-top: var(--space-4);
+}
+
+.nh-group-name {
+  position: sticky;
+  top: calc(var(--control-h) + var(--space-1));
+  z-index: 1;
+  margin: 0;
+  padding: var(--space-1) 0;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--fg-muted);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.nh-group ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.nh-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1.2fr) minmax(0, 1fr);
+  gap: var(--space-3);
+  align-items: start;
+  padding: var(--space-3) 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.nh-what {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.nh-name {
+  font-weight: 600;
+}
+
+.nh-about {
+  color: var(--fg-muted);
+  font-size: var(--text-sm);
+}
+
+.nh-type,
+.nh-looks {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.nh-label {
+  color: var(--fg-muted);
+  font-size: var(--text-xs);
+}
+
+.nh-code {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-1);
+  padding: var(--space-1) var(--space-1) var(--space-1) var(--space-2);
+  border-radius: var(--radius);
+  background: var(--code-bg);
+  color: var(--code-fg);
+}
+
+.nh-code pre {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  padding: 3px 0;
+  overflow-x: auto;
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.nh-drawn {
+  min-width: 0;
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg);
+  font-size: var(--text-sm);
+  overflow-x: auto;
+}
+
+.nh-drawn .rich-text > :first-child {
+  margin-top: 0;
+}
+
+.nh-drawn .rich-text > :last-child {
+  margin-bottom: 0;
+}
+
+.nh-type-keys {
+  grid-column: 2 / 4;
+  align-self: center;
+}
+
+.nh-keys {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  align-items: center;
+}
+
+.nh-kbd {
+  min-width: 1.8em;
+  padding: 1px var(--space-2);
+  border: 1px solid var(--border);
+  border-bottom-width: 2px;
+  border-radius: var(--radius);
+  background: var(--bg-sunken);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  text-align: center;
+}
+
+.nh-none {
+  padding: var(--space-4) 0;
+  text-align: center;
+}
+
+/* Narrow windows: the three columns stack. */
+@media (width < 760px) {
+  .nh-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .nh-type-keys {
+    grid-column: auto;
+  }
+}

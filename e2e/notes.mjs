@@ -6,7 +6,7 @@
 // once the cursor leaves their line (formulas drawn as MathML); a formula hint shows after a
 // backslash inside `$…$` and fills in its places. Numbered items show badges, tasks show boxes a
 // click ticks, inline code is a pill and a fenced block is coloured under a header with Copy
-// (§6). Earlier versions are listed by day, opened formatted and restored (§7). Continue (Ctrl+J): without a model it says what
+// (§6). F1 opens the writing help, which finds and draws commands (§8). Earlier versions are listed by day, opened formatted and restored (§7). Continue (Ctrl+J): without a model it says what
 // is missing and writes nothing; with a model (EP_LLM_DIR) the suggestion streams in grey, Esc
 // drops it, Tab keeps it with a chip to the paper.
 
@@ -137,6 +137,16 @@ delete process.env.EP_LLM_DIR;
     await sleep(1200);
     const ticked = await doc(s);
     check("lists_tasks_and_code_formatted_and_a_task_ticks", lists.badges.join() === "1,2" && lists.tasks === 2 && lists.pill === "pip install" && /python/.test(lists.head ?? "") && /Copy/.test(lists.head ?? "") && lists.coloured.some((c) => /tok-number|tok-comment/.test(c)) && lists.codeLines === 3 && /- \[x\] Read the paper/.test(ticked ?? ""), { lists, ticked: ticked?.slice(-140) });
+
+    // Writing help (§8): F1 in the notes opens it; a search finds the table, drawn as a table.
+    await press(s, "F1");
+    const helpOpen = await s.until(`document.querySelectorAll(".nh-row").length > 15 ? document.querySelectorAll(".nh-row").length : null`, 5000);
+    await s.shot("notes-help.png");
+    await type(s, "table");
+    const helped = await s.until(`(() => { const r = [...document.querySelectorAll(".nh-row")]; return r.length && r.length < 5 ? { rows: r.map((x) => x.querySelector(".nh-name").textContent), drawn: !!document.querySelector(".nh-drawn .rt-table"), focused: document.activeElement?.classList.contains("nh-find") } : null; })()`, 5000);
+    await press(s, "Escape");
+    const helpClosed = await s.until(`document.querySelector(".nh") ? null : true`, 3000);
+    check("writing_help_opens_with_f1_finds_and_draws_examples", helpOpen > 15 && helped?.rows.includes("Table") && helped.drawn && helped.focused && helpClosed === true, { helpOpen, helped });
 
     // Earlier versions (§7): a minute later more words make a second version; the view lists
     // both under Today as plain words, opens one formatted, and Restore brings it back.

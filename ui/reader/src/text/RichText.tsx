@@ -16,6 +16,8 @@ export interface RichTextProps {
   cite?: (ns: number[]) => JSX.Element;
   /** Marks paragraphs and list items that cite nothing (answers). */
   markUncited?: boolean;
+  /** Drawn only, nothing to press (examples, as in the writing help): no Copy buttons. */
+  still?: boolean;
   class?: string;
 }
 
@@ -46,7 +48,7 @@ function Formula(p: { latex: string; display: boolean }): JSX.Element {
   );
 }
 
-function CodeBlock(p: { lang: string; text: string }): JSX.Element {
+function CodeBlock(p: { lang: string; text: string; still?: boolean }): JSX.Element {
   const lang = createMemo(() => languageOf(p.lang, p.text));
   const [runs] = createResource(
     () => [lang(), p.text] as const,
@@ -56,7 +58,9 @@ function CodeBlock(p: { lang: string; text: string }): JSX.Element {
     <figure class="rt-code">
       <figcaption class="rt-code-head">
         <span class="rt-code-lang">{lang()?.name ?? (p.lang || t("text.code"))}</span>
-        <IconButton icon="copy" size="sm" label={t("text.copy_code")} onClick={() => copyText(p.text)} />
+        <Show when={!p.still}>
+          <IconButton icon="copy" size="sm" label={t("text.copy_code")} onClick={() => copyText(p.text)} />
+        </Show>
       </figcaption>
       <pre class="rt-pre" tabindex="0">
         <code>
@@ -100,9 +104,11 @@ export function RichText(props: RichTextProps): JSX.Element {
           </Match>
           <Match when={x.t === "code" && x}>
             {(v) => (
-              <button type="button" class="rt-inline-code" data-tip={t("text.click_to_copy")} onClick={() => copyText(v().text)}>
-                {v().text}
-              </button>
+              <Show when={!props.still} fallback={<code class="rt-inline-code">{v().text}</code>}>
+                <button type="button" class="rt-inline-code" data-tip={t("text.click_to_copy")} onClick={() => copyText(v().text)}>
+                  {v().text}
+                </button>
+              </Show>
             )}
           </Match>
           <Match when={x.t === "math" && x}>{(v) => <Formula latex={v().latex} display={v().display} />}</Match>
@@ -185,7 +191,7 @@ export function RichText(props: RichTextProps): JSX.Element {
               </blockquote>
             )}
           </Match>
-          <Match when={b.t === "code" && b}>{(v) => <CodeBlock lang={v().lang} text={v().text} />}</Match>
+          <Match when={b.t === "code" && b}>{(v) => <CodeBlock lang={v().lang} text={v().text} still={props.still} />}</Match>
           <Match when={b.t === "math" && b}>
             {(v) => (
               <div class="rt-display">

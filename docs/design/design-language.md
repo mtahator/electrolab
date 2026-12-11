@@ -217,6 +217,7 @@ Rules:
 | Chats; rename a chat | `messages-square`; `pencil` | — |
 | Leaves the device (outside sources, network log) | `cloud` | — |
 | Web beside the papers (Assistant's Web toggle, web cites) | `globe` | — |
+| Help on what can be written (Notes tab) | `circle-help` | F1 |
 | Send a message | `arrow-up` | Enter or Ctrl+Enter (Settings) |
 | References panel; copy citation | `quote` | — |
 | Papers citing it; related papers | `arrow-up-right`; `network` | — |

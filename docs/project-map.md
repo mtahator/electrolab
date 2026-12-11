@@ -201,7 +201,7 @@ practice: popup data
 check: `node e2e/annotations.mjs <reader.exe> <scratch> <out>`
 
 ## #notes-writing Writing notes: formatting, formulas, hints, Continue
-tags: notes, markdown, notes history, earlier versions, restore, formula, math, latex, mathml, hint, autocomplete, continue, suggestion, ghost text, task list, checkbox, numbered list, code block, syntax highlighting, copy code, table
+tags: notes, markdown, writing help, cheat sheet, notes history, earlier versions, restore, formula, math, latex, mathml, hint, autocomplete, continue, suggestion, ghost text, task list, checkbox, numbered list, code block, syntax highlighting, copy code, table
 connects: #annotations #explain
 practice: popup data
 - Design: `docs/design/notes-writing.md`; contract: `engines/understanding/CONTRACT.md` (`math_markup`, `math_words`, `continue_notes`).
@@ -217,6 +217,8 @@ practice: popup data
 - best: in notes, numbers are badges, tasks are boxes a click ticks, code is coloured under a header with Copy — `test:lists_tasks_and_code_formatted_and_a_task_ticks`
 - Earlier versions: `ui/reader/src/notes/NotesVersions.tsx` (a view of the Notes tab, notes-writing §7); `workspace.notes_version` reads one before it is restored.
 - best: earlier versions are listed by day in plain words, opened formatted and restored as a new version — `test:earlier_versions_listed_by_day_opened_and_restored` `test:paper_notes_save_history_restore_and_restart`
+- Writing help: `ui/reader/src/notes/help.ts` (every command, as data) and `ui/reader/src/notes/NotesHelp.tsx` (the dialog, notes-writing §8).
+- best: the help lists every command with what to type and how it looks, drawn by the same engine, and finds them by words — `test:the writing help: every group has rows and every example is read as the block it names` `test:the writing help is found by name, explanation and what is typed` `test:writing_help_opens_with_f1_finds_and_draws_examples`
 check: `node e2e/notes.mjs <reader.exe> <scratch> <out>`
 
 ## #layout Sizes, dialogs and Settings

@@ -82,3 +82,17 @@ The History button of the Notes tab used to open a menu of `time · first 80 cha
 |---|---|---|
 | `workspace.notes_version` (`facade/tests/library.rs`) | an earlier version's text and time; an unknown version is `not_found` | read only; nothing changes until Restore |
 | Versions view (`ui/reader/src/notes/NotesVersions.tsx`) | checked in the built app (rows, open, restore, back) | tokens and components of the kit only; one line per row, never wrapping into the next |
+
+## 8. Help: what can be written (added 2026-12-11)
+
+A **?** button (`circle-help`, *Writing help*, also `F1` while writing) in the Notes tab's actions opens a dialog (kit `Dialog`, large) that lists every command of the notebook, so nothing has to be remembered:
+
+- **Find:** a search field at the top (focused) filters by name, words of the explanation and what is typed (`table`, `$`, `Ctrl+J`); groups with nothing left are hidden, and *Nothing matches* says so.
+- **Groups:** Text (heading, bold, italic, strike-through, link, quote, line), Lists (bullets, numbered priorities, tasks), Code (inline, block with language), Formulas (inline, display, hints after `\`, the paper's symbols), Tables, Places in the paper (chips), Keys (Continue `Ctrl+J`, keep `Tab`, drop `Esc`, margin view `Ctrl+Shift+M`, open notes `Ctrl+Shift+N`, undo `Ctrl+Z`, earlier versions).
+- **One row per command:** its name and one sentence; **Type** — what to write, monospace on the code tint, with **Copy**; **Looks like** — the example drawn by the shared text engine (RichText), so the help shows exactly what the notebook shows. Keys show as key caps instead of a drawing.
+- The help is data (`ui/reader/src/notes/help.ts`): one list, read by the dialog and its tests; adding a command to the editor adds a row there.
+
+| Part | Tests (new) | Best practice |
+|---|---|---|
+| `help.ts` (`ui/reader/tests/text.test.mjs`) | every group has rows; every Markdown example is read by the text engine into the block it names; the search finds by name, explanation and typed text | the help says only what the editor does |
+| Dialog | checked in the built app (search, copy, drawn examples) | kit `Dialog`, tokens only; Esc closes |
