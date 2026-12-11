@@ -21,7 +21,7 @@ pub use notes::*;
 pub use provenance::*;
 
 /// Contract version; experimental until a second host uses it (Draft 2.2 §8.3).
-pub const VERSION: &str = "0.8.0";
+pub const VERSION: &str = "0.9.0";
 
 /// Project folder format written by this version (ADR-010).
 pub const PROJECT_FORMAT: u32 = 1;
@@ -122,6 +122,8 @@ pub mod commands {
     pub const SAVE_NOTES: &str = "workspace.save_notes";
     /// Earlier versions of a paper's notebook.
     pub const NOTES_HISTORY: &str = "workspace.notes_history";
+    /// Read one earlier version of a paper's notebook.
+    pub const NOTES_VERSION: &str = "workspace.notes_version";
     /// Bring back an earlier version of a paper's notebook.
     pub const RESTORE_NOTES: &str = "workspace.restore_notes";
 }

@@ -22,7 +22,8 @@ All experimental. Errors are `CommandError::Failed { kind }` with the kinds belo
 | `workspace.set_paper_file` | `{ id, file }` → `Paper` (a new version of the managed copy, already in the blob store, e.g. from `document.annotate`; the previous version is kept and listed in `paper_version`) | create |
 | `workspace.get_notes` | `{ paper }` → `PaperNotes { paper, text, version, modified_ms? }` (empty, version 0, when nothing was written) | read |
 | `workspace.save_notes` | `{ paper, text, base_version? }` → `PaperNotes` (a new version; refused with `conflict` when `base_version` is given and the notes moved on) | create |
-| `workspace.notes_history` | `{ paper }` → `[NotesVersion { version, saved_ms, chars, preview }]`, newest first (one entry per minute of editing, at most 200) | read |
+| `workspace.notes_history` | `{ paper }` → `[NotesVersion { version, saved_ms, chars, preview, changed }]`, newest first (`preview` the start of the text with its lines, `changed` the first line not in the version before) (one entry per minute of editing, at most 200) | read |
+| `workspace.notes_version` | `{ paper, version }` → `PaperNotes` (the text of one earlier version, `modified_ms` when it was saved; `not_found` when it is no longer kept) | read |
 | `workspace.restore_notes` | `{ paper, version }` → `PaperNotes` (the old text as a new version) | create |
 | `workspace.set_paper_metadata` | `{ id, title?, authors?, doi?, pages?, source }` → `Paper` (also used to rename: `title`, `source: "user"`) | create |
 | `workspace.remove_paper` | `{ id }` → `null`: the paper leaves the library at once (lists no longer show it); it can be brought back with `restore_paper` until the library is next opened, when removed papers and their managed copies are deleted for good | create (undoable) |
@@ -81,6 +82,7 @@ The same facts are appended to the project's event log; opening a project also m
 - Conformance suite: `engines/workspace/facade/tests/conformance.rs` (through the bus).
 
 ## Changelog
+- 0.9.0 (2026-12-11): `notes_version`, to read an earlier version of the notes before restoring it.
 - 0.8.0 (2026-12-08): references, chats and provenance kept with the library (M6).
 - 0.7.0 (2026-11-25): `save_figures`, `get_figures`.
 - 0.6.0 (2026-11-24): `save_digest`, `get_digests`.

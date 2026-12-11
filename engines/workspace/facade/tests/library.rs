@@ -476,7 +476,28 @@ async fn paper_notes_save_history_restore_and_restart() {
         .unwrap();
     assert_eq!(hist[0].version, 5);
     assert_eq!(hist[1].version, 4, "the version before the restore is kept");
-    assert!(hist[0].preview.starts_with("# Notes First idea"));
+    assert!(hist[0].preview.starts_with("# Notes\n\nFirst idea"));
+    // Each entry says what was written then: the restored line is new against "Rewritten".
+    assert_eq!(hist[0].changed, "# Notes");
+    assert_eq!(hist[1].changed, "Rewritten");
+
+    // One earlier version can be read before restoring it; nothing changes.
+    let old: PaperNotes = call(
+        &e.bus,
+        "workspace.notes_version",
+        json!({ "paper": p.id, "version": 4 }),
+    )
+    .await
+    .unwrap();
+    assert_eq!((old.version, old.text.as_str()), (4, "Rewritten"));
+    assert_eq!(old.modified_ms, Some(hist[1].saved_ms));
+    let gone = call::<PaperNotes>(
+        &e.bus,
+        "workspace.notes_version",
+        json!({ "paper": p.id, "version": 99 }),
+    )
+    .await;
+    assert!(format!("{gone:?}").contains("not_found"), "{gone:?}");
 
     // After a restart the notebook is there.
     drop(e);

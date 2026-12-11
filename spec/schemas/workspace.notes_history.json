@@ -27,6 +27,11 @@
       "NotesVersion": {
         "description": "One point in a notebook's history.",
         "properties": {
+          "changed": {
+            "default": "",
+            "description": "The first line that is not in the version before (the first line for the oldest; empty\nwhen text was only taken out), so each entry says what was written then.",
+            "type": "string"
+          },
           "chars": {
             "description": "Length in characters.",
             "format": "uint64",
@@ -34,7 +39,7 @@
             "type": "integer"
           },
           "preview": {
-            "description": "The first words, for the history list.",
+            "description": "The start of the text (up to 200 characters, its lines kept), for the history list.",
             "type": "string"
           },
           "saved_ms": {

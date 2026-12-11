@@ -207,6 +207,8 @@ export interface Commands {
   "workspace.move_collection": { input: T.MoveCollection; output: T.Collection };
   /** Earlier versions of a paper's notebook */
   "workspace.notes_history": { input: T.PaperInput; output: T.NotesVersion[] };
+  /** Read one earlier version of a paper's notebook */
+  "workspace.notes_version": { input: T.RestoreNotes; output: T.PaperNotes };
   /** Open the default library, creating it on first run */
   "workspace.open_default_library": { input: null; output: T.ProjectInfo };
   /** Open a library or project folder */

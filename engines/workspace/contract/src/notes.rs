@@ -45,11 +45,15 @@ pub struct NotesVersion {
     pub saved_ms: i64,
     /// Length in characters.
     pub chars: u64,
-    /// The first words, for the history list.
+    /// The start of the text (up to 200 characters, its lines kept), for the history list.
     pub preview: String,
+    /// The first line that is not in the version before (the first line for the oldest; empty
+    /// when text was only taken out), so each entry says what was written then.
+    #[serde(default)]
+    pub changed: String,
 }
 
-/// Input of `workspace.restore_notes`: bring back an earlier version (saved as a new version, so
+/// Input of `workspace.notes_version` and `workspace.restore_notes`. Restore brings back an earlier version (saved as a new version, so
 /// restoring can itself be undone by restoring again).
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 pub struct RestoreNotes {

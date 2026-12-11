@@ -9,7 +9,7 @@
       }
     },
     "$schema": "https://json-schema.org/draft/2020-12/schema",
-    "description": "Input of `workspace.restore_notes`: bring back an earlier version (saved as a new version, so\nrestoring can itself be undone by restoring again).",
+    "description": "Input of `workspace.notes_version` and `workspace.restore_notes`. Restore brings back an earlier version (saved as a new version, so\nrestoring can itself be undone by restoring again).",
     "properties": {
       "paper": {
         "$ref": "#/$defs/PaperId",

@@ -66,3 +66,19 @@ Notes and the Assistant's answers share one Markdown (design-language §17.18); 
 - A fenced block (```` ```python ```` … ```` ``` ````) is a tinted block in the code font, coloured by its language like VS Code (Light Modern / Dark Modern, tokens `--code-*`); its first line shows the language and a **Copy** button that copies the code without the fences.
 - Formulas inside code are not formulas, and Markdown inside formulas is not formatting (the parser knows `$…$` and `$$…$$`, `ui/reader/src/text/syntax.ts`).
 - Tables (GitHub style) keep their pipes while edited and are aligned in a monospace grid.
+
+## 7. Earlier versions (added 2026-12-11)
+
+The History button of the Notes tab used to open a menu of `time · first 80 characters`: raw Markdown (`> `, `#`), long lines wrapping into the next row, the same minute twice, *(empty)* in brackets, and no way to see a version before restoring it. It is now a view of the Notes tab itself, built like the History panel (design-language §17.17):
+
+- **Head:** Back (arrow, *Back to notes*, also Esc), the title *Earlier versions* and the count (*12 versions*).
+- **Days:** versions are grouped under *Today*, *Yesterday* or the date (`9 Dec`), newest first.
+- **One row per version:** the time (`19:52`, tabular figures) in a fixed column; one line saying what was written then — the first line not in the version before (`changed`; the oldest shows how the notes began, a version that only took text out says *Text taken out*) — as plain words (Markdown taken out by the shared text engine), cut with "…"; below, small and muted, the length and the change from the version before (*1 240 characters · +120*). The version now in the notebook is marked **Current**; empty notes read *Empty notes* in muted italics, not *(empty)*.
+- **Open a version:** a click (or Enter) opens it under its row, formatted as in the notebook (RichText, read-only, at most 40 % of the panel's height, scrolling), with **Restore this version** (primary) and **Close**. The current version shows no Restore. A restore saves the old text as a new version, so it can be undone by restoring again (toast as before), and the view returns to the notebook.
+- **States:** a skeleton while loading; *No earlier versions yet* with a line on how versions are kept (one per minute of writing, the last 200).
+- Command `workspace.notes_version { paper, version }` → `PaperNotes` (the text of one version, `modified_ms` its save time), read permission; Workspace contract 0.9.0.
+
+| Part | Tests (new) | Best practice |
+|---|---|---|
+| `workspace.notes_version` (`facade/tests/library.rs`) | an earlier version's text and time; an unknown version is `not_found` | read only; nothing changes until Restore |
+| Versions view (`ui/reader/src/notes/NotesVersions.tsx`) | checked in the built app (rows, open, restore, back) | tokens and components of the kit only; one line per row, never wrapping into the next |

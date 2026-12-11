@@ -19,13 +19,48 @@ const HISTORY: i64 = 200;
 /// Saves closer together than this replace the newest history entry instead of adding one.
 const COALESCE_MS: i64 = 60_000;
 
-fn preview(text: &str) -> String {
-    let flat: String = text.split_whitespace().collect::<Vec<_>>().join(" ");
-    let mut out: String = flat.chars().take(80).collect();
-    if flat.chars().count() > 80 {
+/// Characters in a history preview.
+const PREVIEW: usize = 200;
+/// Characters in the changed line of a history entry.
+const CHANGED: usize = 160;
+
+fn cut(s: &str, n: usize) -> String {
+    let mut out: String = s.chars().take(n).collect();
+    if s.chars().count() > n {
         out.push('…');
     }
     out
+}
+
+/// The start of the text with its lines (blank runs made one), spaces inside a line made one.
+fn preview(text: &str) -> String {
+    let mut lines: Vec<String> = vec![];
+    for l in text.lines() {
+        let l = l.split_whitespace().collect::<Vec<_>>().join(" ");
+        if l.is_empty() && lines.last().is_none_or(String::is_empty) {
+            continue;
+        }
+        lines.push(l);
+    }
+    cut(lines.join("\n").trim_end(), PREVIEW)
+}
+
+/// A line that says something: not empty, not only a fence of code or formula.
+fn telling(l: &str) -> bool {
+    let l = l.trim();
+    !l.is_empty() && !l.starts_with("```") && !l.starts_with("~~~") && l != "$$"
+}
+
+/// The first telling line of `text` not in `older` (all of `text` is new when there is none).
+fn changed(text: &str, older: Option<&str>) -> String {
+    let old: std::collections::HashSet<&str> = older
+        .map(|o| o.lines().map(str::trim).collect())
+        .unwrap_or_default();
+    text.lines()
+        .map(str::trim)
+        .find(|l| telling(l) && !old.contains(l))
+        .map(|l| cut(l, CHANGED))
+        .unwrap_or_default()
 }
 
 fn current(c: &rusqlite::Connection, paper: PaperId) -> rusqlite::Result<PaperNotes> {
@@ -190,18 +225,55 @@ impl Workspace {
                 let mut st = c.prepare(
                     "SELECT version, saved_ms, text FROM paper_note_version WHERE paper = ?1 ORDER BY version DESC",
                 )?;
-                st.query_map([i.paper.to_string()], |r| {
-                    let text: String = r.get(2)?;
-                    Ok(NotesVersion {
-                        version: u64::try_from(r.get::<_, i64>(0)?).unwrap_or(0),
-                        saved_ms: r.get(1)?,
+                let rows = st
+                    .query_map([i.paper.to_string()], |r| {
+                        Ok((r.get::<_, i64>(0)?, r.get::<_, i64>(1)?, r.get::<_, String>(2)?))
+                    })?
+                    .collect::<rusqlite::Result<Vec<_>>>()?;
+                Ok(rows
+                    .iter()
+                    .enumerate()
+                    .map(|(n, (version, saved, text))| NotesVersion {
+                        version: u64::try_from(*version).unwrap_or(0),
+                        saved_ms: *saved,
                         chars: u64::try_from(text.chars().count()).unwrap_or(0),
-                        preview: preview(&text),
+                        preview: preview(text),
+                        changed: changed(text, rows.get(n + 1).map(|r| r.2.as_str())),
                     })
-                })?
-                .collect::<rusqlite::Result<Vec<_>>>()
+                    .collect())
             })
             .map_err(sql_err)
+    }
+
+    pub(crate) async fn notes_version(
+        self: Arc<Self>,
+        _cx: Cx,
+        i: RestoreNotes,
+    ) -> Result<PaperNotes, CommandError> {
+        let found: Option<(String, i64)> = self
+            .require()?
+            .db
+            .read(|c| {
+                c.query_row(
+                    "SELECT text, saved_ms FROM paper_note_version WHERE paper = ?1 AND version = ?2",
+                    params![i.paper.to_string(), i64::try_from(i.version).unwrap_or(-1)],
+                    |r| Ok((r.get(0)?, r.get(1)?)),
+                )
+                .optional()
+            })
+            .map_err(sql_err)?;
+        let (text, saved) = found.ok_or_else(|| {
+            CommandError::failed(
+                errors::NOT_FOUND,
+                format!("version {} of the notes", i.version),
+            )
+        })?;
+        Ok(PaperNotes {
+            paper: i.paper,
+            text,
+            version: i.version,
+            modified_ms: Some(saved),
+        })
     }
 
     pub(crate) async fn restore_notes(
@@ -255,11 +327,25 @@ impl Workspace {
 
 #[cfg(test)]
 mod tests {
-    use super::preview;
+    use super::{changed, preview};
 
     #[test]
-    fn preview_is_short_and_flat() {
-        assert_eq!(preview("# Title\n\nsome   text"), "# Title some text");
-        assert!(preview(&"word ".repeat(40)).ends_with('…'));
+    fn preview_is_short_and_keeps_its_lines() {
+        assert_eq!(
+            preview("# Title\n\n\n\nsome   text\n"),
+            "# Title\n\nsome text"
+        );
+        assert!(preview(&"word ".repeat(60)).ends_with('…'));
+    }
+
+    #[test]
+    fn changed_is_the_first_new_line_that_says_something() {
+        let old = "# Notes\n\nFirst idea";
+        assert_eq!(
+            changed("# Notes\n\nFirst idea\n```python\nx = 1\n```", Some(old)),
+            "x = 1"
+        );
+        assert_eq!(changed("# Notes", Some(old)), "", "only taken out");
+        assert_eq!(changed(old, None), "# Notes");
     }
 }

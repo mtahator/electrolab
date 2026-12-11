@@ -6,7 +6,7 @@
 // once the cursor leaves their line (formulas drawn as MathML); a formula hint shows after a
 // backslash inside `$…$` and fills in its places. Numbered items show badges, tasks show boxes a
 // click ticks, inline code is a pill and a fenced block is coloured under a header with Copy
-// (§6). Continue (Ctrl+J): without a model it says what
+// (§6). Earlier versions are listed by day, opened formatted and restored (§7). Continue (Ctrl+J): without a model it says what
 // is missing and writes nothing; with a model (EP_LLM_DIR) the suggestion streams in grey, Esc
 // drops it, Tab keeps it with a chip to the paper.
 
@@ -137,6 +137,30 @@ delete process.env.EP_LLM_DIR;
     await sleep(1200);
     const ticked = await doc(s);
     check("lists_tasks_and_code_formatted_and_a_task_ticks", lists.badges.join() === "1,2" && lists.tasks === 2 && lists.pill === "pip install" && /python/.test(lists.head ?? "") && /Copy/.test(lists.head ?? "") && lists.coloured.some((c) => /tok-number|tok-comment/.test(c)) && lists.codeLines === 3 && /- \[x\] Read the paper/.test(ticked ?? ""), { lists, ticked: ticked?.slice(-140) });
+
+    // Earlier versions (§7): a minute later more words make a second version; the view lists
+    // both under Today as plain words, opens one formatted, and Restore brings it back.
+    await sleep(61000);
+    await press(s, "End", true);
+    await type(s, " and more");
+    await sleep(1500);
+    await s.js(`document.querySelector(".side.right .notes-actions button[aria-label='Earlier versions']").click()`);
+    const rows = await s.until(`(() => { const r = [...document.querySelectorAll(".side.right .nv-row")]; return r.length >= 2 ? { day: document.querySelector(".nv-day-name")?.textContent, count: document.querySelector(".nv-count")?.textContent, rows: r.map((x) => ({ time: x.querySelector(".nv-time")?.textContent, text: x.querySelector(".nv-text")?.textContent, meta: x.querySelector(".nv-meta")?.textContent, current: !!x.querySelector(".nv-current"), height: Math.round(x.getBoundingClientRect().height) })) } : null; })()`, 8000);
+    await s.shot("notes-versions.png");
+    await s.js(`document.querySelectorAll(".side.right .nv-row")[1].click()`);
+    const opened = await s.until(`(() => { const o = document.querySelector(".nv-item.open .nv-preview .rich-text"); return o ? { heading: o.querySelector("[role=heading]")?.textContent ?? null, restore: [...document.querySelectorAll(".nv-item.open .nv-actions button")].map((b) => b.textContent) } : null; })()`, 8000);
+    await s.shot("notes-version-open.png");
+    const older = await doc(s);
+    await s.js(`[...document.querySelectorAll(".nv-item.open .nv-actions button")].find((b) => /Restore/.test(b.textContent)).click()`);
+    const back = await s.until(`document.querySelector(".side.right .nv") ? null : document.querySelector(".side.right .notes-editor .cm-content") ? true : null`, 8000);
+    await sleep(1200);
+    const restored = await doc(s);
+    const r0 = rows?.rows ?? [];
+    check("earlier_versions_listed_by_day_opened_and_restored",
+      rows?.day === "Today" && /^\d+ versions$/.test(rows?.count ?? "") && r0[0]?.current && !r0[1]?.current && /^\d\d:\d\d$/.test(r0[0]?.time ?? "") && r0[0]?.text === "After code and more" && r0.at(-1)?.text === "Reading notes" && /characters/.test(r0[0]?.meta ?? "") && /\+\d/.test(r0[0]?.meta ?? "") && r0.every((x) => x.height < 70) &&
+        opened?.heading === "Reading notes" && opened.restore.some((b) => /Restore this version/.test(b)) && back === true && older.endsWith(" and more") && !restored.endsWith(" and more"),
+      { rows, opened, restored: restored?.slice(-60) },
+    );
   } finally {
     s.app.kill();
   }

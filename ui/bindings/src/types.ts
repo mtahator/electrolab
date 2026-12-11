@@ -1583,9 +1583,14 @@ export type NewFolder = {
 
 /** One point in a notebook's history. */
 export interface NotesVersion {
+  /**
+   * The first line that is not in the version before (the first line for the oldest; empty
+   * when text was only taken out), so each entry says what was written then.
+   */
+  changed?: string;
   /** Length in characters. */
   chars: number;
-  /** The first words, for the history list. */
+  /** The start of the text (up to 200 characters, its lines kept), for the history list. */
   preview: string;
   /** When it was saved. */
   saved_ms: number;
@@ -2328,7 +2333,7 @@ export interface ResolveReference {
 }
 
 /**
- * Input of `workspace.restore_notes`: bring back an earlier version (saved as a new version, so
+ * Input of `workspace.notes_version` and `workspace.restore_notes`. Restore brings back an earlier version (saved as a new version, so
  * restoring can itself be undone by restoring again).
  */
 export interface RestoreNotes {

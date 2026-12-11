@@ -498,6 +498,12 @@ impl Workspace {
             notes_history
         );
         reg!(
+            cmd::NOTES_VERSION,
+            "Read one earlier version of a paper's notebook",
+            Permission::read(),
+            notes_version
+        );
+        reg!(
             cmd::RESTORE_NOTES,
             "Bring back an earlier version of a paper's notebook",
             Permission::create(),

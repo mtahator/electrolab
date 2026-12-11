@@ -89,6 +89,7 @@
     "workspace.list_tags",
     "workspace.move_collection",
     "workspace.notes_history",
+    "workspace.notes_version",
     "workspace.open_default_library",
     "workspace.open_project",
     "workspace.reading_stats",

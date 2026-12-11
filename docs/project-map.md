@@ -201,7 +201,7 @@ practice: popup data
 check: `node e2e/annotations.mjs <reader.exe> <scratch> <out>`
 
 ## #notes-writing Writing notes: formatting, formulas, hints, Continue
-tags: notes, markdown, formula, math, latex, mathml, hint, autocomplete, continue, suggestion, ghost text, task list, checkbox, numbered list, code block, syntax highlighting, copy code, table
+tags: notes, markdown, notes history, earlier versions, restore, formula, math, latex, mathml, hint, autocomplete, continue, suggestion, ghost text, task list, checkbox, numbered list, code block, syntax highlighting, copy code, table
 connects: #annotations #explain
 practice: popup data
 - Design: `docs/design/notes-writing.md`; contract: `engines/understanding/CONTRACT.md` (`math_markup`, `math_words`, `continue_notes`).
@@ -215,6 +215,8 @@ practice: popup data
 - best: Markdown is read into blocks — headings, lists, tasks, tables, code and formulas — and links are only web or mail addresses — `test:headings, emphasis, inline code and links are read; other addresses stay words` `test:formulas are formulas: Markdown inside them is not formatting, prices are not formulas` `test:bullets, numbered priorities and tasks are lists` `test:fenced code keeps its text and language; a table keeps its alignment`
 - best: the language of unlabelled code is guessed — `test:the language of unlabelled code is guessed`
 - best: in notes, numbers are badges, tasks are boxes a click ticks, code is coloured under a header with Copy — `test:lists_tasks_and_code_formatted_and_a_task_ticks`
+- Earlier versions: `ui/reader/src/notes/NotesVersions.tsx` (a view of the Notes tab, notes-writing §7); `workspace.notes_version` reads one before it is restored.
+- best: earlier versions are listed by day in plain words, opened formatted and restored as a new version — `test:earlier_versions_listed_by_day_opened_and_restored` `test:paper_notes_save_history_restore_and_restart`
 check: `node e2e/notes.mjs <reader.exe> <scratch> <out>`
 
 ## #layout Sizes, dialogs and Settings
