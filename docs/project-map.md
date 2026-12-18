@@ -95,15 +95,18 @@ practice: fact panel
 check: `cargo test -p ep-document-adapter-pdfium` · `node e2e/pages.mjs <reader.exe> <scratch> <out>`
 
 ## #text Page text and preparation
-tags: text, analysis, preparation, stages, cache, single flight
+tags: text, analysis, preparation, stages, cache, single flight, persian, right-to-left, rtl, bidi, reading order
 connects: #pdfium #search #ocr #labels #equations
 practice: fact longwork
 - One text extraction per page shared by search, preparation and the text layer; one analysis per file at a time (`engines/document/facade/src/intel.rs`).
 - Stages: text → OCR → outline → objects → links → equations. "Prepared" is published before the slow equations stage too.
 - Bump `INTEL_IMPL` when results change, or old caches are served.
+- Right-to-left lines are read again from where their letters stand (`engines/document/core/src/rtl.rs`, ADR-003): PDFium gives most Persian words with their letters reversed, English inside them word by word from the right, both brackets as `)`, and ends a line around a raised citation. Anything that walks along a line (hit boxes, quads, the text layer) goes both ways.
+- Was wrong until 2026-12-17: Persian text came in PDFium's order, so find, copy, quotes and passages of Persian papers were garbled. Passages indexed before keep the old text until the paper is indexed again.
+- best: text is in reading order whatever its direction, with numbers, English and brackets inside — `test:right_to_left_text_is_read_in_logical_order` `test:numbers_and_english_in_a_persian_line_keep_their_order` `test:a_raised_citation_keeps_its_place_in_the_line` `test:persian_text_is_read_in_order_and_found`
 - best: text can be selected on a large book at once — `test:text_selectable`
 - best: documents that are not papers get nothing academic invented — `test:non_academic_documents`
-check: `cargo test -p ep-document --test intel`
+check: `cargo test -p ep-document --test intel` · `cargo test -p ep-document-core rtl` · `cargo test -p ep-document --test pdf`
 
 ## #search Search and the find bar
 tags: search, find, ctrl+f, stream, hits, next, previous
@@ -114,6 +117,7 @@ practice: command longwork panel
 - User rule: results appear at once and the count grows; never wait for the whole run.
 - best: hits arrive while the search runs — `test:find_streams`
 - best: limits cut hits, never counts — `test:limits_cut_hits_but_not_counts`
+- best: a hit is one box per line in either direction — `test:a_right_to_left_hit_is_one_rectangle_per_line`
 check: `cargo test -p ep-document-core search`
 
 ## #labels Captions, figure and table numbers
@@ -222,21 +226,29 @@ connects: #viewer #annotations #text #explain
 practice: fact test
 - Invisible words over the drawing (`ui/reader/src/viewer/Page.tsx`) are fitted to the printed word with a horizontal scale (`ui/reader/src/viewer/textfit.ts`); they only find letters under the pointer.
 - The blue bands are drawn from the engine's character boxes (`selectionRows` in `ui/reader/src/annotations/geometry.ts`); the browser's own selection colour is off.
+- Each word takes its own direction (`dir="auto"`): in a left-to-right span the browser put the start of a Persian word at its left edge, so a drag from the right of a line skipped the first word.
 - Was wrong until 2026-11-24: interface font never fitted, heights not updated on zoom, copy took whole words.
 - best: what is blue is what is copied, letter for letter — `test:blue_is_what_is_copied`
 - best: words are fitted to print at every zoom — `test:words_fit_the_print` `test:words_fit_after_zoom`
 - best: the pointer finds the printed letter — `test:pointer_finds_the_letter`
+- best: a drag across Persian words copies them in reading order — `test:a_persian_selection_copies_in_reading_order`
 - best: pages are kept by their number; scrolling, zooming and a new window size never make them anew — `test:a_selection_survives_scrolling`
 check: `node e2e/selection.mjs <reader.exe> <scratch> <out>`
 
 ## #annotations Highlights, notes, selection bar
 tags: highlight, annotation, comment, selection bar, notes, undo
 connects: #viewer #explain
-practice: popup data
+practice: popup panel data
 - Selection as character ranges: `ui/reader/src/annotations/selection.ts`; the bar: `ui/reader/src/annotations/SelectionBar.tsx`; saving into the PDF: ADR `docs/adr/ADR-006-annotation-model-and-writer.md`.
-- Notes and "Add to notes" chips: `ui/reader/src/notes/state.ts`.
+- Notes and "Add to notes" chips: `ui/reader/src/notes/state.ts`. A quote waits in `ui/reader/src/notes/quotes.ts` until the notes editor of its paper takes it, once. Until 2026-12-17 the last quote stayed in a signal and every editor that opened (the panel closed and opened, another paper and back) added it again.
+- Keys pressed in the page go to the page only when `pageTakes` (`ui/reader/src/viewer/keys.ts`) says so: a comment, reply or free text keeps typing and caret keys (as `fieldKeeps` in `ui/kit/src/keymap.ts`), a focused button keeps Space. Until 2026-12-17 the page took Space, Home, End and the page keys from a comment being typed.
+- Commands (keys, the palette, the More menu) act on the paper on screen, `paperOnScreen()` in `ui/reader/src/shell/session.ts`: none behind the Library. A mark's card closes when its paper is no longer shown in a pane (`papersShown()`) and a peek card when another paper comes on screen (`App.tsx`), so Delete never removes a mark nobody sees. Until 2026-12-17 they acted on the active tab behind the Library (Ctrl+Z undid a highlight unseen, Ctrl+P printed the hidden book), and Delete removed a mark picked in a tab left behind.
 - best: a mark is stored at once and survives a restart — `test:annotations_after_restart`
+- best: a field in the page keeps its keys — `test:a_field_in_the_page_keeps_its_keys`
+- best: a comment is stored after a pause and when its card closes, however it closes (`ui/reader/src/annotations/draft.ts`); until 2026-12-17 only on leaving the field, so Esc lost it — `test:a_comment_is_kept_when_the_card_closes`
 - best: a failed edit changes nothing — `test:failed_edit_changes_nothing`
+- best: a quote goes into the notes once — `test:a_quote_goes_into_the_notes_once`
+- best: commands act on the paper on screen — `test:commands_act_on_the_paper_on_screen`
 check: `node e2e/annotations.mjs <reader.exe> <scratch> <out>`
 
 ## #notes-writing Writing notes: formatting, formulas, hints, Continue
@@ -268,11 +280,13 @@ practice: page popup dialog panel setting
 - Rules: design language §5.4 and §9.9; where they come from: `docs/design/review-2026-11-24-layout.md`.
 - One `Dialog` in `ui/kit/src/components.tsx`, sizes in `ui/kit/src/kit.css` (440, sheet 640); the body scrolls. Settings: `ui/reader/src/shell/Settings.tsx`.
 - The paper keeps 320 px; side panels give way in `ui/reader/src/shell/frame.ts`.
+- Focus mode (F11, `focusMode` in `ui/reader/src/shell/frame.ts`) marks the app root `focus-mode`, and `bar-shown` while its top bar is back at the top edge (`App.tsx`, `reader.css`). The root holds every part, so a class on it never shares a name with a part's class. Until 2026-12-17 the bar's class was `peek`, which made the whole window the hover card's `position: fixed` box: 0 px wide, and the page went blank.
 - `ui/kit/scripts/widths.mjs` refuses widths on content (`pnpm lint`); a new surface is added to its list.
 - best: the container owns the width, nothing spills — `test:nothing_spills_out_of_its_box`
 - best: no control is cut off, nothing leaves the window — `test:no_control_is_cut_off` `test:nothing_leaves_the_window`
 - best: controls do not touch — `test:controls_do_not_touch`
 - best: the paper keeps its room — `test:paper_keeps_room`
+- best: the app's state classes belong to no part; focus mode's top bar comes back without moving the page — `test:the_app_state_classes_belong_to_no_part` `test:focus_mode_top_bar_keeps_the_page`
 - Settings in pages (design §17.19): Appearance, Assistant, Language model (graphics card first), Page models, Sources; every page stays in the document, hidden when not shown.
 - best: the Language model page with its graphics card fits at every size — `test:every_part_opens`
 - best: every part is checked, at every size — `test:every_part_opens`
@@ -289,12 +303,16 @@ practice: dialog fact
 check: `node e2e/library.mjs <reader.exe> <scratch> <out>`
 
 ## #library Library
-tags: library, covers, rename, remove, undo
+tags: library, covers, rename, remove, undo, add pdf, import, drop, open with, attach, not a pdf
 connects: #start #annotations
-practice: page data
+practice: page data file
 - `ui/reader/src/shell/LibraryView.tsx`: list and cover views, rename, remove with Undo. Removed papers are purged when the library is next opened (`engines/workspace`).
+- Undo of a removal (and of a move or a sort) is offered 10 s in a toast that waits while it is pointed at or focused (`countdown` in `ui/kit/src/countdown.ts`, `showToast(text, action, ms)`); Ctrl+Z on the Library undoes the last change too, once (`libraryUndo` in `ui/reader/src/shell/undo-slot.ts`, the `annot.undo` action in `App.tsx`). Until 2026-12-17 every toast went after 5 s, even while pointed at, and Ctrl+Z did nothing there.
+- Adding PDFs (Add PDF, a drop, open-with, files waiting at start: `importAndOpen` in `App.tsx`) and attaching files (`attachFiles` in `ui/reader/src/intel/attachments.ts`) take each file on its own (`eachFile` in `ui/reader/src/shell/batch.ts`); the files that failed are named in one message with why (`whyNot` in `ui/reader/src/library.ts`). Until 2026-12-17 the first bad file stopped the rest, nothing opened, and the message was the engine's, with the full path.
 - best: a removed paper can be brought back until the library is next opened — `test:remove_restore_and_purge_on_next_open`
-check: `cargo test -p ep-workspace` · `node e2e/library.mjs <reader.exe> <scratch> <out>`
+- best: each file of a batch is added on its own — `test:each_file_of_a_batch_is_added_on_its_own`
+- best: Undo waits while it is held and is done once, from the toast or Ctrl+Z — `test:a_toast_waits_while_it_is_held` `test:the_last_library_change_is_undone_once` `test:undo_stays_10_s_and_ctrl_z_undoes_a_removal`
+check: `cargo test -p ep-workspace` · `pnpm -r test` · `node e2e/library.mjs <reader.exe> <scratch> <out>`
 
 ## #lab-bridges Bridges to the Lab (C12, P1.M7.BRG.2–3)
 tags: lab, realization, from selection, experiment from method, paper view, embed, method panel
@@ -325,7 +343,7 @@ practice: command panel
 - `knowledge.outline` and `knowledge.quick_read` (`engines/knowledge/facade/src/reading.rs`; knowledge contract 0.11.0). In the Knowledge engine (not Understanding, as the M7 table names it) because the paper's passages, their sections and the search live there.
 - Outline: the paper's passages by section, back matter left out, at most 7 key sections; per section the model gives up to 4 bullets, each naming its passage and a quote; a bullet whose quote does not stand in that passage is dropped. Kept by paper file until *Make again* (made on request, not during background preparation).
 - Quick Read: the passages found for the question; overview, Answers (with details), Approach, Considerations, each point with a checked quote; *The paper does not address this* when nothing is found or no answer stands.
-- UI: Contents panel *Section outline / AI outline* switch, the choice kept (`ui/reader/src/intel/AiOutline.tsx`); the outline is kept with the paper (`workspace.save_outline`, `outlines/<paper id>.json` with the file hash) and shown again at once (`knowledge.kept_outline`). Quick Read is the third chat mode (`ChatMode::QuickRead`, `quick_turn` in `reading.rs`): one paper, its points cited `[n]`; several papers are answered as Understanding. A click on a point goes to the passage and flashes it.
+- UI: Contents panel *Sections / AI outline* switch (a wide kit `Segmented`), the choice kept (`ui/reader/src/intel/AiOutline.tsx`); the outline is kept with the paper (`workspace.save_outline`, `outlines/<paper id>.json` with the file hash) and shown again at once (`knowledge.kept_outline`). Quick Read is the third chat mode (`ChatMode::QuickRead`, `quick_turn` in `reading.rs`): one paper, its points cited `[n]`; several papers are answered as Understanding. A click on a point goes to the passage and flashes it.
 - best: key sections leave out back matter and keep reading order — `test:key_sections_leave_out_back_matter_and_keep_reading_order`
 - best: points stand only on their own passage — `test:points_stand_only_on_their_own_passage`
 - best: outline and quick read rest on quotes; the outline is kept with the paper and given back unmade; Quick read in the chat is a cited turn — `test:outline_and_quick_read_rest_on_quotes`
@@ -543,6 +561,7 @@ practice: command engine data
 - Golden chat set: `fixtures/golden/chat/questions.toml` (P0.C.3).
 - best: evidence is positional: a passage that cannot be placed on its page is not indexed — `test:every_passage_is_located_and_snapshotted`
 - best: quotes are matched by their letters and digits only, so ligatures, line-end hyphens and quotes do not matter — `test:hyphenation_ligatures_and_quotes_do_not_matter` `test:a_quote_changed_by_a_line_break_or_a_word_is_still_found`
+- best: a quote's quads follow its line in either direction — `test:a_right_to_left_quote_is_one_quad_per_line`
 - best: words and meaning are fused, then a short list re-ranked by code — `test:what_both_lists_find_comes_first` `test:with_an_embedder_meaning_is_searched_too_and_the_index_is_kept`
 - best: the budget is measured, not assumed (100k passages, < 50 ms) — `test:search_over_100k_passages_is_within_budget`
 - best: retrieval is measured on the golden set (recall@10, every passage located) — `test:golden_passages_are_located_and_found`
@@ -738,18 +757,23 @@ practice: engine command data panel dialog setting ai longwork
 - best: a profile keeps where each thing is said: citations of the sentence, named equations signed to their family, sources, terms, roles — `test:a_mention_carries_the_citations_of_its_sentence` `test:named_equations_sign_and_steady_heat_meets_laplace` `test:every_named_form_signs_to_its_family` `test:lines_of_text_that_read_as_equations_are_signed` `test:references_become_source_keys` `test:terms_count_words_and_pairs_without_stop_words` `test:section_roles_come_from_knowledge_and_headings`
 - best: the registry joins names only on a stated sentence, and keeps two pages two — `test:pack_pages_are_nodes_and_redirects_their_names` `test:a_pack_sentence_relates_two_pages` `test:mentions_of_two_papers_meet_on_one_node` `test:a_papers_sentence_joins_two_names` `test:a_papers_sentence_states_a_special_case` `test:two_pack_pages_said_to_be_one_stay_two_and_are_related`
 - best: the two cross-field pairs connect for the stated reason, meaning alone never says more than related, an equation named in passing connects nothing — `test:bem_for_laplace_meets_steady_heat_conduction_by_its_equation` `test:pca_and_pod_are_the_same_method_by_other_names_once_the_registry_relates_them` `test:without_the_relation_pca_and_pod_do_not_connect` `test:shared_references_give_a_shared_source_edge_and_unrelated_papers_none` `test:meaning_alone_gives_at_most_related` `test:an_equation_named_once_in_passing_connects_nothing` `test:edges_come_strongest_first_with_stable_ids` `test:a_common_method_that_is_each_papers_own_still_joins_them` `test:one_shared_topic_word_is_not_a_shared_method`
+- What a link stands on (design §19): every edge carries `shared` (the equation with each paper's name and the steps between the forms, methods with each paper's own name, sources, terms, closest sections), made in `fuse.rs`; `core/src/seed.rs` is the built-in table of methods under other names and their relations (`Registry::add_seed`); `profile.rs` knows the names fields give one equation; `discover.rs` tells a walk's link by a method or equation before a phrase and never by a journal. Reader: `ui/reader/src/connections/Shared.tsx` (the list in the map's hover card, the link pane and the Connected panel); Discover has a link card and a Journals view (off by default).
+- best: a link says what it stands on: one method under two names with each paper's name, one equation under two fields' names with the step between the forms, terms that are phrases — `test:one_method_under_two_names_links_with_no_pack_and_says_each_papers_name` `test:one_equation_under_two_fields_names_is_told_with_the_step_between_the_forms` `test:shared_terms_are_phrases_never_single_words_or_plain_talk` `test:profiling_the_library_finds_bem_and_steady_heat_on_one_equation`
+- best: built-in names join one method and never two pack pages; equation names are read whole — `test:built_in_names_join_one_method_and_relate_its_special_cases` `test:built_in_names_do_not_join_two_pack_pages` `test:the_longest_equation_name_wins_and_plurals_read_as_one` `test:one_equation_named_by_two_fields_has_one_form` `test:equation_families_and_surnames_are_shown_as_a_reader_writes_them`
+- best: a walk's link is about a method or an equation before a phrase, and never about a journal — `test:a_journals_name_is_never_what_links_two_works` `test:a_shared_method_or_equation_is_told_before_a_shared_phrase` `test:one_method_under_two_names_links_two_works`
 - best: a model's line or sentence stays only on quotes that exist — `test:a_line_stays_only_when_its_quote_is_in_the_section` `test:partial_cards_reduce_to_one_with_alternatives` `test:long_sections_come_in_overlapping_windows` `test:the_prompt_names_every_field_and_the_schema_parses_as_text` `test:the_prompt_numbers_the_quotes_and_names_the_type` `test:a_sentence_is_kept_only_when_it_rests_on_the_quotes`
 - best: a cited source is kept only when it is the cited work and names the method — `test:a_source_is_kept_when_it_names_the_method_and_is_the_cited_work` `test:another_work_or_one_that_does_not_name_the_method_is_dropped`
 - best: packs are installed only when they check, and removed whole — `test:the_library_installs_lists_reads_and_removes_packs` `test:the_library_refuses_a_changed_pack`
 - best: through the bus with fake engines: the library is profiled offline, explanations are kept and not asked twice, sources only with the network — `test:profiling_the_library_finds_bem_and_steady_heat_on_one_equation` `test:an_explanation_is_kept_only_with_its_quotes_and_cards_drop_made_up_lines` `test:sources_are_read_only_with_the_network_and_kept_when_they_name_the_method` `test:a_folder_that_is_no_pack_is_refused_and_near_pages_need_a_profile`
 - Window (E10): the Connected side panel (`ui/reader/src/connections/ConnectedPanel.tsx`: the papers it connects to with kind, strength and quotes, Explain, methods with their other names, sources and a method card, pack pages near it), Settings → Knowledge packs (`KnowledgePacks.tsx`). End-to-end `e2e/connections.mjs`.
-- The library map (design §17, founder request 2026-12-17): `connections.map` (`core/src/map.rs`: meaning vectors, MDS into 3D and a force layout, fields by average link, shared methods and equations as marks; `facade/src/link.rs`). In the library under Ask the library, and in the selection bar: `ui/reader/src/connections/MapView.tsx` (canvas 3D: drag, zoom, slow turn, clouds for fields, edges coloured by kind with a legend that hides kinds, a box per paper, connection and mark; a connection's box asks `connections.explain`), the view's math in `scene.ts`.
+- The library map (design §17, §17.5, founder request 2026-12-17): `connections.map` (`core/src/map.rs`: topic words of titles and openings by TF-IDF, meaning vectors as fallback, MDS into 3D and a force layout, a flat layout by stress majorisation (`place_flat`), fields cut at the best silhouette and named by what their papers present, shared methods and equations as marks; `facade/src/link.rs`). In the library under Ask the library, and in the selection bar: `ui/reader/src/connections/MapView.tsx` (flat by default: fit, pan, zoom at the pointer; topics as shapes with names; names that cover nothing; strongest links; 3D one click away; a pane with the topics, and for a paper, link, mark or topic what it connects to and why), the flat view's math in `view2d.ts` (tests `ui/reader/tests/connections-view2d.test.mjs`), the 3D view's in `scene.ts`.
 - best: the map places the same papers the same way, near in meaning near in space, fields of two or more named by what they share, marks with every use, only the papers asked — `test:the_same_papers_give_the_same_map_inside_the_unit_ball` `test:papers_of_one_topic_sit_nearer_than_papers_of_two` `test:a_field_needs_two_papers_and_is_named_by_what_they_share` `test:shared_methods_and_equations_are_marks_with_every_use` `test:only_the_papers_asked_and_the_edges_between_them` `test:the_map_has_only_the_papers_asked_and_says_which_are_not_profiled`
 - best: the 3D view turns, projects and picks the front-most thing under the pointer — `test:turning keeps a point's distance from the centre` `test:the centre is drawn in the middle, and nearer is bigger` `test:the camera stays within its limits` `test:the front-most dot under the pointer is picked` `test:far things are drawn first and fade` `test:a point's distance to a connection is measured to its nearest part`
-- Discover from one paper (design §18, founder request 2026-12-17): `connections.discover` reads the paper's own bibliography (`knowledge.references`, resolved), its references (`knowledge.work_references`) and citing works (`knowledge.citing`) as many levels as chosen, embeds "title. abstract", keeps the 60 most alike to the paper, links each to its nearest in meaning, tells its kind (simulation, experimental, …) and lays them out (`core/src/discover.rs`, `facade/src/discover.rs`); the walk is kept. In the Connected panel: `DiscoverView.tsx` (colour by kind, size by citations in `discoverLook.ts`, names on hover).
+- Discover from one paper (design §18, §18.8, founder request 2026-12-17): `connections.discover` reads the paper's own bibliography (`knowledge.references`, resolved), its references (`knowledge.work_references`) and citing works (`knowledge.citing`) as many levels as chosen, embeds "title. abstract", keeps the 60 most alike to the paper, links each to its nearest in meaning, tells its kind (simulation, experimental, …), groups them as the map does and names the groups by the phrases their works share, and lays them out in 3D and flat (`core/src/discover.rs`, `facade/src/discover.rs`); the walk is kept, and brought up to date when read. In the Connected panel: `DiscoverView.tsx` (flat by default, groups as shapes, a short name per work, a pane with the groups, the works in the library and, for a work, its abstract and nearest; colour by kind, size by citation rank among neighbours, filters, short names in `discoverLook.ts`; what links them (`connections.discover_links`) and discover more from a work (`connections.discover_more`), design §18.9, tests `ui/reader/tests/connections-discover.test.mjs`).
 - best: shared neighbours and meaning bring works together, the same walk gives the same places, groups are named by their titles, one work has one key — `test:shared_neighbours_pull_two_works_together` `test:close_in_meaning_is_close_in_space` `test:the_same_walk_gives_the_same_places_inside_the_ball` `test:groups_are_named_by_the_words_their_titles_share` `test:one_work_has_one_key_whatever_record_it_came_from` `test:the_most_alike_works_are_kept_and_linked_by_meaning` `test:the_kind_of_a_work_comes_from_its_words`
 - best: a walk goes as many levels as asked, takes the count per work, asks nothing with the network off or when kept, and marks the library's papers — `test:discover_walks_as_many_levels_as_asked_and_keeps_the_walk` `test:the_works_a_paper_cites_come_from_openalex`
-- best: Discover draws size by citations relative to the most cited, one colour per kind, the paper never small — `test:more cited is bigger, relative to the most cited kept` `test:the paper itself is never drawn small` `test:every kind has its own colour and the legend lists the kinds present`
+- best: Discover draws size by a work's citation rank among its neighbours, one colour per kind, the paper never small, filters by phrase, years, citations, reach and library — `test:size is a work's rank among its neighbours, not a share of the most cited` `test:the paper itself is never drawn small` `test:every kind has its own colour and the legend lists the kinds present` `test:a filter keeps the works with a phrase chosen, in the years, cited enough, reached so, in the library`
+- best: what links them and more from here (design §18.9): each link is named by the phrase both works use and few others do, and a walk from one work adds what it finds to the kept walk — `test:a_link_is_about_the_phrase_both_works_use_and_few_others_do` `test:phrases_that_run_into_each_other_are_told_as_one` `test:more_is_walked_from_one_work_and_added_and_every_link_says_what_it_is_about`
 check: `cargo test -p ep-connections-core -p ep-connections-adapter-store -p ep-connections-adapter-pack -p ep-connections` · `cargo xtask arch-check` · `cargo xtask connections-score` · `cargo xtask wiki-pack sample` · `node e2e/connections.mjs` · `node e2e/connections-fixtures.mjs` (measures the fixture papers for `connections-score`)
 
 ## #pitfalls Things that cost time

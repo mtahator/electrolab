@@ -15,8 +15,8 @@ use ep_bus::{Bus, CommandError, Cx, Envelope, Permission, RegisterError, Spec, S
 pub use ep_connections_contract as contract;
 use ep_connections_contract::profile::{ProfileInfo, ProfileLibrary, ProfileRequest};
 use ep_connections_contract::work::{
-    CardRequest, DiscoverRequest, ExplainRequest, MapQuery, PackInstall, PackNearQuery, PackRemove,
-    SourcesQuery, TraceRequest,
+    CardRequest, DiscoverLinksQuery, DiscoverMore, DiscoverRequest, ExplainRequest, MapQuery,
+    PackInstall, PackNearQuery, PackRemove, SourcesQuery, TraceRequest,
 };
 use ep_connections_contract::{
     Edge, EdgeQuery, GraphQuery, MethodNode, MethodQuery, MethodsQuery, RelatedQuery, Status,
@@ -189,6 +189,7 @@ impl Connections {
             "Papers and the typed edges between them, strongest first",
             Permission::read(),
             |me, cx, i: GraphQuery| {
+                me.fresh_edges(cx).await?;
                 graph::graph(me.tables(cx).await?.edges().map_err(store_failed)?, &i)
                     .map_err(bad_input)
             }
@@ -198,6 +199,7 @@ impl Connections {
             "The strongest connections of one paper",
             Permission::read(),
             |me, cx, i: RelatedQuery| {
+                me.fresh_edges(cx).await?;
                 graph::related(
                     me.tables(cx)
                         .await?
@@ -316,6 +318,18 @@ impl Connections {
             "Walk the references and citations of one paper, levels deep, and lay them out in 3D",
             Permission::scholarly(),
             |me, cx, i: DiscoverRequest| me.discover(cx, &i).await
+        );
+        reg!(
+            cmd::DISCOVER_MORE,
+            "Walk on from one work of a kept walk, levels deep, and add what is found to it",
+            Permission::scholarly(),
+            |me, cx, i: DiscoverMore| me.discover_more(cx, &i).await
+        );
+        reg!(
+            cmd::DISCOVER_LINKS,
+            "What each link of a kept walk is about: the phrase both works share",
+            Permission::read(),
+            |me, cx, i: DiscoverLinksQuery| me.discover_links(cx, &i).await
         );
         Ok(())
     }

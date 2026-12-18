@@ -63,7 +63,8 @@ pub struct TextSpan {
 pub struct PageText {
     /// 1-based page.
     pub page: u32,
-    /// The characters, in content order. Line ends are `\n`; a soft hyphen is U+00AD.
+    /// The characters, in content order, except that a line holding right-to-left letters is in
+    /// reading order. Line ends are `\n`; a soft hyphen is U+00AD.
     pub text: String,
     /// One box per character (`[x0, y0, x1, y1]`), or `None` for generated characters such as
     /// line breaks.

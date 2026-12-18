@@ -5,5 +5,6 @@ pub mod annotations;
 pub mod intel;
 pub mod metadata;
 pub mod pdf;
+pub mod rtl;
 pub mod search;
 pub mod sizes;

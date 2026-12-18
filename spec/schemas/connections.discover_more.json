@@ -1,0 +1,616 @@
+{
+  "command": "connections.discover_more",
+  "input": {
+    "$defs": {
+      "PaperId": {
+        "description": "A paper (a PDF in the library or a project).\n\nSerialised as the UUID's canonical hyphenated string.",
+        "format": "uuid",
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "Walk on from one work of a kept walk and add what is found to it (design §18.8).",
+    "properties": {
+      "from": {
+        "description": "The work to walk on from (an index into the kept walk's `works`).",
+        "format": "uint",
+        "minimum": 0,
+        "type": "integer"
+      },
+      "levels": {
+        "description": "The kept walk's levels.",
+        "format": "uint8",
+        "maximum": 255,
+        "minimum": 0,
+        "type": "integer"
+      },
+      "more_levels": {
+        "description": "How many levels to walk from it: 1 to 3.",
+        "format": "uint8",
+        "maximum": 255,
+        "minimum": 0,
+        "type": "integer"
+      },
+      "more_per_work": {
+        "description": "How many references and citing works to take from each work: 5 to 20.",
+        "format": "uint32",
+        "minimum": 0,
+        "type": "integer"
+      },
+      "paper": {
+        "$ref": "#/$defs/PaperId",
+        "description": "The paper the kept walk started from."
+      },
+      "per_work": {
+        "description": "The kept walk's works per work.",
+        "format": "uint32",
+        "minimum": 0,
+        "type": "integer"
+      }
+    },
+    "required": [
+      "paper",
+      "levels",
+      "per_work",
+      "from",
+      "more_levels",
+      "more_per_work"
+    ],
+    "title": "DiscoverMore",
+    "type": "object"
+  },
+  "output": {
+    "$defs": {
+      "CiteLink": {
+        "description": "One work citing another, within a walk.",
+        "properties": {
+          "from": {
+            "description": "The citing work (an index into `works`).",
+            "format": "uint",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "to": {
+            "description": "The cited work.",
+            "format": "uint",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "from",
+          "to"
+        ],
+        "type": "object"
+      },
+      "DiscoverCluster": {
+        "description": "A group of works close in meaning and in citations.",
+        "properties": {
+          "centre": {
+            "description": "Its centre.",
+            "items": {
+              "format": "float",
+              "type": "number"
+            },
+            "maxItems": 3,
+            "minItems": 3,
+            "type": "array"
+          },
+          "name": {
+            "description": "Its name: the phrase its works share in titles and abstracts, else the words its titles\nshare; empty when they share none.",
+            "type": "string"
+          },
+          "radius": {
+            "description": "How far its works reach from the centre.",
+            "format": "float",
+            "type": "number"
+          },
+          "works": {
+            "description": "Its works (indexes into `works`).",
+            "items": {
+              "format": "uint",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "name",
+          "works",
+          "centre",
+          "radius"
+        ],
+        "type": "object"
+      },
+      "DiscoveredWork": {
+        "description": "One work of a walk.",
+        "properties": {
+          "at": {
+            "description": "Place in the unit ball.",
+            "items": {
+              "format": "float",
+              "type": "number"
+            },
+            "maxItems": 3,
+            "minItems": 3,
+            "type": "array"
+          },
+          "cluster": {
+            "description": "Its cluster (an index into `clusters`).",
+            "format": "uint",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "embedded": {
+            "description": "Whether its meaning was embedded (else it is placed by its links alone).",
+            "type": "boolean"
+          },
+          "expanded": {
+            "default": false,
+            "description": "More was walked from it (`connections.discover_more`).",
+            "type": "boolean"
+          },
+          "flat": {
+            "default": [
+              0.0,
+              0.0
+            ],
+            "description": "Place on the flat view, in the unit disc (all zero in a walk kept before it was given).",
+            "items": {
+              "format": "float",
+              "type": "number"
+            },
+            "maxItems": 2,
+            "minItems": 2,
+            "type": "array"
+          },
+          "in_library": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/PaperId"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The library's paper it is, when it is in the library."
+          },
+          "kind": {
+            "$ref": "#/$defs/WorkKind",
+            "description": "What kind of work it is."
+          },
+          "level": {
+            "description": "0 for the paper, then 1 to 3.",
+            "format": "uint8",
+            "maximum": 255,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "phrases": {
+            "default": [],
+            "description": "The phrases of its title and abstract that other works of the walk use too, the most\ntelling first (at most 6): the methods and topics to filter the walk by (design §18.8).",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "reached": {
+            "$ref": "#/$defs/Reached",
+            "description": "How it was first reached."
+          },
+          "similarity": {
+            "description": "How alike it is to the paper (0–1; 1 for the paper).",
+            "format": "float",
+            "type": "number"
+          },
+          "via": {
+            "description": "The work it was first reached from (an index into `works`).",
+            "format": "uint",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "work": {
+            "$ref": "#/$defs/Work",
+            "description": "What the scholarly sources know of it."
+          }
+        },
+        "required": [
+          "work",
+          "level",
+          "reached",
+          "at",
+          "embedded",
+          "kind",
+          "similarity"
+        ],
+        "type": "object"
+      },
+      "NearLink": {
+        "description": "Two kept works near in meaning and in shared neighbours.",
+        "properties": {
+          "a": {
+            "description": "One work (an index into `works`).",
+            "format": "uint",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "b": {
+            "description": "The other.",
+            "format": "uint",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "similarity": {
+            "description": "How alike they are (0–1).",
+            "format": "float",
+            "type": "number"
+          }
+        },
+        "required": [
+          "a",
+          "b",
+          "similarity"
+        ],
+        "type": "object"
+      },
+      "PaperId": {
+        "description": "A paper (a PDF in the library or a project).\n\nSerialised as the UUID's canonical hyphenated string.",
+        "format": "uuid",
+        "type": "string"
+      },
+      "Reached": {
+        "description": "How a work was reached from the one before it.",
+        "oneOf": [
+          {
+            "const": "start",
+            "description": "The paper itself.",
+            "type": "string"
+          },
+          {
+            "const": "reference",
+            "description": "The work before it cites this one (a reference).",
+            "type": "string"
+          },
+          {
+            "const": "citing",
+            "description": "This one cites the work before it.",
+            "type": "string"
+          }
+        ]
+      },
+      "ScholarName": {
+        "description": "A scholarly source.",
+        "oneOf": [
+          {
+            "const": "open_alex",
+            "description": "openalex.org.",
+            "type": "string"
+          },
+          {
+            "const": "semantic_scholar",
+            "description": "semanticscholar.org.",
+            "type": "string"
+          },
+          {
+            "const": "arxiv",
+            "description": "arxiv.org.",
+            "type": "string"
+          },
+          {
+            "const": "crossref",
+            "description": "crossref.org.",
+            "type": "string"
+          },
+          {
+            "const": "europe_pmc",
+            "description": "europepmc.org.",
+            "type": "string"
+          },
+          {
+            "const": "wikipedia",
+            "description": "en.wikipedia.org (search only: the introduction of the pages found).",
+            "type": "string"
+          },
+          {
+            "const": "entry",
+            "description": "The bibliography entry itself (no network).",
+            "type": "string"
+          }
+        ]
+      },
+      "Work": {
+        "description": "A paper as scholarly sources know it.",
+        "properties": {
+          "abstract": {
+            "description": "Abstract.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "authors": {
+            "default": [],
+            "description": "Authors, as \"Given Family\" when known.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "cited_by": {
+            "description": "Times cited, when a source says.",
+            "format": "uint32",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "ids": {
+            "$ref": "#/$defs/WorkIds",
+            "default": {},
+            "description": "Identifiers."
+          },
+          "links": {
+            "$ref": "#/$defs/WorkLinks",
+            "default": {},
+            "description": "Links."
+          },
+          "open_access": {
+            "default": false,
+            "description": "A free copy is known.",
+            "type": "boolean"
+          },
+          "sources": {
+            "default": [],
+            "description": "The sources it was put together from.",
+            "items": {
+              "$ref": "#/$defs/ScholarName"
+            },
+            "type": "array"
+          },
+          "title": {
+            "description": "Title.",
+            "type": "string"
+          },
+          "venue": {
+            "description": "Journal, conference or repository.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "year": {
+            "description": "Year.",
+            "format": "uint32",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "title"
+        ],
+        "type": "object"
+      },
+      "WorkIds": {
+        "description": "Identifiers of a work.",
+        "properties": {
+          "arxiv": {
+            "description": "arXiv identifier without version (`2111.12066`).",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "doi": {
+            "description": "DOI, lowercase, without `https://doi.org/`.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "openalex": {
+            "description": "OpenAlex id (`W2741809807`).",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "pmcid": {
+            "description": "PubMed Central id.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "pmid": {
+            "description": "PubMed id.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "s2": {
+            "description": "Semantic Scholar paper id.",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "WorkKind": {
+        "description": "What kind of work it is (design §18.7), from its title and abstract.",
+        "oneOf": [
+          {
+            "const": "simulation",
+            "description": "Numerical or computational.",
+            "type": "string"
+          },
+          {
+            "const": "experimental",
+            "description": "Laboratory, measurements, wind tunnel.",
+            "type": "string"
+          },
+          {
+            "const": "theoretical",
+            "description": "Analytical, proofs, models on paper.",
+            "type": "string"
+          },
+          {
+            "const": "review",
+            "description": "Survey or overview.",
+            "type": "string"
+          },
+          {
+            "const": "field",
+            "description": "Observational, field data, inventories.",
+            "type": "string"
+          },
+          {
+            "const": "data",
+            "description": "Datasets, software, tools.",
+            "type": "string"
+          },
+          {
+            "const": "other",
+            "description": "None of these is clear.",
+            "type": "string"
+          }
+        ]
+      },
+      "WorkLinks": {
+        "description": "Where a work can be read.",
+        "properties": {
+          "doi": {
+            "description": "`https://doi.org/…`.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "page": {
+            "description": "The work's page at its source.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "pdf": {
+            "description": "An open-access PDF.",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "type": "object"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "description": "A walk of references and citations, laid out in 3D.",
+    "properties": {
+      "bibliography": {
+        "description": "How many of the paper's own bibliography entries were read.",
+        "format": "uint",
+        "minimum": 0,
+        "type": "integer"
+      },
+      "capped": {
+        "description": "Whether the walk stopped at its limit of works.",
+        "type": "boolean"
+      },
+      "clusters": {
+        "description": "Groups of works.",
+        "items": {
+          "$ref": "#/$defs/DiscoverCluster"
+        },
+        "type": "array"
+      },
+      "levels": {
+        "description": "Levels walked.",
+        "format": "uint8",
+        "maximum": 255,
+        "minimum": 0,
+        "type": "integer"
+      },
+      "links": {
+        "description": "Who cites whom, among the works kept.",
+        "items": {
+          "$ref": "#/$defs/CiteLink"
+        },
+        "type": "array"
+      },
+      "made_ms": {
+        "description": "When it was walked (milliseconds since 1970).",
+        "format": "int64",
+        "type": "integer"
+      },
+      "near": {
+        "description": "The works kept, each linked to its nearest (what is drawn).",
+        "items": {
+          "$ref": "#/$defs/NearLink"
+        },
+        "type": "array"
+      },
+      "paper": {
+        "$ref": "#/$defs/PaperId",
+        "description": "The paper it started from."
+      },
+      "per_work": {
+        "description": "References and citing works taken from each work.",
+        "format": "uint32",
+        "minimum": 0,
+        "type": "integer"
+      },
+      "pool": {
+        "description": "How many works were read before the most meaningful were kept.",
+        "format": "uint",
+        "minimum": 0,
+        "type": "integer"
+      },
+      "works": {
+        "description": "The works kept; the first is the paper itself.",
+        "items": {
+          "$ref": "#/$defs/DiscoveredWork"
+        },
+        "type": "array"
+      }
+    },
+    "required": [
+      "paper",
+      "levels",
+      "per_work",
+      "works",
+      "links",
+      "near",
+      "pool",
+      "bibliography",
+      "clusters",
+      "made_ms",
+      "capped"
+    ],
+    "title": "Discovery",
+    "type": "object"
+  },
+  "permission": {
+    "data": [
+      "public_paper"
+    ],
+    "destination": "external",
+    "operation": "external_api"
+  },
+  "stability": "experimental",
+  "streaming": false,
+  "summary": "Walk on from one work of a kept walk, levels deep, and add what is found to it"
+}

@@ -165,7 +165,7 @@
         "type": "integer"
       },
       "text": {
-        "description": "The characters, in content order. Line ends are `\\n`; a soft hyphen is U+00AD.",
+        "description": "The characters, in content order, except that a line holding right-to-left letters is in\nreading order. Line ends are `\\n`; a soft hyphen is U+00AD.",
         "type": "string"
       },
       "unknown": {

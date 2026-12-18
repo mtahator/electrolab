@@ -131,6 +131,78 @@
         ],
         "type": "object"
       },
+      "ConnectionShared": {
+        "description": "One thing two papers share, behind an edge (design §19): a method, an equation, a term of\ntheir texts, their closest sections, or their sources.",
+        "properties": {
+          "a": {
+            "default": null,
+            "description": "How paper `a` writes it, when that differs from `name` or says more (its own name of a\nmethod, the equation as it gives it, its section).",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "b": {
+            "default": null,
+            "description": "How paper `b` writes it.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "channel": {
+            "$ref": "#/$defs/Channel",
+            "description": "The channel that found it."
+          },
+          "cites": {
+            "default": false,
+            "description": "For sources: one paper cites the other.",
+            "type": "boolean"
+          },
+          "count": {
+            "default": 0,
+            "description": "For sources: how many references both list.",
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "name": {
+            "description": "What it is: the method's name, the equation's name, the term. Empty for the closest\nsections (`a` and `b` name them) and for sources.",
+            "type": "string"
+          },
+          "relation": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/Relation"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "For two related methods, or two forms of an equation: how `a`'s stands to `b`'s."
+          },
+          "score": {
+            "description": "How much it counts, 0–1.",
+            "format": "double",
+            "type": "number"
+          },
+          "steps": {
+            "default": [],
+            "description": "For an equation: the special cases taken until the two forms are one, in words\n(\"steady state\"); empty when they are the same form.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "channel",
+          "name",
+          "score"
+        ],
+        "type": "object"
+      },
       "EdgeKind": {
         "description": "The type of a connection (design §10.3), strongest kinds first.",
         "oneOf": [
@@ -203,6 +275,11 @@
             "const": "source",
             "description": "A source read for a method (a shadow paper).",
             "type": "string"
+          },
+          {
+            "const": "known",
+            "description": "A relation between two methods the engine knows without a pack (design §19.3).",
+            "type": "string"
           }
         ]
       },
@@ -210,6 +287,36 @@
         "description": "A paper (a PDF in the library or a project).\n\nSerialised as the UUID's canonical hyphenated string.",
         "format": "uuid",
         "type": "string"
+      },
+      "Relation": {
+        "description": "How one method node stands to another (design §7).",
+        "oneOf": [
+          {
+            "const": "equivalent",
+            "description": "The same method under another name.",
+            "type": "string"
+          },
+          {
+            "const": "special_case_of",
+            "description": "A special case of the other.",
+            "type": "string"
+          },
+          {
+            "const": "generalisation_of",
+            "description": "A generalisation of the other.",
+            "type": "string"
+          },
+          {
+            "const": "variant_of",
+            "description": "A close method that differs in a named way.",
+            "type": "string"
+          },
+          {
+            "const": "same_family",
+            "description": "Only the meaning is close.",
+            "type": "string"
+          }
+        ]
       },
       "Side": {
         "description": "Which side of an edge a piece of evidence is on.",
@@ -279,6 +386,14 @@
       "kind": {
         "$ref": "#/$defs/EdgeKind",
         "description": "The type."
+      },
+      "shared": {
+        "default": [],
+        "description": "What the two papers share, the strongest first (design §19).",
+        "items": {
+          "$ref": "#/$defs/ConnectionShared"
+        },
+        "type": "array"
       }
     },
     "required": [

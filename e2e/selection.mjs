@@ -126,6 +126,49 @@ for (const [name, path] of Object.entries(papers)) {
   }
 }
 
+// A Persian paper: the engine gives the words in reading order (spike S2, finding 3), and a drag
+// from the right of a line leftwards copies them in that order (each word takes its own direction).
+{
+  const data = join(scratch, "selection-persian");
+  const webview = join(scratch, "selection-persian-webview");
+  rmSync(data, { recursive: true, force: true });
+  rmSync(webview, { recursive: true, force: true });
+  const path = join(root, "fixtures/papers/fawiki-artificial-neural-network.pdf");
+  const s = await launchApp({ exe, args: [path], data, webview, port: 9362, out, consoleLog: [] });
+  const mouse = (type, x, y) => s.send("Input.dispatchMouseEvent", { type, x, y, button: "left", buttons: type === "mouseReleased" ? 0 : 1, clickCount: 1 });
+  try {
+    await s.until(`document.querySelectorAll(".pane.focused .text-layer span[data-page]").length > 15 ? true : null`, 20000);
+    const file = (await s.call("workspace.list_papers", { limit: 5, offset: 0, sort: "added" }))[0].file;
+    const width = findWidth(await s.call("document.info", { file }));
+    const text = await s.call("document.text", { file, page: 1 });
+    const chars = Array.from(text.text);
+    const at = await s.js(`(() => { const p = document.querySelector('.pane.focused .page[data-page="1"]').getBoundingClientRect(); return { l: p.left, t: p.top, k: p.width / ${width} }; })()`);
+    // The line "شبکه‌های عصبی مصنوعی (Artificial Neural Networks - ANN) …", its first three words.
+    const ann = chars.join("").indexOf("(Artificial");
+    const line = text.lines.find((l) => l.start <= ann && ann < l.end);
+    const [w1, , w3] = text.words.filter((w) => w.start >= line.start && w.end <= line.end);
+    const x = (i, f) => at.l + (text.boxes[i][0] + (text.boxes[i][2] - text.boxes[i][0]) * f) * at.k;
+    const y = at.t + ((line.rect.y0 + line.rect.y1) / 2) * at.k;
+    // From the right of the first letter of the first word to the left of the last letter of the third.
+    const [from, to] = [x(w1.start, 0.85), x(w3.end - 1, 0.15)];
+    await mouse("mousePressed", from, y);
+    for (let i = 1; i <= 8; i++) await mouse("mouseMoved", from + ((to - from) * i) / 8, y);
+    await mouse("mouseReleased", to, y);
+    await sleep(250);
+    const copied = await s.js(`(() => {
+      const dt = new DataTransfer(); const ev = new ClipboardEvent("copy", { clipboardData: dt, bubbles: true, cancelable: true });
+      document.querySelector(".pane.focused .scroller").dispatchEvent(ev);
+      return dt.getData("text/plain");
+    })()`);
+    await s.shot("selection-persian.png");
+    const want = chars.slice(w1.start, w3.end).join("");
+    check("a_persian_selection_copies_in_reading_order", ann >= 0 && want.startsWith("شبکه") && copied.replace(/\s+/g, " ").trim() === want, { persian: { copied, want } });
+  } finally {
+    s.app.kill();
+    await sleep(500);
+  }
+}
+
 /** The first page width anywhere in `document.info`. */
 function findWidth(v) {
   if (v && typeof v === "object") {

@@ -3,6 +3,7 @@
 // on request; the methods this paper names, with their other names, their cited sources and a
 // method card; pages of the knowledge packs near the paper.
 
+import { BusError } from "@electropaper/bindings";
 import type { MessageKey } from "@electropaper/kit";
 import { Button, Icon, showToast, t } from "@electropaper/kit";
 import { For, type JSX, Show, createResource, createSignal, onCleanup, onMount } from "solid-js";
@@ -10,6 +11,8 @@ import { For, type JSX, Show, createResource, createSignal, onCleanup, onMount }
 import { onBusEvent } from "../host";
 import { network, openPaper } from "../references/state";
 import { DiscoverView } from "./DiscoverView";
+import { SharedList } from "./Shared";
+import { nameSides, shortTitle } from "./view2d";
 import { type Edge, type MethodCard, type MethodSource, type MethodUse, card, explain, kindLabel, method, methods, nearPages, other, profileLibrary, related, strength, titleOf, trace } from "./state";
 
 export function ConnectedPanel(props: { paper: { id: string; title?: string | null; original_name?: string }; onGoTo: (page: number, y: number | null) => void }): JSX.Element {
@@ -93,7 +96,8 @@ function EdgeRow(props: { edge: Edge; paper: string; onGoTo: (page: number, y: n
       const e = await explain(props.edge.id);
       setSentence(e.explanation ?? t("connections.no_explanation"));
     } catch (e) {
-      showToast(String(e));
+      const kind = e instanceof BusError ? (e.error.code === "failed" ? e.error.kind : e.error.code) : "";
+      showToast(kind === "no_model" ? t("map.no_model") : t("map.model_failed"));
     } finally {
       setExplaining(false);
     }
@@ -107,15 +111,21 @@ function EdgeRow(props: { edge: Edge; paper: string; onGoTo: (page: number, y: n
       <span class="connected-kind small">
         {kindLabel(props.edge.kind)} · {strength(props.edge.confidence)}
       </span>
+      <SharedList shared={props.edge.shared} most={open() ? undefined : 3} />
       <Show when={sentence()}>
-        <p class="connected-sentence">{sentence()}</p>
+        {(text) => (
+          <p class="connected-sentence">
+            {/* The model writes "paper A" and "paper B": this paper and the other, by name. */}
+            <For each={nameSides(text(), mine() === "a" ? t("map.this_paper") : shortTitle(title() ?? "", 40), mine() === "b" ? t("map.this_paper") : shortTitle(title() ?? "", 40))}>{(s) => (s.side ? <em>{s.text}</em> : s.text)}</For>
+          </p>
+        )}
       </Show>
       <Show when={open()}>
         <ul class="connected-quotes">
           <For each={props.edge.evidence ?? []}>
             {(q) => (
               <li>
-                <span class="muted small">{q.side === mine() ? t("connections.quote_here") : q.source === "pack" ? t("connections.quote_pack") : t("connections.quote_there")}</span>
+                <span class="muted small">{q.side === mine() ? t("connections.quote_here") : q.source === "pack" ? t("connections.quote_pack") : q.source === "known" ? t("connections.quote_known") : t("connections.quote_there")}</span>
                 <Show
                   when={q.side === mine() && q.page}
                   fallback={<blockquote>{q.quote}</blockquote>}

@@ -136,6 +136,78 @@
         ],
         "type": "object"
       },
+      "ConnectionShared": {
+        "description": "One thing two papers share, behind an edge (design §19): a method, an equation, a term of\ntheir texts, their closest sections, or their sources.",
+        "properties": {
+          "a": {
+            "default": null,
+            "description": "How paper `a` writes it, when that differs from `name` or says more (its own name of a\nmethod, the equation as it gives it, its section).",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "b": {
+            "default": null,
+            "description": "How paper `b` writes it.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "channel": {
+            "$ref": "#/$defs/Channel",
+            "description": "The channel that found it."
+          },
+          "cites": {
+            "default": false,
+            "description": "For sources: one paper cites the other.",
+            "type": "boolean"
+          },
+          "count": {
+            "default": 0,
+            "description": "For sources: how many references both list.",
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "name": {
+            "description": "What it is: the method's name, the equation's name, the term. Empty for the closest\nsections (`a` and `b` name them) and for sources.",
+            "type": "string"
+          },
+          "relation": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/Relation"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "For two related methods, or two forms of an equation: how `a`'s stands to `b`'s."
+          },
+          "score": {
+            "description": "How much it counts, 0–1.",
+            "format": "double",
+            "type": "number"
+          },
+          "steps": {
+            "default": [],
+            "description": "For an equation: the special cases taken until the two forms are one, in words\n(\"steady state\"); empty when they are the same form.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "channel",
+          "name",
+          "score"
+        ],
+        "type": "object"
+      },
       "Edge": {
         "description": "A typed connection between two papers.",
         "properties": {
@@ -183,6 +255,14 @@
           "kind": {
             "$ref": "#/$defs/EdgeKind",
             "description": "The type."
+          },
+          "shared": {
+            "default": [],
+            "description": "What the two papers share, the strongest first (design §19).",
+            "items": {
+              "$ref": "#/$defs/ConnectionShared"
+            },
+            "type": "array"
           }
         },
         "required": [
@@ -266,11 +346,16 @@
             "const": "source",
             "description": "A source read for a method (a shadow paper).",
             "type": "string"
+          },
+          {
+            "const": "known",
+            "description": "A relation between two methods the engine knows without a pack (design §19.3).",
+            "type": "string"
           }
         ]
       },
       "MapField": {
-        "description": "A field of the map: a cloud of papers close in meaning, named by what they share.",
+        "description": "A field of the map: a cloud of papers about the same thing, named by what they share.",
         "properties": {
           "centre": {
             "description": "Its centre.",
@@ -287,7 +372,7 @@
             "type": "string"
           },
           "named_by": {
-            "description": "What gives the name: `method`, `equation` or `terms`.",
+            "description": "What gives the name: `method`, `equation`, `title` (words their titles share) or\n`terms` (phrases their openings share).",
             "type": "string"
           },
           "papers": {
@@ -386,18 +471,29 @@
               "null"
             ]
           },
+          "flat": {
+            "description": "Its place on the flat map, in the unit disc: laid out on a plane, not `at` seen from one\nside (design §17.5).",
+            "items": {
+              "format": "float",
+              "type": "number"
+            },
+            "maxItems": 2,
+            "minItems": 2,
+            "type": "array"
+          },
           "paper": {
             "$ref": "#/$defs/PaperId",
             "description": "The paper."
           },
           "placed_by_meaning": {
-            "description": "Whether its place came from its meaning (it has vectors).",
+            "description": "Whether its place came from what it is about (the words of its title and opening, or\nits vectors); else from its connections alone.",
             "type": "boolean"
           }
         },
         "required": [
           "paper",
           "at",
+          "flat",
           "placed_by_meaning"
         ],
         "type": "object"
@@ -453,6 +549,36 @@
         "description": "A paper (a PDF in the library or a project).\n\nSerialised as the UUID's canonical hyphenated string.",
         "format": "uuid",
         "type": "string"
+      },
+      "Relation": {
+        "description": "How one method node stands to another (design §7).",
+        "oneOf": [
+          {
+            "const": "equivalent",
+            "description": "The same method under another name.",
+            "type": "string"
+          },
+          {
+            "const": "special_case_of",
+            "description": "A special case of the other.",
+            "type": "string"
+          },
+          {
+            "const": "generalisation_of",
+            "description": "A generalisation of the other.",
+            "type": "string"
+          },
+          {
+            "const": "variant_of",
+            "description": "A close method that differs in a named way.",
+            "type": "string"
+          },
+          {
+            "const": "same_family",
+            "description": "Only the meaning is close.",
+            "type": "string"
+          }
+        ]
       },
       "Side": {
         "description": "Which side of an edge a piece of evidence is on.",

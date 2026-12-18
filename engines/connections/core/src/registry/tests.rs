@@ -181,3 +181,38 @@ fn two_pack_pages_said_to_be_one_stay_two_and_are_related() {
     assert_eq!(r.between(a, b).unwrap().0, Relation::Equivalent);
     let _ = mentions;
 }
+
+#[test]
+fn built_in_names_join_one_method_and_relate_its_special_cases() {
+    let mut r = Registry::new();
+    r.add_seed();
+    let pod = r.find("proper orthogonal decomposition").unwrap();
+    assert_eq!(r.find("principal component analysis"), Some(pod));
+    assert_eq!(r.find("Karhunen-Loeve decomposition"), Some(pod));
+    assert_eq!(r.find("kriging"), r.find("Gaussian process regression"));
+    assert!(r.find("kriging").is_some());
+    // Related, not joined.
+    let fem = r.find("finite element method").unwrap();
+    let galerkin = r.find("Galerkin method").unwrap();
+    assert_ne!(fem, galerkin);
+    assert!(r.between(fem, galerkin).is_some());
+}
+
+#[test]
+fn built_in_names_do_not_join_two_pack_pages() {
+    let mut r = Registry::new();
+    r.add_pack(
+        "core",
+        &[
+            page("Principal component analysis", 1, &[]),
+            page("Proper orthogonal decomposition", 2, &[]),
+        ],
+    );
+    r.add_seed();
+    let (a, b) = (
+        r.find("principal component analysis").unwrap(),
+        r.find("proper orthogonal decomposition").unwrap(),
+    );
+    assert_ne!(a, b);
+    assert_eq!(r.between(a, b).map(|s| s.0), Some(Relation::Equivalent));
+}

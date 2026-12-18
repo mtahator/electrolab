@@ -85,7 +85,7 @@
             "type": "array"
           },
           "name": {
-            "description": "Its name: the words its titles share.",
+            "description": "Its name: the phrase its works share in titles and abstracts, else the words its titles\nshare; empty when they share none.",
             "type": "string"
           },
           "radius": {
@@ -137,6 +137,25 @@
             "description": "Whether its meaning was embedded (else it is placed by its links alone).",
             "type": "boolean"
           },
+          "expanded": {
+            "default": false,
+            "description": "More was walked from it (`connections.discover_more`).",
+            "type": "boolean"
+          },
+          "flat": {
+            "default": [
+              0.0,
+              0.0
+            ],
+            "description": "Place on the flat view, in the unit disc (all zero in a walk kept before it was given).",
+            "items": {
+              "format": "float",
+              "type": "number"
+            },
+            "maxItems": 2,
+            "minItems": 2,
+            "type": "array"
+          },
           "in_library": {
             "anyOf": [
               {
@@ -158,6 +177,14 @@
             "maximum": 255,
             "minimum": 0,
             "type": "integer"
+          },
+          "phrases": {
+            "default": [],
+            "description": "The phrases of its title and abstract that other works of the walk use too, the most\ntelling first (at most 6): the methods and topics to filter the walk by (design §18.8).",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
           },
           "reached": {
             "$ref": "#/$defs/Reached",

@@ -91,29 +91,31 @@ extract = true
 "onnxruntime-linux-x64-1.31.1/LICENSE" = "LICENSE"
 "onnxruntime-linux-x64-1.31.1/ThirdPartyNotices.txt" = "ThirdPartyNotices.txt"
 
-# PDFium and llama.cpp for Linux: the same releases as the Windows builds. Not pinned yet: their
-# SHA-256 is filled in when the archives are first fetched and checked (an entry without a hash is
-# never fetched).
+# PDFium and llama.cpp for Linux: the same releases as the Windows builds. Hashes checked
+# 2026-12-18: the Windows PDFium archive fetched the same way matched its pinned hash. llama.cpp
+# ships its Linux builds as .tar.gz with every file under `llama-b11988/`, unpacked flat here.
 [[native]]
 name    = "pdfium"
 version = "chromium/8125"
 os      = "linux-x64"
 url     = "https://github.com/bblanchon/pdfium-binaries/releases/download/chromium/8125/pdfium-linux-x64.tgz"
-sha256  = ""
+sha256  = "e1c3ce6e270cb5e0c20816b379ad9f2c1309972697c505f508de92bf5e7d6659"
 extract = true
 
 [[native]]
 name    = "llama-cpp-vulkan"
 version = "b11988"
 os      = "linux-x64"
-url     = "https://github.com/ggml-org/llama.cpp/releases/download/b11988/llama-b11988-bin-ubuntu-vulkan-x64.zip"
-sha256  = ""
+url     = "https://github.com/ggml-org/llama.cpp/releases/download/b11988/llama-b11988-bin-ubuntu-vulkan-x64.tar.gz"
+sha256  = "28aecdd624c768e765402a4f75eac0ffb128afbe917883b803dd8ad237361848"
 extract = true
+strip   = 1
 
 [[native]]
 name    = "llama-cpp-cpu"
 version = "b11988"
 os      = "linux-x64"
-url     = "https://github.com/ggml-org/llama.cpp/releases/download/b11988/llama-b11988-bin-ubuntu-x64.zip"
-sha256  = ""
+url     = "https://github.com/ggml-org/llama.cpp/releases/download/b11988/llama-b11988-bin-ubuntu-x64.tar.gz"
+sha256  = "e7eeafcaf514c44d658d0620c5f8b7e3c2acd928e83118d5fc4ecd7643ecd8dc"
 extract = true
+strip   = 1

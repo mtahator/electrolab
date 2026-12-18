@@ -12,7 +12,7 @@ import { type FolderGroup, applyFolders, collections, filter, papers, pathOf, pr
 import { ask, askOpen, makeDigests, refreshDigests, setAskOpen } from "../assistant/ask";
 import { canExplain, refreshLanguageModels } from "../assistant/explain";
 import { setSettingsOpen } from "../intel/state";
-import { attachFiles, attachmentsOf, detach, refreshAttachments, supplementPapers, supplements } from "../intel/attachments";
+import { attachFiles, attachmentsOf, detach, notAttached, refreshAttachments, supplementPapers, supplements } from "../intel/attachments";
 import { AskView } from "./AskView";
 import { BrainMark } from "./BrainMark";
 import { FolderPath, FolderTiles, FolderTree, dropOn, folderMenu, setDropOn } from "./LibraryFolders";
@@ -25,10 +25,12 @@ import { MatrixSheet } from "./MatrixSheet";
 import { HighlightsView } from "./HighlightsView";
 import { MapView } from "../connections/MapView";
 import { ProjectSheet } from "./ProjectSheet";
+import { libraryUndo } from "./undo-slot";
 
-// The library map shown (design connections §17, §18.7): kept outside the view, so going to a
-// paper and back keeps it, and remembered, so it opens again after a restart.
-type MapOf = { ids: string[]; scope: string };
+// The library map shown (design connections §17, §17.5, §18.7): kept outside the view, so going
+// to a paper and back keeps it, and remembered, so it opens again after a restart. `all` is the
+// whole library (from Home, or a list with nothing in it).
+type MapOf = { ids: string[]; scope: string; all?: boolean };
 const readMap = (): MapOf | null => {
   try {
     const v = JSON.parse(globalThis.localStorage?.getItem("ep.library-map") ?? "null") as MapOf | null;
@@ -58,6 +60,9 @@ export interface LibraryViewProps {
   /** A paper left the library (its open tabs close). */
   onRemoved?: (p: Paper) => void;
 }
+
+/** How long a change in the Library can be undone from its toast (design language §17.10). */
+const UNDO_MS = 10_000;
 
 export function LibraryView(props: LibraryViewProps): JSX.Element {
   // List or covers, remembered (design language §17.10).
@@ -130,7 +135,12 @@ export function LibraryView(props: LibraryViewProps): JSX.Element {
   );
 
   // ---- moving and removing, each with Undo -------------------------------------------------------
-  const undoable = (message: string, undo: () => Promise<void>): void => void showToast(message, { label: t("common.undo"), run: () => void undo().catch(props.onError) });
+  // Undo is offered 10 s in a toast that waits while it is pointed at or focused (design language
+  // §17.10), and Ctrl+Z on the Library does the same (`libraryUndo`), once.
+  const undoable = (message: string, undo: () => Promise<void>): void => {
+    const run = libraryUndo.keep(undo);
+    showToast(message, { label: t("common.undo"), run: () => void run().catch(props.onError) }, UNDO_MS);
+  };
   const move = (ids: string[], to: string | null): void =>
     safe(async () => {
       const undo = await applyFolders([to ? { papers: ids, collection: to } : { papers: ids }]);
@@ -252,6 +262,13 @@ export function LibraryView(props: LibraryViewProps): JSX.Element {
     });
   });
 
+  // Attach files to a paper: each on its own, the ones that did not go are named in one message.
+  const attach = async (p: Paper): Promise<void> => {
+    const r = await attachFiles(p.id, t("supplement.attach"));
+    if (r.attached > 0) showToast(r.attached === 1 ? t("supplement.attached_one") : t("supplement.attached", { n: r.attached }));
+    if (r.failed.length > 0) props.onError(new Error(notAttached(r.failed)));
+  };
+
   const menu = (at: DOMRect, p: Paper): void =>
     openMenu(
       titleOf(p),
@@ -265,7 +282,7 @@ export function LibraryView(props: LibraryViewProps): JSX.Element {
           .map((e) => ({ label: t("zotero.copy_citekey", { key: e.citekey ?? "" }), icon: "copy" as const, run: () => void navigator.clipboard.writeText(e.citekey ?? "").then(() => showToast(t("cite.copied"))) })),
         { label: t("library.rename"), icon: "pen-line", shortcut: "F2", run: () => setRenaming(p.id) },
         { label: t("library.move_to"), icon: "folder", run: () => moveMenu(at, [p.id]) },
-        { label: t("supplement.attach"), icon: "file-plus", run: () => void attachFiles(p.id, t("supplement.attach")).then((n) => n > 0 && showToast(t("supplement.attached", { n }))).catch(props.onError) },
+        { label: t("supplement.attach"), icon: "file-plus", run: () => void attach(p).catch(props.onError) },
         { label: p.air_gapped ? t("library.stop_offline") : t("library.keep_offline"), icon: "cloud-off", run: () => void setAirGap({ paper: p.id }, !p.air_gapped).catch(props.onError) },
         { separator: true },
         { label: t("library.remove"), icon: "trash", shortcut: "Delete", run: () => remove([p]) },
@@ -298,7 +315,11 @@ export function LibraryView(props: LibraryViewProps): JSX.Element {
   const openMap = (chosenOnly: boolean): void => {
     setAskOpen(false);
     setMarksOpen(false);
-    setMapOf(chosenOnly && chosen().length > 0 ? { ids: chosen().map((p) => p.id), scope: t("library.selected", { n: chosen().length }) } : { ids: listed().map((p) => p.id), scope: shownScope() });
+    if (chosenOnly && chosen().length > 0) setMapOf({ ids: chosen().map((p) => p.id), scope: t("library.selected", { n: chosen().length }) });
+    // Home holds only the papers in no folder, and a list may be empty: the map is then of the
+    // whole library, so it never opens on nothing.
+    else if (homeSelected() || listed().length === 0) setMapOf({ ids: [], all: true, scope: t("library.all") });
+    else setMapOf({ ids: listed().map((p) => p.id), scope: shownScope() });
   };
   const show = (f: Parameters<typeof setFilter>[0]): void => {
     setAskOpen(false);
@@ -355,7 +376,7 @@ export function LibraryView(props: LibraryViewProps): JSX.Element {
         <HighlightsView onOpenAt={props.onOpenAt} onError={props.onError} />
       </Show>
       <Show when={!askOpen() && !marksOpen() && mapOf()} keyed>
-        {(m) => <MapView ids={m.ids} scope={m.scope} onOpen={props.onOpen} />}
+        {(m) => <MapView ids={m.ids} all={m.all} scope={m.scope} onOpen={props.onOpen} />}
       </Show>
       <section class="library-main" classList={{ away: askOpen() || marksOpen() || mapOf() !== null }}>
         <Show when={selected().size > 0}>

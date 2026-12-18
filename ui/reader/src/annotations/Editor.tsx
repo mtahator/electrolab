@@ -1,14 +1,15 @@
 // The card next to a picked annotation (P1.M3.UI.2–4, guideline §10.3): colour, category,
 // comment, replies and resolve, text size or line width, add to notes, delete. Changes are stored
-// as soon as a field is left.
+// at once; a comment being typed after a pause, and whenever the card closes (`textDraft`).
 
 import type { Annotation, AnnotationKind, Category } from "@electropaper/bindings";
 import { Button, Card, IconButton, type IconName, type MessageKey, Segmented, Swatches, t, primary } from "@electropaper/kit";
-import { For, type JSX, Show, createSignal, onMount } from "solid-js";
+import { For, type JSX, Show, createEffect, createSignal, on, onCleanup, onMount } from "solid-js";
 
 import { quoteToNotes } from "../notes/state";
+import { textDraft } from "./draft";
 import { newId } from "./geometry";
-import { CATEGORIES, COLORS, INK_COLORS, add, change, colorNames, draft, isMarkup, picked, remove, repliesOf, setPending, setPicked } from "./state";
+import { CATEGORIES, COLORS, INK_COLORS, add, change, colorNames, draft, find, isMarkup, picked, remove, repliesOf, setPending, setPicked } from "./state";
 
 const CARD_W = 320;
 const WIDTHS = ["0.75", "1.5", "3", "5"];
@@ -61,6 +62,20 @@ export function Editor(props: { paper: string; annotation: Annotation; scale: nu
   const close = (): void => {
     setPicked(null);
   };
+  // The comment as typed. The card can go without its field being left (Esc, another tab), so it
+  // is stored on a pause, on leaving the field, on picking another mark and when the card goes.
+  const typed = textDraft((id, text) => {
+    const now = find(props.paper, id); // as stored now; gone if it was deleted meanwhile
+    if (now && (now.body ?? "") !== text) void change(props.paper, { ...now, body: text });
+  });
+  createEffect(on(() => a().id, (_id, before) => before !== undefined && typed.flush()));
+  onCleanup(() => typed.flush());
+  // The field shows the stored text, except while it holds typed text not stored yet (the stored
+  // text trails it and would undo the last keys).
+  createEffect(() => {
+    const v = a().body ?? "";
+    if (!typed.pending(a().id) && body.value !== v) body.value = v;
+  });
   const replies = (): Annotation[] => repliesOf(props.paper, a().id);
   const sendReply = async (): Promise<void> => {
     const text = reply().trim();
@@ -128,11 +143,8 @@ export function Editor(props: { paper: string; annotation: Annotation; scale: nu
             rows={a().kind === "free_text" ? 3 : 2}
             aria-label={a().kind === "free_text" ? t("annot.text_placeholder") : t("annot.comment_placeholder")}
             placeholder={a().kind === "free_text" ? t("annot.text_placeholder") : t("annot.comment_placeholder")}
-            value={a().body ?? ""}
-            onBlur={(e) => {
-              const v = e.currentTarget.value;
-              if (v !== (a().body ?? "")) save({ body: v });
-            }}
+            onInput={(e) => typed.typed(a().id, e.currentTarget.value)}
+            onBlur={() => typed.flush()}
             onKeyDown={(e) => {
               if (e.key === "Enter" && primary(e)) e.currentTarget.blur();
             }}

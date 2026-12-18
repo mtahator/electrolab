@@ -94,7 +94,7 @@ try {
   check("a_step_is_marked", /Two highlights/.test(marked ?? ""), { marked });
 
   // AI: the question, with no Delete; a correction is kept beside the original; a click opens the chat.
-  await click(".history-parts .chip", "AI");
+  await click(".history-parts [role=radio]", "AI");
   const entries = await s.until(`(() => { const r = [...document.querySelectorAll(".history-entry")]; return r.length ? r.map((e) => ({ kind: e.dataset.kind, text: e.querySelector(".history-text")?.textContent ?? "" })) : null; })()`, 10000).catch(() => null);
   const noDelete = await s.js(`!document.querySelector('.history-panel [aria-label="Delete"], .history-panel [aria-label^="Delete"]')`);
   await s.shot("history-ai.png");

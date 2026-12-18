@@ -82,10 +82,11 @@ jobs:
           cache: pnpm
       - name: ui build
         run: pnpm install --frozen-lockfile && pnpm --filter @electropaper/reader-ui build
-      # Only the libraries pinned for linux-x64 in natives.toml are fetched; tests that need one that
-      # is not pinned yet say "skipped".
-      - name: natives (pinned for Linux)
-        run: cargo xtask fetch-natives
+      # The libraries pinned for linux-x64 in natives.toml and the bundled page models: the app's
+      # build script needs every resource tauri.linux.conf.json lists. The CPU-only llama.cpp is
+      # not a resource and is left out.
+      - name: natives and models (Linux)
+        run: cargo xtask fetch-natives pdfium onnxruntime llama-cpp-vulkan && cargo xtask fetch-models
       - name: lint
         run: cargo clippy --workspace --all-targets -- -D warnings
       - name: engine tests

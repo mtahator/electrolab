@@ -14,10 +14,12 @@ tags: page, screen, view, tab, library
 - do: build it from kit components; give it empty, loading, error and offline states; every text through `t()`
 - do: show something within 100 ms and fill it as results come; say what is happening when it takes longer
 - do: give every action a name, a tooltip, a key and a place in the command palette; Esc leads back
+- do: an action (key, palette, menu) acts on what is on screen: the paper of the focused pane, never one behind the Library or in a tab at the back; a card over a paper closes when the paper leaves the screen
 - do: keep what was found or written when the person goes elsewhere and comes back (state outside the view)
 - do: add it to `e2e/layout.mjs` (name under PARTS, file under `covers:`)
 - never: a width or a colour on content; work on the interactive path that could be in the background
-- proof: `test:every_part_opens` `test:nothing_spills_out_of_its_box` `test:paper_keeps_room` `test:coming_back_keeps_what_was_found`
+- never: a class on the app root (focus mode and the like) with the name of a part's class; the root holds every part
+- proof: `test:every_part_opens` `test:nothing_spills_out_of_its_box` `test:paper_keeps_room` `test:coming_back_keeps_what_was_found` `test:commands_act_on_the_paper_on_screen` `test:the_app_state_classes_belong_to_no_part`
 - done: `node e2e/layout.mjs`, `node e2e/screens.mjs`, the page's own suite
 
 ## popup A pop-up: card, popover, menu or toolbar
@@ -27,8 +29,11 @@ tags: popup, popover, card, menu, tooltip, selection bar
 - do: close on Esc and on a click elsewhere; a hover pop-up also on scroll and on leaving; give the focus back
 - do: work with touch (a tap opens what a hover opens) and with the keyboard
 - do: stop the work it started when it closes
+- do: a field in it keeps typing and caret keys, a focused button keeps Space; a key handler around it asks `fieldKeeps` (the keymap) or `pageTakes` (the page)
+- do: what is typed in it is stored whatever closes it (Esc, a click elsewhere, another tab), never only when the field is left
+- do: a toast with Undo stays 10 s and waits while it is pointed at or focused (`showToast(…, ms)`); Ctrl+Z where the change was made undoes it too, once
 - never: open by itself; change the zoom or the place in the paper; a layer over the page that takes the pointer
-- proof: `test:nothing_leaves_the_window` `test:card_does_not_cover_the_word` `test:esc_closes` `test:hover_popover_closes_on_scroll` `test:text_not_covered`
+- proof: `test:nothing_leaves_the_window` `test:card_does_not_cover_the_word` `test:esc_closes` `test:hover_popover_closes_on_scroll` `test:text_not_covered` `test:a_field_in_the_page_keeps_its_keys` `test:a_comment_is_kept_when_the_card_closes` `test:a_toast_waits_while_it_is_held` `test:the_last_library_change_is_undone_once`
 - done: `node e2e/layout.mjs`, the suite of the part it belongs to
 
 ## dialog A dialog or a sheet
@@ -47,10 +52,11 @@ tags: dialog, sheet, settings, form, confirm
 tags: panel, sidebar, list, thumbnails, contents
 - read: design language §2 (panels, room for the paper), §10.4 (lists)
 - do: start anew when another document is shown: state, pictures and observers are keyed by the document
+- do: a request handed to a panel (a quote to insert, a place to show) is taken once by what carries it out; a panel opened again finds nothing to do
 - do: draw only what is near the view; keep the shape of what will come (no jumps)
 - do: remember width and choice; leave the paper its 320 px
-- never: state of one document shown for another; a list keyed by objects that are made anew (key by number or id)
-- proof: `test:thumbnails_keep_the_shape` `test:paper_keeps_room`
+- never: state of one document shown for another; a list keyed by objects that are made anew (key by number or id); a request kept in a signal that every new reader acts on
+- proof: `test:thumbnails_keep_the_shape` `test:paper_keeps_room` `test:a_quote_goes_into_the_notes_once`
 - done: `node e2e/layout.mjs`, `node e2e/pages.mjs`
 
 ## setting A setting
@@ -88,8 +94,9 @@ tags: page size, text, label, geometry, pdf, extraction
 - do: one source for one fact; when there are two ways to get it, test them against each other on every fixture
 - do: make a fixture for every real file that broke it (written by us, never the user's file)
 - do: cover turned pages, inherited boxes, crop boxes, landscape, odd sizes, empty and damaged files
+- do: text is given in the order it is read, not the order it is drawn: right-to-left lines (Persian) are read from where their letters stand, and code that walks along a line goes both ways
 - never: a fact that changes when background work finishes
-- proof: `test:quick_sizes_and_full_geometry_agree` `test:page_sizes_stay_the_same_after_preparation` `test:damaged_and_empty_files_give_typed_errors`
+- proof: `test:quick_sizes_and_full_geometry_agree` `test:page_sizes_stay_the_same_after_preparation` `test:damaged_and_empty_files_give_typed_errors` `test:right_to_left_text_is_read_in_logical_order`
 - done: `cargo test -p ep-document-adapter-pdfium -p ep-document`, `node e2e/pages.mjs`
 
 ## longwork Something that takes time
@@ -126,8 +133,9 @@ tags: download, model, native, gguf, pdf, licence, security
 - do: pin address and SHA-256 of what is shipped or downloaded; keep its licence text with the app
 - do: treat every file as untrusted: check lengths, limit sizes, read headers before contents
 - do: start other programs on this machine only, with a one-time key, tied to the app's life
-- never: trust a file name to say what a file is
-- proof: `test:broken_headers_are_errors_never_crashes` `test:the_sidecar_is_loopback_only_with_its_own_key` `test:model_process_ends_with_the_app`
+- do: take several files each on its own (`eachFile`): one that fails is named, by its name and why, in one message after the others are added
+- never: trust a file name to say what a file is; a full path or an engine's raw message in what the person reads
+- proof: `test:broken_headers_are_errors_never_crashes` `test:the_sidecar_is_loopback_only_with_its_own_key` `test:model_process_ends_with_the_app` `test:each_file_of_a_batch_is_added_on_its_own`
 - done: `cargo deny check`, the engine's tests
 
 ## data Something kept on disk

@@ -256,11 +256,12 @@ pub fn quads(page: &PageChars<'_>, start: usize, end: usize) -> Vec<PageQuad> {
 }
 
 /// Whether box `b` continues line `l`: their heights overlap by more than half, and it is not far
-/// to the left of the line's start (a new column).
+/// to the left of the line's start (a new column) unless just beside it (right-to-left text runs
+/// leftwards, ADR-003).
 fn same_line(l: &[f32; 4], b: &[f32; 4]) -> bool {
     let overlap = l[3].min(b[3]) - l[1].max(b[1]);
     let h = (b[3] - b[1]).min(l[3] - l[1]).max(0.1);
-    overlap > h * 0.5 && b[0] >= l[0] - 2.0
+    overlap > h * 0.5 && (b[0] >= l[0] - 2.0 || l[0] - b[2] <= h)
 }
 
 /// The text as printed of characters `[start, end)`, white space made one.
@@ -327,6 +328,28 @@ mod tests {
         assert_eq!(q[0].page, 3);
         assert!(m.starts_with("the \u{fb01}nite"), "{m}");
         assert!(m.ends_with("transfer"), "{m}");
+    }
+
+    #[test]
+    fn a_right_to_left_quote_is_one_quad_per_line() {
+        // Text in reading order, each letter left of the one before; spaces have no box.
+        let text = "شبکه عصبی مصنوعی";
+        let mut x = 200.0f32;
+        let boxes: Vec<Option<[f32; 4]>> = text
+            .chars()
+            .map(|c| {
+                x -= 5.0;
+                (!c.is_whitespace()).then_some([x, 0.0, x + 5.0, 8.0])
+            })
+            .collect();
+        let p = [PageChars {
+            page: 1,
+            text,
+            boxes: &boxes,
+        }];
+        let f = locate(&p, "عصبی مصنوعی", None).unwrap();
+        let (_, a, e) = f.spans[0];
+        assert_eq!(quads(&p[0], a, e).len(), 1);
     }
 
     #[test]

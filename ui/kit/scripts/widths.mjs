@@ -2,7 +2,7 @@
 // here may set a fixed width; nothing may set a minimum width or use viewport widths.
 
 /** Surfaces of the Reader that own their width (they float or are columns of the frame). */
-export const SURFACES = new Set([".tool-flyout", ".find-bar-input", ".library-nav", ".palette", ".table-view", ".pin-pane", ".sheet-view", ".method-panel"]);
+export const SURFACES = new Set([".tool-flyout", ".find-bar-input", ".library-nav", ".palette", ".table-view", ".pin-pane", ".sheet-view", ".method-panel", ".map-box"]);
 /** Fixed widths up to this are parts of a control, not layout (px). */
 const SMALL = 180;
 

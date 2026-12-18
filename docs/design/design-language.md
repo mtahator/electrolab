@@ -1,6 +1,6 @@
 # ElectroPaper design language and UX guideline
 
-Version 1.6 · 2026-11-24 · applies to **every ElectroPaper app**: the Reader, the Lab desktop app, later the web and server consoles, and any panel an engine contributes. Owner: `ui/kit`. Decision: [ADR-012](../adr/ADR-012-design-language-and-icons.md).
+Version 1.8 · 2026-12-17 · applies to **every ElectroPaper app**: the Reader, the Lab desktop app, later the web and server consoles, and any panel an engine contributes. Owner: `ui/kit`. Decision: [ADR-012](../adr/ADR-012-design-language-and-icons.md).
 
 > **In one sentence:** the paper is the hero; the app is a quiet, well-made desk around it that shows tools when you reach for them and puts them away when you don't.
 
@@ -280,7 +280,7 @@ All components live in `ui/kit` and are the only way to build UI. Each has: stat
 | **Button** | Text actions | Variants: *primary* (one per view), *secondary* (default), *quiet* (no border, for toolbars), *danger*. Verb labels. |
 | **IconButton** | Tools, frequent actions | 32 × 32, tooltip required, `aria-pressed` for toggles. |
 | **ToolRail / ToolGroup** | Tools | Vertical groups; active state; options flyout. |
-| **Segmented** | 2–4 exclusive choices (layout, filter) | Icons or short words, not both. |
+| **Segmented** | 2–4 exclusive choices (layout, filter, the parts of a panel) | Icons or short words, not both. One tinted track; the chosen choice is raised (`--bg`, a ring and `--shadow-raise`), in every theme. *Wide* fills the row with equal parts: the switch at the top of a panel (*Sections · AI outline*, *Edits · AI*). Never chips for a choice of one. |
 | **Swatch row** | Colour choice | Fixed palettes (§3.3); checked state with a ring. |
 | **Menu / ContextMenu** | Secondary actions | Grouped with separators; shortcuts right-aligned in muted text; max 12 items, else split. |
 | **Popover** | Small tool UI next to its anchor (selection bar, tool options) | Level-1 depth; closes on Esc and outside click; never covers the anchor. |
@@ -534,7 +534,7 @@ Every app works fully on touch laptops and with precision touchpads, not only wi
   - **List:** text, dense — title, authors, year, pages, added;
   - **Covers:** a grid of first-page thumbnails with title and authors, like a shelf. Laid out on the 4 px grid (§5.1): 16 px from the edges (aligned with the tool row above), 24 px between covers, the cover at the page's own proportions with its page shadow.
 - **Rename** (F2 or the row menu): the title shown in the library and tabs. The file name stays as the original name.
-- **Remove from library** (Delete or the row menu) takes a paper out at once, with **Undo** for 10 s in a toast; no confirmation dialog (§9.8: undo instead of confirm). Its notes and annotations go with it and come back with Undo. The managed copy is deleted when the library is next opened, unless Undo was used.
+- **Remove from library** (Delete or the row menu) takes a paper out at once, with **Undo** for 10 s in a toast (it waits while pointed at or focused; Ctrl+Z on the Library does the same); no confirmation dialog (§9.8: undo instead of confirm). Its notes and annotations go with it and come back with Undo. The managed copy is deleted when the library is next opened, unless Undo was used.
 
 **Folders and several papers at once (founder request, 2026-11-24: "the page of my PDFs is crowded")**
 - **Home** shows the folders first, then only the papers in no folder; *All papers* shows everything. A folder shows its folders, then its papers, with the way back above. Folders can be made anywhere, inside folders too, renamed, moved and deleted (papers stay).
@@ -602,7 +602,7 @@ Every app works fully on touch laptops and with precision touchpads, not only wi
 
 1. **Where:** the **History** tab of the left panel (`history`), after References. It lists, newest first, the questions asked about the paper, the answers, the explanations and the annotation changes, each with its kind (strong), when (muted) and its text.
 2. **Where it came from:** an AI entry shows the page chips of the places it stands on (a click goes there), and in muted text *Generated · model* and the prompts used (`chat.answer@1`). An answer from outside sources lists the works' titles instead of chips.
-3. **Filter:** chips *All*, *Question*, *Answer*, *Explanation*, *Annotations* (only the kinds there are).
+3. **Filter:** a Segmented row *All*, *Question*, *Answer*, *Explanation*, *Summary* (only the kinds there are; shown once there are two kinds, and wrapping in a narrow panel).
 4. **Correct** (`pencil`, not for annotation changes): the text opens in place; *Save* keeps the person's words above the original, which stays visible, struck through, under *Your correction:*. Saving an empty text takes the correction back.
 5. **Delete** (`trash`) one entry, or *Delete all* / *Delete these* at the top: always asked in the confirm dialog, which says that only the history goes (chats, notes and annotations stay) and that it cannot be undone.
 6. **Nothing yet** is one muted sentence saying what will appear here.

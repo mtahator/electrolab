@@ -3,6 +3,7 @@
 
 import type { Collection, Paper, PaperSort, ProjectInfo, TagCount } from "@electropaper/bindings";
 import { BusError } from "@electropaper/bindings";
+import { t } from "@electropaper/kit";
 import { createSignal } from "solid-js";
 
 import { bus } from "./host";
@@ -88,6 +89,15 @@ export async function importPdf(path: string, sourceUrl: string | null = null): 
     source: "pdf-info",
   });
 }
+
+/** Why a file was not taken, in a few words, from the engine's error; `unsupported` names what
+ *  the file should have been. */
+export const whyNot =
+  (unsupported: string) =>
+  (e: unknown): string => {
+    const kind = e instanceof BusError && e.error.code === "failed" ? e.error.kind : "";
+    return kind === "unsupported_file" ? unsupported : kind === "not_found" ? t("file.not_found") : t("file.unreadable");
+  };
 
 /** What to call a paper. */
 export const titleOf = (p: Paper | undefined): string => p?.title ?? p?.original_name ?? "";

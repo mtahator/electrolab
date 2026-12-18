@@ -619,6 +619,40 @@ export type ConnectionEvidence = {
   source: EvidenceSource;
 };
 
+/**
+ * One thing two papers share, behind an edge (design §19): a method, an equation, a term of
+ * their texts, their closest sections, or their sources.
+ */
+export type ConnectionShared = {
+  /**
+   * How paper `a` writes it, when that differs from `name` or says more (its own name of a
+   * method, the equation as it gives it, its section).
+   */
+  a?: string | null;
+  /** How paper `b` writes it. */
+  b?: string | null;
+  /** The channel that found it. */
+  channel: Channel;
+  /** For sources: one paper cites the other. */
+  cites?: boolean;
+  /** For sources: how many references both list. */
+  count?: number;
+  /**
+   * What it is: the method's name, the equation's name, the term. Empty for the closest
+   * sections (`a` and `b` name them) and for sources.
+   */
+  name: string;
+  /** For two related methods, or two forms of an equation: how `a`'s stands to `b`'s. */
+  relation?: unknown & (Relation | null);
+  /** How much it counts, 0–1. */
+  score: number;
+  /**
+   * For an equation: the special cases taken until the two forms are one, in words
+   * ("steady state"); empty when they are the same form.
+   */
+  steps?: string[];
+};
+
 /** Output of `document.contents`: what the paper contains, for navigation. */
 export interface Contents {
   /** Numbered equations in order. */
@@ -854,12 +888,41 @@ export type DigestWaiting = "battery";
 export interface DiscoverCluster {
   /** Its centre. */
   centre: number[];
-  /** Its name: the words its titles share. */
+  /**
+   * Its name: the phrase its works share in titles and abstracts, else the words its titles
+   * share; empty when they share none.
+   */
   name: string;
   /** How far its works reach from the centre. */
   radius: number;
   /** Its works (indexes into `works`). */
   works: number[];
+}
+
+/** Which kept walk to tell the links of (design §18.8). */
+export interface DiscoverLinksQuery {
+  /** The kept walk's levels. */
+  levels: number;
+  /** The paper the kept walk started from. */
+  paper: PaperId;
+  /** The kept walk's works per work. */
+  per_work: number;
+}
+
+/** Walk on from one work of a kept walk and add what is found to it (design §18.8). */
+export interface DiscoverMore {
+  /** The work to walk on from (an index into the kept walk's `works`). */
+  from: number;
+  /** The kept walk's levels. */
+  levels: number;
+  /** How many levels to walk from it: 1 to 3. */
+  more_levels: number;
+  /** How many references and citing works to take from each work: 5 to 20. */
+  more_per_work: number;
+  /** The paper the kept walk started from. */
+  paper: PaperId;
+  /** The kept walk's works per work. */
+  per_work: number;
 }
 
 /** Walk outward from one paper through its references and the works citing it (design §18). */
@@ -884,12 +947,21 @@ export type DiscoveredWork = {
   cluster?: number | null;
   /** Whether its meaning was embedded (else it is placed by its links alone). */
   embedded: boolean;
+  /** More was walked from it (`connections.discover_more`). */
+  expanded?: boolean;
+  /** Place on the flat view, in the unit disc (all zero in a walk kept before it was given). */
+  flat?: number[];
   /** The library's paper it is, when it is in the library. */
   in_library?: PaperId | null;
   /** What kind of work it is. */
   kind: WorkKind;
   /** 0 for the paper, then 1 to 3. */
   level: number;
+  /**
+   * The phrases of its title and abstract that other works of the walk use too, the most
+   * telling first (at most 6): the methods and topics to filter the walk by (design §18.8).
+   */
+  phrases?: string[];
   /** How it was first reached. */
   reached: Reached;
   /** How alike it is to the paper (0–1; 1 for the paper). */
@@ -988,6 +1060,8 @@ export type Edge = {
   id: string;
   /** The type. */
   kind: EdgeKind;
+  /** What the two papers share, the strongest first (design §19). */
+  shared?: ConnectionShared[];
 };
 
 /** The type of a connection (design §10.3), strongest kinds first. */
@@ -1095,7 +1169,7 @@ export interface Evidence {
 }
 
 /** Where a quote comes from. */
-export type EvidenceSource = "paper" | "pack" | "source";
+export type EvidenceSource = "paper" | "pack" | "source" | "known";
 
 /** How deep an explanation goes. */
 export type ExplainDepth = "simpler" | "normal" | "deeper";
@@ -1740,6 +1814,39 @@ export type LinkTo = {
   type: "objects";
 };
 
+/** What one link of a walk is about. */
+export type LinkTopic = {
+  /** One work (an index into `works`); for a citation, the citing one. */
+  a: number;
+  /** How work `a` names it, when the two name it differently or name related methods. */
+  a_name?: string | null;
+  /** The other; for a citation, the cited one. */
+  b: number;
+  /** How work `b` names it. */
+  b_name?: string | null;
+  /** One cites the other (else they are linked by meaning). */
+  cites: boolean;
+  /** What kind of thing the topic is. */
+  kind?: unknown & (TopicKind | null);
+  /** For two related methods: how `a`'s stands to `b`'s. */
+  relation?: unknown & (Relation | null);
+  /** Works of the walk both cite. */
+  shared_refs?: number;
+  /**
+   * What both works are about: a method or an equation both name, else the phrase both use
+   * and few others of the walk do; none when they share none.
+   */
+  topic?: string | null;
+};
+
+/** What the links of a walk are about (design §18.8). */
+export interface LinkTopics {
+  /** Every link of the walk, citations and links of meaning. */
+  links: LinkTopic[];
+  /** The topics, the most links first. */
+  topics: TopicCount[];
+}
+
 /** Output of `understanding.review_links`: what the model did to the links. */
 export interface LinksReviewed {
   /** Citations the rules had missed and the model found. */
@@ -2142,13 +2249,16 @@ export type LookAtFigures = {
   stream?: ExplainStream | null;
 };
 
-/** A field of the map: a cloud of papers close in meaning, named by what they share. */
+/** A field of the map: a cloud of papers about the same thing, named by what they share. */
 export interface MapField {
   /** Its centre. */
   centre: number[];
   /** Its name. */
   name: string;
-  /** What gives the name: `method`, `equation` or `terms`. */
+  /**
+   * What gives the name: `method`, `equation`, `title` (words their titles share) or
+   * `terms` (phrases their openings share).
+   */
   named_by: string;
   /** Its papers (indexes into `papers`). */
   papers: number[];
@@ -2178,9 +2288,17 @@ export type MapPaper = {
   at: number[];
   /** Its field (index into `fields`), when it belongs to one. */
   field?: number | null;
+  /**
+   * Its place on the flat map, in the unit disc: laid out on a plane, not `at` seen from one
+   * side (design §17.5).
+   */
+  flat: number[];
   /** The paper. */
   paper: PaperId;
-  /** Whether its place came from its meaning (it has vectors). */
+  /**
+   * Whether its place came from what it is about (the words of its title and opening, or
+   * its vectors); else from its connections alone.
+   */
   placed_by_meaning: boolean;
 };
 
@@ -2955,7 +3073,10 @@ export type PageText = {
   lines: TextSpan[];
   /** 1-based page. */
   page: number;
-  /** The characters, in content order. Line ends are `\n`; a soft hyphen is U+00AD. */
+  /**
+   * The characters, in content order, except that a line holding right-to-left letters is in
+   * reading order. Line ends are `\n`; a soft hyphen is U+00AD.
+   */
   text: string;
   /** Characters the font could not map to text (U+FFFD, private use); never quote these. */
   unknown: number;
@@ -4185,6 +4306,19 @@ export interface ThumbnailsRequest {
 
 /** A tool the model used. */
 export type Tool = "find_in_paper" | "search" | "read_section";
+
+/** A topic and how many links of the walk are about it. */
+export type TopicCount = {
+  /** What kind of thing it is. */
+  kind?: unknown & (TopicKind | null);
+  /** Links about it. */
+  links: number;
+  /** The topic, as written. */
+  name: string;
+};
+
+/** What kind of thing a link of a walk is about (design §19.5). */
+export type TopicKind = "method" | "equation" | "phrase";
 
 /** `connections.trace` input. */
 export interface TraceMention {

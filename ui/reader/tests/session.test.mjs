@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { openTab, session, showInOther, splitSame, toggleSplit } from "../src/shell/session.ts";
+import { activate, openTab, paperOnScreen, papersShown, session, setShowLibrary, showInOther, splitSame, toggleSplit } from "../src/shell/session.ts";
 
 const paper = (id) => ({ id, title: id, original_name: `${id}.pdf` });
 
@@ -40,4 +40,25 @@ test("the focused paper opens again beside another", () => {
   splitSame();
   const other = session.panes[0].tabs.find((t) => t.id === session.panes[0].active);
   assert.equal(other.paper.id, "b");
+});
+
+test("commands_act_on_the_paper_on_screen", () => {
+  if (session.panes.length > 1) toggleSplit();
+  openTab(paper("book"));
+  assert.equal(paperOnScreen()?.id, "book");
+  setShowLibrary(true);
+  assert.equal(paperOnScreen(), null, "behind the Library no paper is on screen: Ctrl+Z, Ctrl+S, Ctrl+P, Ctrl+D do nothing to it");
+  assert.deepEqual(papersShown(), [], "a mark picked in it no longer shows, so Delete leaves it");
+  setShowLibrary(false);
+  assert.equal(paperOnScreen()?.id, "book");
+  openTab(paper("other"));
+  assert.equal(paperOnScreen()?.id, "other");
+  assert.ok(!papersShown().includes("book"), "another tab in front: the book is not shown");
+  toggleSplit();
+  openTab(paper("book"), 1);
+  assert.deepEqual([...papersShown()].sort(), ["book", "other"], "split: both papers are shown");
+  assert.equal(paperOnScreen()?.id, "book", "commands act on the focused pane");
+  activate(0, session.panes[0].active);
+  assert.equal(paperOnScreen()?.id, "other");
+  toggleSplit();
 });

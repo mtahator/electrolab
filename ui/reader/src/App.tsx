@@ -17,6 +17,7 @@ import {
   TEXT_SIZES,
   THEMES,
   density,
+  hideToast,
   openMenu,
   paperChoice,
   setDensity,
@@ -29,20 +30,22 @@ import {
   theme,
   primary,
 } from "@electropaper/kit";
-import { For, type JSX, Show, createEffect, createSignal, on, onCleanup, onMount } from "solid-js";
+import { For, type JSX, Show, createEffect, createSignal, on, onCleanup, onMount, untrack } from "solid-js";
 import { createStore } from "solid-js/store";
 
 import { ToolRail, toolHint } from "./annotations/ToolRail";
 import { annotationsOf, marksHidden, onAnnotationError, picked, redo, remove, saveIntoPdf, savedAt, setMarksHidden, setPicked, setTool, tool, typing, undo } from "./annotations/state";
 import { bus, downloadPdf, onBusEvent, onDropFiles, onOpenFiles, openPaperExternally, pickPdfs, takePendingFiles } from "./host";
 import { exportNotes, saveCopyWithAnnotations } from "./shell/paper-files";
-import { addTextLayer, canAddTextLayer, download, fetchModel, installChoice, layoutModel, prepare, refreshModels, running, setSettingsOpen as setSettings, settingsOpen as settings } from "./intel/state";
-import { importPdf, openDefaultLibrary, refresh } from "./library";
+import { addTextLayer, canAddTextLayer, download, fetchModel, installChoice, layoutModel, prepare, refreshModels, running, setPeek, setSettingsOpen as setSettings, settingsOpen as settings } from "./intel/state";
+import { importPdf, openDefaultLibrary, refresh, whyNot } from "./library";
 import { NotesPanel } from "./notes/NotesPanel";
 import { ChatPanel } from "./assistant/ChatPanel";
 import { netBusy, network, startNetwork, useOpener } from "./references/state";
 import { flushAll, onNotesError } from "./notes/state";
 import { registerActions } from "./shell/actions";
+import { libraryUndo } from "./shell/undo-slot";
+import { eachFile, listFailed } from "./shell/batch";
 import {
   type LeftTab,
   focusMode,
@@ -66,7 +69,7 @@ import { digestStatus, digests, makeDigests, setAskOpen, stopDigests } from "./a
 import { setUnderstandOn, startUnderstanding, understand, understandOn } from "./assistant/understand";
 import { LibraryView } from "./shell/LibraryView";
 import { KeymapSettings, Palette, Prompt } from "./shell/Overlays";
-import { activate, activeTab, closeTab, moveTab, openPapers, openTab, restore, session, setShowLibrary, showInOther, splitSame, toggleSplit, updatePaper } from "./shell/session";
+import { activate, activeTab, closeTab, moveTab, openPapers, openTab, paperOnScreen, papersShown, restore, session, setShowLibrary, showInOther, splitSame, toggleSplit, updatePaper } from "./shell/session";
 import { setSheetOpen, sheetOpen, supplements } from "./intel/attachments";
 import { findLabelled } from "./intel/sheet";
 import { SheetView } from "./intel/SheetView";
@@ -119,7 +122,10 @@ export function App(): JSX.Element {
   const [urlPrompt, setUrlPrompt] = createSignal(false);
   const [savingPdf, setSavingPdf] = createSignal(false);
   const [showSaved, setShowSaved] = createSignal(false);
-  const [peek, setPeek] = createSignal(false);
+  // Focus mode's top bar, shown while the pointer is at the top edge; hidden again whenever focus
+  // mode starts or ends.
+  const [barShown, setBarShown] = createSignal(false);
+  createEffect(on(focusMode, () => setBarShown(false), { defer: true }));
   const [modelDialog, setModelDialog] = createSignal(false);
   const [addingText, setAddingText] = createSignal(false);
   // The find bar over the focused pane (design language §17.4).
@@ -180,7 +186,20 @@ export function App(): JSX.Element {
     const tab = activeTab();
     return { api: tab ? apis.get(tab.id) : undefined, status: tab ? status[tab.id] : undefined, paper: tab?.paper ?? null };
   };
-  const reading = (): boolean => !session.showLibrary && !!current().paper;
+  // Commands act on what is on screen: the paper of the focused pane, never one behind the
+  // Library or in a tab at the back.
+  const reading = (): boolean => !!paperOnScreen();
+  /** The view on screen (behind the Library its viewer is gone, though its API is kept). */
+  const view = (): ViewerApi | undefined => (reading() ? current().api : undefined);
+
+  // A mark's card closes when its paper leaves the screen (another tab, the Library), so Delete
+  // never removes a mark nobody sees; a card opened over a paper (peek) when another paper comes.
+  createEffect(() => {
+    const shown = papersShown();
+    const p = untrack(picked);
+    if (p && !shown.includes(p.paper)) setPicked(null);
+  });
+  createEffect(on(() => paperOnScreen()?.id, () => setPeek(null), { defer: true }));
 
   // "Saved" shows for two seconds after each change (guideline §9.3).
   createEffect(
@@ -236,15 +255,19 @@ export function App(): JSX.Element {
     current().api?.focus();
   };
 
+  // Several files are added each on its own: the ones that worked open, and one message names
+  // the files that did not (by name) and why.
   async function importAndOpen(paths: string[]): Promise<void> {
     if (paths.length === 0) return;
     setBusy(true);
     setError(null);
     try {
-      const opened: Paper[] = [];
-      for (const f of paths) opened.push(await importPdf(f));
+      const { done, failed } = await eachFile(paths, (f) => importPdf(f), whyNot(t("file.not_pdf")));
       await refresh();
-      for (const p of opened) openTab(p);
+      for (const p of done) openTab(p);
+      const [one] = failed;
+      if (failed.length === 1 && one) setError(t("library.not_added_one", { name: one.name, why: one.why }));
+      else if (failed.length > 1) setError(t("library.not_added", { n: failed.length, list: listFailed(failed) }));
     } catch (e) {
       report(e);
     } finally {
@@ -393,7 +416,7 @@ export function App(): JSX.Element {
   };
 
   const withPaper = (f: (p: Paper) => void) => (): void => {
-    const p = current().paper;
+    const p = paperOnScreen();
     if (p) f(p);
   };
   const toggleLeft = (tab: LeftTab): void => setLeftPanel(leftPanel() === tab ? null : tab);
@@ -430,7 +453,7 @@ export function App(): JSX.Element {
       id: "bookmark.add",
       title: () => t("panel.add_bookmark"),
       keys: "Ctrl+D",
-      enabled: () => !!current().paper,
+      enabled: reading,
       run: withPaper((paper) => {
         const page = current().status?.page ?? 1;
         void bus("workspace.add_bookmark", { name: "", location: { paper: paper.id, page } }).then(() => setLeftPanel("bookmarks"), report);
@@ -442,7 +465,7 @@ export function App(): JSX.Element {
       id: "tab.close",
       title: () => t("tabs.close"),
       keys: "Ctrl+W",
-      enabled: () => !!activeTab(),
+      enabled: reading,
       run: () => {
         const tab = activeTab();
         if (tab) closeTab(session.focused, tab.id);
@@ -460,44 +483,55 @@ export function App(): JSX.Element {
         if (next) activate(session.focused, next.id);
       },
     },
-    { id: "nav.back", title: () => t("viewer.back"), enabled: () => !!current().api, run: () => current().api?.back() },
-    { id: "nav.forward", title: () => t("viewer.forward"), enabled: () => !!current().api, run: () => current().api?.forward() },
-    { id: "zoom.width", title: () => t("viewer.fit_width"), enabled: () => !!current().api, run: () => current().api?.setZoom({ kind: "fit_width" }) },
-    { id: "zoom.page", title: () => t("viewer.fit_page"), enabled: () => !!current().api, run: () => current().api?.setZoom({ kind: "fit_page" }) },
-    { id: "mode.continuous", title: () => t("viewer.mode_continuous"), enabled: () => !!current().api, run: () => current().api?.setMode("continuous") },
-    { id: "mode.single", title: () => t("viewer.mode_single"), enabled: () => !!current().api, run: () => current().api?.setMode("single") },
-    { id: "mode.two_page", title: () => t("viewer.mode_two_page"), enabled: () => !!current().api, run: () => current().api?.setMode("two_page") },
-    { id: "paper.external", title: () => t("viewer.open_external"), enabled: () => !!current().paper, run: withPaper((p) => void openPaperExternally(p.file.hash).catch(report)) },
-    { id: "paper.print", title: () => t("viewer.print"), keys: "Ctrl+P", enabled: () => !!current().paper, run: withPaper((p) => printPdf(p)) },
-    { id: "annot.undo", title: () => t("annot.undo"), keys: "Ctrl+Z", enabled: () => !!current().paper && !typing(), run: withPaper((p) => void undo(p.id)) },
-    { id: "annot.redo", title: () => t("annot.redo"), keys: "Ctrl+Y", enabled: () => !!current().paper && !typing(), run: withPaper((p) => void redo(p.id)) },
-    { id: "annot.redo2", title: () => t("annot.redo"), keys: "Ctrl+Shift+Z", enabled: () => !!current().paper && !typing(), run: withPaper((p) => void redo(p.id)) },
-    { id: "annot.save_pdf", title: () => t("annot.save_pdf"), keys: "Ctrl+S", enabled: () => !!current().paper && !savingPdf(), run: withPaper((p) => void savePdf(p)) },
+    { id: "nav.back", title: () => t("viewer.back"), enabled: () => !!view(), run: () => view()?.back() },
+    { id: "nav.forward", title: () => t("viewer.forward"), enabled: () => !!view(), run: () => view()?.forward() },
+    { id: "zoom.width", title: () => t("viewer.fit_width"), enabled: () => !!view(), run: () => view()?.setZoom({ kind: "fit_width" }) },
+    { id: "zoom.page", title: () => t("viewer.fit_page"), enabled: () => !!view(), run: () => view()?.setZoom({ kind: "fit_page" }) },
+    { id: "mode.continuous", title: () => t("viewer.mode_continuous"), enabled: () => !!view(), run: () => view()?.setMode("continuous") },
+    { id: "mode.single", title: () => t("viewer.mode_single"), enabled: () => !!view(), run: () => view()?.setMode("single") },
+    { id: "mode.two_page", title: () => t("viewer.mode_two_page"), enabled: () => !!view(), run: () => view()?.setMode("two_page") },
+    { id: "paper.external", title: () => t("viewer.open_external"), enabled: reading, run: withPaper((p) => void openPaperExternally(p.file.hash).catch(report)) },
+    { id: "paper.print", title: () => t("viewer.print"), keys: "Ctrl+P", enabled: reading, run: withPaper((p) => printPdf(p)) },
+    {
+      id: "annot.undo",
+      title: () => t("annot.undo"),
+      keys: "Ctrl+Z",
+      // In a paper its last edit; on the Library its last change (a removal, a move), once.
+      enabled: () => !typing() && (reading() || (session.showLibrary && libraryUndo.has())),
+      run: () => {
+        const p = paperOnScreen();
+        if (p) void undo(p.id);
+        else if (session.showLibrary) void libraryUndo.run().then((done) => done && hideToast(), report);
+      },
+    },
+    { id: "annot.redo", title: () => t("annot.redo"), keys: "Ctrl+Y", enabled: () => reading() && !typing(), run: withPaper((p) => void redo(p.id)) },
+    { id: "annot.redo2", title: () => t("annot.redo"), keys: "Ctrl+Shift+Z", enabled: () => reading() && !typing(), run: withPaper((p) => void redo(p.id)) },
+    { id: "annot.save_pdf", title: () => t("annot.save_pdf"), keys: "Ctrl+S", enabled: () => reading() && !savingPdf(), run: withPaper((p) => void savePdf(p)) },
     {
       id: "intel.text_layer",
       title: () => t("intel.add_text_layer"),
-      enabled: () => !!current().paper && canAddTextLayer(current().paper?.file.hash ?? "") && !addingText(),
+      enabled: () => canAddTextLayer(paperOnScreen()?.file.hash ?? "") && !addingText(),
       run: withPaper((p) => void addText(p)),
     },
     { id: "annot.hide", title: () => (marksHidden() ? t("annot.show_all") : t("annot.hide_all")), keys: "Ctrl+H", run: () => setMarksHidden(!marksHidden()) },
-    { id: "notes.margin", title: () => t("notes.margin_view"), keys: "Ctrl+Shift+M", enabled: () => !!current().paper, run: withPaper((p) => toggleMarginView(p.id)) },
+    { id: "notes.margin", title: () => t("notes.margin_view"), keys: "Ctrl+Shift+M", enabled: reading, run: withPaper((p) => toggleMarginView(p.id)) },
     {
       id: "annot.delete",
       title: () => t("annot.delete"),
       keys: "Delete",
-      enabled: () => !!picked() && !typing(),
+      enabled: () => papersShown().includes(picked()?.paper ?? "") && !typing(),
       run: () => {
         const p = picked();
         if (p) void remove(p.paper, p.id);
       },
     },
-    { id: "explain.selection", title: () => t("explain.selection"), keys: "Ctrl+E", enabled: () => !!current().api && canExplain(), run: () => void current().api?.explainSelection() },
-    { id: "annot.copy_cite", title: () => t("annot.copy_cite"), keys: "Ctrl+Shift+C", enabled: () => !!current().api, run: () => void current().api?.copyCitation() },
+    { id: "explain.selection", title: () => t("explain.selection"), keys: "Ctrl+E", enabled: () => !!view() && canExplain(), run: () => void view()?.explainSelection() },
+    { id: "annot.copy_cite", title: () => t("annot.copy_cite"), keys: "Ctrl+Shift+C", enabled: () => !!view(), run: () => void view()?.copyCitation() },
     ...TOOL_KEYS.map(([tl, key]) => ({
       id: `tool.${tl}`,
       title: () => `${t("annot.tools")}: ${t(tl === "select" ? "annot.tool.select" : tl === "eraser" ? "annot.tool.eraser" : `annot.kind.${tl}`)}`,
       ...(key ? { keys: key } : {}),
-      enabled: () => !!current().paper && !typing(),
+      enabled: () => reading() && !typing(),
       run: () => setTool(tl),
     })),
     ...THEMES.map((th) => ({ id: `theme.${th}`, title: () => `${t("settings.theme")}: ${t(`theme.${th}`)}`, run: () => setTheme(th) })),
@@ -517,7 +551,7 @@ export function App(): JSX.Element {
       if (!(primary(e) && !e.shiftKey && e.key.toLowerCase() === "p")) return;
       e.preventDefault();
       e.stopPropagation();
-      const p = current().paper;
+      const p = paperOnScreen();
       if (p) printPdf(p);
     };
     window.addEventListener("keydown", stopBrowserPrint, true);
@@ -609,7 +643,7 @@ export function App(): JSX.Element {
 
   const moreMenu = (at: DOMRect): void => {
     const s = st();
-    const p = current().paper;
+    const p = paperOnScreen();
     const items: MenuItem[] = [];
     if (s && p) {
       items.push(
@@ -663,11 +697,11 @@ export function App(): JSX.Element {
   const unsaved = (): boolean => !!(current().paper && annotationsOf(current().paper?.id ?? "")?.unsaved);
 
   return (
-    <div class="app" classList={{ "focus-mode": focusMode(), peek: focusMode() && peek() }}>
+    <div class="app" classList={{ "focus-mode": focusMode(), "bar-shown": focusMode() && barShown() }}>
       <Show when={focusMode()}>
-        <div class="peek-zone" onPointerEnter={() => setPeek(true)} />
+        <div class="bar-zone" onPointerEnter={() => setBarShown(true)} />
       </Show>
-      <header class="topbar" onPointerLeave={() => setPeek(false)}>
+      <header class="topbar" onPointerLeave={() => setBarShown(false)}>
         <div class="bar-group">
           <IconButton icon="library" label={t("library.title")} shortcut="Ctrl+L" pressed={session.showLibrary} onClick={() => setShowLibrary(!session.showLibrary)} />
           <IconButton icon="panel-left" label={t("frame.left_panel")} shortcut="Ctrl+B" pressed={!!leftPanel()} disabled={session.showLibrary} onClick={() => setLeftPanel(leftPanel() ? null : "outline")} />

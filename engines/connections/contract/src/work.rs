@@ -219,19 +219,24 @@ pub struct MapPaper {
     pub paper: PaperId,
     /// Its place in the unit ball.
     pub at: [f32; 3],
+    /// Its place on the flat map, in the unit disc: laid out on a plane, not `at` seen from one
+    /// side (design §17.5).
+    pub flat: [f32; 2],
     /// Its field (index into `fields`), when it belongs to one.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub field: Option<usize>,
-    /// Whether its place came from its meaning (it has vectors).
+    /// Whether its place came from what it is about (the words of its title and opening, or
+    /// its vectors); else from its connections alone.
     pub placed_by_meaning: bool,
 }
 
-/// A field of the map: a cloud of papers close in meaning, named by what they share.
+/// A field of the map: a cloud of papers about the same thing, named by what they share.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, JsonSchema)]
 pub struct MapField {
     /// Its name.
     pub name: String,
-    /// What gives the name: `method`, `equation` or `terms`.
+    /// What gives the name: `method`, `equation`, `title` (words their titles share) or
+    /// `terms` (phrases their openings share).
     pub named_by: String,
     /// Its papers (indexes into `papers`).
     pub papers: Vec<usize>,
@@ -313,6 +318,96 @@ pub struct DiscoverRequest {
     pub kept_only: bool,
 }
 
+/// Walk on from one work of a kept walk and add what is found to it (design §18.8).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+pub struct DiscoverMore {
+    /// The paper the kept walk started from.
+    pub paper: PaperId,
+    /// The kept walk's levels.
+    pub levels: u8,
+    /// The kept walk's works per work.
+    pub per_work: u32,
+    /// The work to walk on from (an index into the kept walk's `works`).
+    pub from: usize,
+    /// How many levels to walk from it: 1 to 3.
+    pub more_levels: u8,
+    /// How many references and citing works to take from each work: 5 to 20.
+    pub more_per_work: u32,
+}
+
+/// Which kept walk to tell the links of (design §18.8).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+pub struct DiscoverLinksQuery {
+    /// The paper the kept walk started from.
+    pub paper: PaperId,
+    /// The kept walk's levels.
+    pub levels: u8,
+    /// The kept walk's works per work.
+    pub per_work: u32,
+}
+
+/// What kind of thing a link of a walk is about (design §19.5).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum TopicKind {
+    /// A method both works name (or two methods that are related).
+    Method,
+    /// An equation both works name.
+    Equation,
+    /// A phrase of their titles and abstracts.
+    Phrase,
+}
+
+/// What one link of a walk is about.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+pub struct LinkTopic {
+    /// One work (an index into `works`); for a citation, the citing one.
+    pub a: usize,
+    /// The other; for a citation, the cited one.
+    pub b: usize,
+    /// One cites the other (else they are linked by meaning).
+    pub cites: bool,
+    /// What both works are about: a method or an equation both name, else the phrase both use
+    /// and few others of the walk do; none when they share none.
+    pub topic: Option<String>,
+    /// What kind of thing the topic is.
+    #[serde(default)]
+    pub kind: Option<TopicKind>,
+    /// How work `a` names it, when the two name it differently or name related methods.
+    #[serde(default)]
+    pub a_name: Option<String>,
+    /// How work `b` names it.
+    #[serde(default)]
+    pub b_name: Option<String>,
+    /// For two related methods: how `a`'s stands to `b`'s.
+    #[serde(default)]
+    pub relation: Option<crate::Relation>,
+    /// Works of the walk both cite.
+    #[serde(default)]
+    pub shared_refs: u32,
+}
+
+/// A topic and how many links of the walk are about it.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+pub struct TopicCount {
+    /// The topic, as written.
+    pub name: String,
+    /// Links about it.
+    pub links: usize,
+    /// What kind of thing it is.
+    #[serde(default)]
+    pub kind: Option<TopicKind>,
+}
+
+/// What the links of a walk are about (design §18.8).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+pub struct LinkTopics {
+    /// Every link of the walk, citations and links of meaning.
+    pub links: Vec<LinkTopic>,
+    /// The topics, the most links first.
+    pub topics: Vec<TopicCount>,
+}
+
 /// How a work was reached from the one before it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "snake_case")]
@@ -359,6 +454,9 @@ pub struct DiscoveredWork {
     pub via: Option<usize>,
     /// Place in the unit ball.
     pub at: [f32; 3],
+    /// Place on the flat view, in the unit disc (all zero in a walk kept before it was given).
+    #[serde(default)]
+    pub flat: [f32; 2],
     /// Its cluster (an index into `clusters`).
     pub cluster: Option<usize>,
     /// The library's paper it is, when it is in the library.
@@ -369,6 +467,13 @@ pub struct DiscoveredWork {
     pub kind: WorkKind,
     /// How alike it is to the paper (0–1; 1 for the paper).
     pub similarity: f32,
+    /// The phrases of its title and abstract that other works of the walk use too, the most
+    /// telling first (at most 6): the methods and topics to filter the walk by (design §18.8).
+    #[serde(default)]
+    pub phrases: Vec<String>,
+    /// More was walked from it (`connections.discover_more`).
+    #[serde(default)]
+    pub expanded: bool,
 }
 
 /// Two kept works near in meaning and in shared neighbours.
@@ -394,7 +499,8 @@ pub struct CiteLink {
 /// A group of works close in meaning and in citations.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 pub struct DiscoverCluster {
-    /// Its name: the words its titles share.
+    /// Its name: the phrase its works share in titles and abstracts, else the words its titles
+    /// share; empty when they share none.
     pub name: String,
     /// Its works (indexes into `works`).
     pub works: Vec<usize>,

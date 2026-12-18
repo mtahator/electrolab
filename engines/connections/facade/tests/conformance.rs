@@ -35,6 +35,7 @@ fn edge(id: &str, a: u8, b: u8, kind: EdgeKind, confidence: f64) -> Edge {
         confidence,
         channels: vec![],
         explanation: None,
+        shared: Vec::new(),
         evidence: vec![],
     }
 }

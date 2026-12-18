@@ -3,9 +3,12 @@
 
 import type { Attachment, BlobRef } from "@electropaper/bindings";
 import { open } from "@tauri-apps/plugin-dialog";
+import { t } from "@electropaper/kit";
 import { createSignal } from "solid-js";
 
 import { bus, onBusEvent } from "../host";
+import { whyNot } from "../library";
+import { type Failed, eachFile, listFailed } from "../shell/batch";
 
 const [all, setAll] = createSignal<Attachment[]>([]);
 
@@ -29,17 +32,20 @@ export function supplementPapers(): Set<string> {
   return new Set(all().flatMap((a) => (a.as_paper ? [a.as_paper] : [])));
 }
 
-/** Ask for files and attach them to a paper. Returns how many were attached. */
-export async function attachFiles(paper: string, title: string): Promise<number> {
+/** Ask for files and attach them to a paper, each on its own: what was attached, and the files
+ *  that were not (by name) with why. */
+export async function attachFiles(paper: string, title: string): Promise<{ attached: number; failed: Failed[] }> {
   const picked = await open({ title, multiple: true, directory: false, filters: [{ name: "PDF, CSV, TSV", extensions: ["pdf", "csv", "tsv", "tab", "txt"] }] });
   const paths = picked === null ? [] : Array.isArray(picked) ? picked : [picked];
-  let n = 0;
-  for (const path of paths) {
-    await bus("workspace.attach", { paper, path });
-    n += 1;
-  }
+  const { done, failed } = await eachFile(paths, (path) => bus("workspace.attach", { paper, path }), whyNot(t("supplement.unsupported")));
   await refreshAttachments();
-  return n;
+  return { attached: done.length, failed };
+}
+
+/** One message for the files that were not attached. */
+export function notAttached(failed: readonly Failed[]): string {
+  const [one] = failed;
+  return failed.length === 1 && one ? t("supplement.not_attached_one", { name: one.name, why: one.why }) : t("supplement.not_attached", { n: failed.length, list: listFailed(failed) });
 }
 
 export async function detach(paper: string, file: BlobRef): Promise<void> {

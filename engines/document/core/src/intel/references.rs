@@ -165,14 +165,95 @@ pub fn references(pages: &[Vec<Line>]) -> Vec<Reference> {
         .collect()
 }
 
+/// Accent marks a PDF can print as glyphs of their own ("Sirok ˇ y" for "Široký").
+const LOOSE_MARKS: &[char] = &[
+    '\u{b4}', '\u{2c7}', '\u{a8}', '`', '\u{2dc}', '\u{2c6}', '\u{2da}', '\u{b8}', '\u{2d8}',
+    '\u{2d9}', '\u{2dd}', '\u{af}',
+];
+
+/// Second halves of words that keep their hyphen when cut at a line end ("data-" + "driven").
+const COMPOUND_TAILS: &[&str] = &[
+    "aware",
+    "based",
+    "constrained",
+    "dependent",
+    "driven",
+    "free",
+    "informed",
+    "level",
+    "like",
+    "order",
+    "scale",
+    "specific",
+    "step",
+    "time",
+    "type",
+    "wise",
+];
+
+/// Text with its loose accent marks taken out. A mark touching a letter, or between a letter
+/// and a piece of one letter, joins the two ("Zˇ a´cekov ˇ a" → "Zacekova"); any other mark is
+/// dropped with a space beside it. A dotless i ("C´ıgler") becomes i.
+fn mend_marks(text: &str) -> String {
+    let chars: Vec<char> = text.chars().collect();
+    let mut out = String::with_capacity(text.len());
+    let mut i = 0;
+    while i < chars.len() {
+        let c = chars[i];
+        if !LOOSE_MARKS.contains(&c) {
+            out.push(if c == '\u{131}' { 'i' } else { c });
+            i += 1;
+            continue;
+        }
+        let space_left = out.ends_with(' ');
+        let left: String = out
+            .trim_end()
+            .chars()
+            .rev()
+            .take_while(|ch| ch.is_alphabetic())
+            .collect();
+        let mut j = i + 1;
+        while j < chars.len() && chars[j] == ' ' {
+            j += 1;
+        }
+        let space_right = j > i + 1;
+        let right = chars[j..]
+            .iter()
+            .take_while(|ch| ch.is_alphabetic() || **ch == '\u{131}')
+            .count();
+        let touching = (!space_left && !left.is_empty()) || (!space_right && right > 0);
+        if !left.is_empty() && right > 0 && (touching || left.chars().count() == 1 || right == 1) {
+            // One word: no space on either side.
+            let kept = out.trim_end().len();
+            out.truncate(kept);
+            i = j;
+        } else {
+            // Not part of a word: the mark goes, and one of the spaces around it.
+            i = if space_left && space_right { j } else { i + 1 };
+        }
+    }
+    out
+}
+
 fn join(lines: &[Line]) -> String {
     let mut out = String::new();
     for l in lines {
-        let t = l.text.trim();
+        let mended = mend_marks(l.text.trim());
+        let t = mended.trim();
+        let tail: String = t
+            .chars()
+            .take_while(|c| c.is_alphabetic())
+            .collect::<String>()
+            .to_lowercase();
         if out.ends_with('\u{ad}')
-            || out.ends_with('-') && !out.ends_with(" -") && t.starts_with(char::is_lowercase)
+            || out.ends_with('-')
+                && !out.ends_with(" -")
+                && t.starts_with(char::is_lowercase)
+                && !COMPOUND_TAILS.contains(&tail.as_str())
         {
             out.pop();
+        } else if out.ends_with('-') && t.starts_with(char::is_lowercase) {
+            // "data-" + "driven": the hyphen stays and nothing comes between.
         } else if !out.is_empty() {
             out.push(' ');
         }
@@ -200,7 +281,11 @@ fn entry(index: u32, g: &[Line], st: Style) -> Reference {
         .iter()
         .filter(|l| l.page == first.page)
         .fold(first.rect, |r, l| r.union(&l.rect));
-    let years = YEAR.captures(&text);
+    // The year, read where no arXiv number or DOI is ("arXiv:1912.01603 (2019)" is 2019).
+    let plain = ARXIV
+        .replace_all(&DOI.replace_all(&text, " "), " ")
+        .into_owned();
+    let years = YEAR.captures(&plain);
     let year = years.as_ref().map(|c| c[1].to_string());
     let year_suffix = years
         .as_ref()
@@ -325,14 +410,17 @@ fn authors_title(text: &str) -> (Vec<String>, Option<String>) {
             .split(',')
             .all(|seg| seg.split_whitespace().count() <= 4)
     {
-        let authors = split_authors(text[..m.start()].trim().trim_end_matches(','));
         let rest = text[m.end()..].trim();
         let title = rest
             .split(". ")
             .next()
             .map(|t| t.trim().trim_end_matches('.').to_string())
             .filter(|t| t.len() > 3);
-        return (authors, title);
+        // Nothing after the year ("…, Title, arXiv:1804.03599 (2018)."): the comma style below.
+        if title.is_some() {
+            let authors = split_authors(text[..m.start()].trim().trim_end_matches(','));
+            return (authors, title);
+        }
     }
     // Comma style: authors are the leading segments that look like names; the title is the first
     // longer segment (quoted titles win).
@@ -347,11 +435,19 @@ fn authors_title(text: &str) -> (Vec<String>, Option<String>) {
         .filter(|s| !s.is_empty())
     {
         let words = seg.split_whitespace().count();
-        let namey = words <= 4
-            && seg.split_whitespace().all(|w| {
-                w.starts_with(|c: char| c.is_uppercase())
-                    || matches!(w, "and" | "&" | "van" | "de" | "der" | "von" | "et" | "al")
+        // A group as author: "The PyTorch Lightning team".
+        let group = words <= 6
+            && seg.split_whitespace().last().is_some_and(|w| {
+                matches!(
+                    w.to_lowercase().as_str(),
+                    "team" | "consortium" | "collaboration" | "group" | "contributors"
+                )
             });
+        let namey = group
+            || words <= 4
+                && seg.split_whitespace().all(|w| {
+                    w.starts_with(|c: char| c.is_uppercase()) || NAME_PARTICLES.contains(&w)
+                });
         if title.is_none() && namey && quoted.as_ref().is_none_or(|q| !q.contains(seg)) {
             let seg = seg
                 .trim_start_matches("and ")
@@ -379,7 +475,39 @@ fn authors_title(text: &str) -> (Vec<String>, Option<String>) {
             joined.push(a);
         }
     }
+    if quoted.is_none() {
+        title_takes_back(&mut joined, &mut title);
+    }
     (joined, quoted.or(title))
+}
+
+/// Small words inside a name: "G. van den Driessche", "J. M. da Silva".
+const NAME_PARTICLES: &[&str] = &[
+    "and", "&", "van", "de", "den", "der", "von", "da", "di", "du", "del", "dos", "la", "le",
+    "ter", "ten", "et", "al",
+];
+
+/// A comma-style title that starts small was cut at a comma inside it
+/// ("Mastering Atari, Go, chess and shogi…"): the trailing "authors" that are no person
+/// (no initial, not a team) belong to it.
+fn title_takes_back(joined: &mut Vec<String>, title: &mut Option<String>) {
+    if let Some(t) = title.as_mut()
+        && t.starts_with(char::is_lowercase)
+    {
+        let mut front: Vec<String> = Vec::new();
+        while joined.len() > 1
+            && joined.last().is_some_and(|a| {
+                !a.split_whitespace().any(|w| w.chars().count() == 1)
+                    && !a.to_lowercase().ends_with(" team")
+            })
+        {
+            front.push(joined.pop().unwrap_or_default());
+        }
+        if !front.is_empty() {
+            front.reverse();
+            *t = format!("{}, {t}", front.join(", "));
+        }
+    }
 }
 
 fn split_authors(s: &str) -> Vec<String> {
@@ -458,6 +586,128 @@ mod tests {
         );
         assert_eq!(r[1].arxiv.as_deref(), Some("2111.12066v2"));
         assert_eq!(r[1].page, 9);
+    }
+
+    #[test]
+    fn loose_accents_line_breaks_arxiv_years_and_teams_are_read_right() {
+        // As a PDF of the thermal-PINN paper prints them: accents as glyphs of their own, a word
+        // cut at a line end with an accent at the start of the next line.
+        let p = page(
+            14,
+            &[
+                ("References", 72.0, 100.0, 11.0),
+                (
+                    "[1] J. Sirok \u{2c7} y, F. Oldewurtel, J. Cigler, S. Pr ` \u{b4}\u{131}vara, Experimental",
+                    72.0,
+                    120.0,
+                    10.0,
+                ),
+                (
+                    "analysis of model predictive control for an energy efficient building heating system, Applied energy 88 (2011) 3079\u{2013}3087.",
+                    84.0,
+                    132.0,
+                    10.0,
+                ),
+                (
+                    "[2] J. C\u{b4}\u{131}gler, D. Gyalistras, J. Siroky, V. Tiet, L. Ferkl, Beyond the-",
+                    72.0,
+                    146.0,
+                    10.0,
+                ),
+                (
+                    "\u{2c7} ory: the challenge of implementing model predictive control in buildings, in: Proceedings of 11th REHVA World Congress, 2013.",
+                    84.0,
+                    158.0,
+                    10.0,
+                ),
+                (
+                    "[3] D. Hafner, T. Lillicrap, J. Ba, M. Norouzi, Dream to control: Learning behaviors by latent imagination, arXiv preprint arXiv:1912.01603 (2019).",
+                    72.0,
+                    172.0,
+                    10.0,
+                ),
+                (
+                    "[4] W. Falcon, The PyTorch Lightning team, PyTorch Lightning (3 2019). doi:10.5281/zenodo.3828935.",
+                    72.0,
+                    186.0,
+                    10.0,
+                ),
+                (
+                    "[5] T. Q. Pean, J. Salom, R. Costa-Castell \u{b4} o, Control of heat pumps, Energy 1 (2019) 1.",
+                    72.0,
+                    200.0,
+                    10.0,
+                ),
+                (
+                    "[6] D. Silver, G. van den Driessche, Mastering Atari, Go, chess and shogi by planning with a learned model, Nature 588 (2020) 604.",
+                    72.0,
+                    214.0,
+                    10.0,
+                ),
+                (
+                    "[7] C. P. Burgess, A. Lerchner, Understanding disentangling in βvae, arXiv preprint arXiv:1804.03599 (2018).",
+                    72.0,
+                    228.0,
+                    10.0,
+                ),
+            ],
+        );
+        let r = references(&[lines(&p)]);
+        assert_eq!(r.len(), 7, "{r:#?}");
+        assert_eq!(r[0].authors[0], "J Siroky");
+        assert_eq!(r[0].authors[3], "S Privara");
+        assert!(
+            r[0].title
+                .as_deref()
+                .is_some_and(|t| t.starts_with("Experimental analysis of model predictive")),
+            "{:?}",
+            r[0].title
+        );
+        assert_eq!(r[1].authors[0], "J Cigler");
+        assert!(
+            r[1].text.contains("Beyond theory: the challenge"),
+            "{}",
+            r[1].text
+        );
+        assert_eq!(r[2].year.as_deref(), Some("2019"));
+        assert_eq!(r[3].authors, vec!["W Falcon", "The PyTorch Lightning team"]);
+        assert_eq!(r[3].title.as_deref(), Some("PyTorch Lightning (3 2019)"));
+        assert!(
+            r[4].authors[2].ends_with("Costa-Castello"),
+            "{:?}",
+            r[4].authors
+        );
+        assert_eq!(
+            r[5].authors.last().map(String::as_str),
+            Some("G van den Driessche")
+        );
+        assert_eq!(
+            r[5].title.as_deref(),
+            Some("Mastering Atari, Go, chess and shogi by planning with a learned model")
+        );
+        assert_eq!(
+            r[6].title.as_deref(),
+            Some("Understanding disentangling in βvae")
+        );
+        assert_eq!(r[6].year.as_deref(), Some("2018"));
+    }
+
+    #[test]
+    fn a_hyphen_at_a_line_end_is_kept_before_the_second_half_of_a_compound() {
+        let p = page(
+            3,
+            &[
+                ("References", 72.0, 100.0, 11.0),
+                ("[1] A. Smith, A study of data-", 72.0, 120.0, 10.0),
+                ("driven predic-", 84.0, 132.0, 10.0),
+                ("tive control, Energy 1 (2020) 1.", 84.0, 144.0, 10.0),
+            ],
+        );
+        let r = references(&[lines(&p)]);
+        assert_eq!(
+            r[0].title.as_deref(),
+            Some("A study of data-driven predictive control")
+        );
     }
 
     #[test]

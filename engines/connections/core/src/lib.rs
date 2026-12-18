@@ -12,6 +12,7 @@
 //! - [`profile`]: a paper's profile: paragraphs, equations, method mentions, terms, sources (E3).
 //! - [`card`]: method cards, section by section: prompt, quote check, reduce (E4).
 //! - [`registry`]: method nodes, their names and relations (E5).
+//! - [`seed`]: the names and relations known without a pack.
 //! - [`ladder`]: which sources a mention has, and whether one read is kept (E7).
 //! - [`fuse`]: channels, fusion and edge types (E8).
 //! - [`explain`]: checking and explaining an edge (E9).
@@ -31,4 +32,5 @@ pub mod pack;
 pub mod ports;
 pub mod profile;
 pub mod registry;
+pub mod seed;
 pub mod signature;

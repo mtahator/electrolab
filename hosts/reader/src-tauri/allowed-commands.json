@@ -4,6 +4,8 @@
     "connections.card",
     "connections.edge",
     "connections.discover",
+    "connections.discover_links",
+    "connections.discover_more",
     "connections.explain",
     "connections.graph",
     "connections.map",

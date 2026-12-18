@@ -556,7 +556,8 @@ fn context(
     }
 }
 
-/// Boxes of the matched characters, merged into one rectangle per line.
+/// Boxes of the matched characters, merged into one rectangle per line (in either direction:
+/// right-to-left text runs leftwards, ADR-003).
 fn rects(ix: &SearchIndex, a: usize, b: usize) -> Vec<PageRect> {
     let mut out: Vec<PageRect> = Vec::new();
     for r in ix.boxes[a..b].iter().flatten() {
@@ -570,7 +571,9 @@ fn rects(ix: &SearchIndex, a: usize, b: usize) -> Vec<PageRect> {
 
 fn same_line(a: &PageRect, b: &PageRect) -> bool {
     let (ca, cb) = (f32::midpoint(a.y0, a.y1), f32::midpoint(b.y0, b.y1));
-    (ca - cb).abs() < a.height().max(b.height()) * 0.6 && b.x0 + 2.0 >= a.x0
+    let h = a.height().max(b.height());
+    // Onwards to the right, or just left of what came before (a right-to-left line).
+    (ca - cb).abs() < h * 0.6 && (b.x0 + 2.0 >= a.x0 || a.x0 - b.x1 <= h)
 }
 
 /// Query words for a term as the index sees them (exposed for the tool layer and tests).
@@ -816,6 +819,35 @@ mod tests {
         assert_eq!(page.chars().skip(a).take(b - a).collect::<String>(), "C_p");
         assert_eq!(res.hits[0].matched, "C_p");
         assert_eq!(res.hits[0].rects.len(), 1);
+    }
+
+    #[test]
+    fn a_right_to_left_hit_is_one_rectangle_per_line() {
+        // Text in reading order, each letter left of the one before, 5 wide; spaces have no box.
+        let mut x = 500.0_f32;
+        let chars = "شبکه عصبی مصنوعی"
+            .chars()
+            .map(|c| {
+                x -= 5.0;
+                let rect = PageRect {
+                    page: 1,
+                    x0: x,
+                    y0: 10.0,
+                    x1: x + 5.0,
+                    y1: 20.0,
+                };
+                (c, (!c.is_whitespace()).then_some(rect))
+            })
+            .collect();
+        let ix = SearchIndex::build(&[index::PageChars { page: 1, chars }], Vec::new());
+        let res = search(
+            &[(PaperRef("p".into()), &ix)],
+            &req(&["عصبی مصنوعی"], MatchOptions::default()),
+        )
+        .expect("search");
+        let rects = &res.hits[0].rects;
+        assert_eq!(rects.len(), 1, "{rects:?}");
+        assert!((rects[0].x0 - 420.0).abs() < 0.01 && (rects[0].x1 - 475.0).abs() < 0.01);
     }
 
     #[test]

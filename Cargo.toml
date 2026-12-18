@@ -66,6 +66,7 @@ serde = { version = "1.0.229", features = ["derive"] }
 # by hashes of its records).
 serde_json = { version = "1.0.154", features = ["float_roundtrip"] }
 unicode-normalization = "0.1.26"
+unicode-bidi = "0.3.18"
 sha2 = "0.10"
 toml = "0.8"
 # Milestone 1 (versions ≥ 2 weeks old on 2026-11-13)

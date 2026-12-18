@@ -4,6 +4,7 @@
 // latest `AnnotationSet` of each open paper, the current tool and its options, and the selection.
 
 import type { Annotation, AnnotationKind, AnnotationOp, AnnotationSet, Category, Paper } from "@electropaper/bindings";
+import { isTextField } from "@electropaper/kit/keymap";
 import { createSignal } from "solid-js";
 import { createStore, reconcile } from "solid-js/store";
 
@@ -208,6 +209,5 @@ export function draft(kind: AnnotationKind, page: number, fields: Partial<Annota
 
 /** Whether keyboard focus is in a text field (editing shortcuts then belong to the field). */
 export function typing(): boolean {
-  const el = document.activeElement as HTMLElement | null;
-  return !!el && (el.tagName === "INPUT" || el.tagName === "TEXTAREA" || el.tagName === "SELECT" || el.isContentEditable);
+  return isTextField(document.activeElement as HTMLElement | null);
 }

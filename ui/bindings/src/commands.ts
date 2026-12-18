@@ -7,6 +7,10 @@ export interface Commands {
   "connections.card": { input: T.CardQuery; output: T.MethodCard };
   /** Walk the references and citations of one paper, levels deep, and lay them out in 3D */
   "connections.discover": { input: T.DiscoverRequest; output: T.Discovery };
+  /** What each link of a kept walk is about: the phrase both works share */
+  "connections.discover_links": { input: T.DiscoverLinksQuery; output: T.LinkTopics };
+  /** Walk on from one work of a kept walk, levels deep, and add what is found to it */
+  "connections.discover_more": { input: T.DiscoverMore; output: T.Discovery };
   /** One connection with its evidence */
   "connections.edge": { input: T.EdgeQuery; output: T.Edge };
   /** Check a connection against its quotes and explain it in one sentence */

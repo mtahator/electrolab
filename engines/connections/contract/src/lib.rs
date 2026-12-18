@@ -13,7 +13,7 @@ pub mod profile;
 pub mod work;
 
 /// Contract version; experimental until a second host uses it (Draft 2.2 §8.3).
-pub const VERSION: &str = "0.4.0";
+pub const VERSION: &str = "0.7.0";
 
 /// Command names.
 pub mod commands {
@@ -53,6 +53,10 @@ pub mod commands {
     pub const MAP: &str = "connections.map";
     /// Walk the references and citations of one paper (design §18).
     pub const DISCOVER: &str = "connections.discover";
+    /// Walk on from one work of a kept walk and add what is found (design §18.8).
+    pub const DISCOVER_MORE: &str = "connections.discover_more";
+    /// What the links of a kept walk are about (design §18.8).
+    pub const DISCOVER_LINKS: &str = "connections.discover_links";
 }
 
 /// Events.
@@ -179,6 +183,8 @@ pub enum EvidenceSource {
     Pack,
     /// A source read for a method (a shadow paper).
     Source,
+    /// A relation between two methods the engine knows without a pack (design §19.3).
+    Known,
 }
 
 /// One quote behind an edge.
@@ -208,6 +214,40 @@ pub struct ChannelScore {
     pub score: f64,
 }
 
+/// One thing two papers share, behind an edge (design §19): a method, an equation, a term of
+/// their texts, their closest sections, or their sources.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[schemars(rename = "ConnectionShared")]
+pub struct Shared {
+    /// The channel that found it.
+    pub channel: Channel,
+    /// What it is: the method's name, the equation's name, the term. Empty for the closest
+    /// sections (`a` and `b` name them) and for sources.
+    pub name: String,
+    /// How paper `a` writes it, when that differs from `name` or says more (its own name of a
+    /// method, the equation as it gives it, its section).
+    #[serde(default)]
+    pub a: Option<String>,
+    /// How paper `b` writes it.
+    #[serde(default)]
+    pub b: Option<String>,
+    /// For two related methods, or two forms of an equation: how `a`'s stands to `b`'s.
+    #[serde(default)]
+    pub relation: Option<Relation>,
+    /// For an equation: the special cases taken until the two forms are one, in words
+    /// ("steady state"); empty when they are the same form.
+    #[serde(default)]
+    pub steps: Vec<String>,
+    /// For sources: one paper cites the other.
+    #[serde(default)]
+    pub cites: bool,
+    /// For sources: how many references both list.
+    #[serde(default)]
+    pub count: u32,
+    /// How much it counts, 0–1.
+    pub score: f64,
+}
+
 /// A typed connection between two papers.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, JsonSchema)]
 pub struct Edge {
@@ -230,6 +270,9 @@ pub struct Edge {
     /// The quotes on both sides.
     #[serde(default)]
     pub evidence: Vec<Evidence>,
+    /// What the two papers share, the strongest first (design §19).
+    #[serde(default)]
+    pub shared: Vec<Shared>,
 }
 
 /// `connections.status` input.

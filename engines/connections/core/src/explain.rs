@@ -119,6 +119,7 @@ mod tests {
             confidence: 0.6,
             channels: vec![],
             explanation: None,
+            shared: Vec::new(),
             evidence: vec![
                 q(Side::A, "We solve Laplace's equation on the unit disk."),
                 q(

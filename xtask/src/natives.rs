@@ -8,6 +8,10 @@
 //! then the archive is unpacked aside and only those files are copied into place. This keeps
 //! the paths the build uses when a library has to come from a different package (ONNX Runtime
 //! from `NuGet` since its GitHub releases went offline, 2026-11-18).
+//!
+//! An entry may set `strip = N` to drop the first N folders of every path when unpacking (the
+//! Linux llama.cpp archives hold everything under `llama-<build>/`), so the files land where
+//! the build and the runtime look for them.
 
 use std::fs;
 use std::path::Path;
@@ -37,6 +41,8 @@ struct Native {
     extract: bool,
     #[serde(default)]
     files: std::collections::BTreeMap<String, String>,
+    #[serde(default)]
+    strip: u8,
 }
 
 /// The `os` of `natives.toml` entries for this computer (`windows-x64`, `linux-x64`, `macos-arm64`, …).
@@ -91,6 +97,12 @@ pub fn fetch(root: &Path, only: &[String]) -> anyhow::Result<()> {
             // read zip archives; Windows' and macOS's tar do.
             let lower = file_name.to_ascii_lowercase();
             let zip = [".zip", ".nupkg"].iter().any(|e| lower.ends_with(e));
+            // `unzip` has no way to drop leading folders.
+            anyhow::ensure!(
+                n.strip == 0 || !(zip && cfg!(target_os = "linux")),
+                "{}: strip is not supported for zip archives on Linux",
+                n.name
+            );
             let status = if zip && cfg!(target_os = "linux") {
                 Command::new("unzip")
                     .arg("-o")
@@ -100,12 +112,12 @@ pub fn fetch(root: &Path, only: &[String]) -> anyhow::Result<()> {
                     .arg(&unpack)
                     .status()?
             } else {
-                Command::new("tar")
-                    .arg("-xf")
-                    .arg(&file)
-                    .arg("-C")
-                    .arg(&unpack)
-                    .status()?
+                let mut tar = Command::new("tar");
+                tar.arg("-xf").arg(&file).arg("-C").arg(&unpack);
+                if n.strip > 0 {
+                    tar.arg(format!("--strip-components={}", n.strip));
+                }
+                tar.status()?
             };
             anyhow::ensure!(status.success(), "{}: extraction failed", n.name);
             for (to, from) in &n.files {

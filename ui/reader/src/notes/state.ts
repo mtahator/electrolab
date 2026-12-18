@@ -3,11 +3,11 @@
 
 import { BusError, type PaperNotes } from "@electropaper/bindings";
 import { showToast, t } from "@electropaper/kit";
-import { createSignal } from "solid-js";
 import { createStore } from "solid-js/store";
 
 import { bus, onBusEvent } from "../host";
 import { setRightPanel } from "../shell/frame";
+import { quoteBox } from "./quotes";
 
 const SAVE_AFTER_MS = 600;
 
@@ -21,10 +21,9 @@ interface Entry {
 
 const [notes, setNotes] = createStore<Record<string, Entry>>({});
 const timers = new Map<string, number>();
-/** A quote waiting to be inserted by the open editor (it knows the cursor). */
-export const [incoming, setIncoming] = createSignal<{ paper: string; text: string; seq: number } | null>(null);
+/** Quotes waiting for the notes editor of their paper (it knows the cursor); each is taken once. */
+export const quotes = quoteBox();
 let report: (e: unknown) => void = (e) => console.error(e);
-let seq = 0;
 
 export function onNotesError(f: (e: unknown) => void): void {
   report = f;
@@ -100,8 +99,7 @@ export async function quoteToNotes(paper: string, q: { text: string; page: numbe
   const quote = q.text.trim().replace(/\s*\n\s*/g, " ");
   const block = `${quote ? `> ${quote}\n` : ""}${quote ? "> " : ""}${chip(q.page, q.y, q.annotation)}\n\n`;
   setRightPanel("notes");
-  seq += 1;
-  setIncoming({ paper, text: block, seq });
+  quotes.add(paper, block);
 }
 
 /** Annotations quoted in the notes (their cards show a note icon). */

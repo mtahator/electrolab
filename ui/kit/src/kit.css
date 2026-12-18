@@ -139,7 +139,28 @@
 .ep-segmented button[aria-checked="true"] {
   background: var(--bg);
   color: var(--fg);
-  box-shadow: 0 0 0 1px var(--border);
+  box-shadow: 0 0 0 1px var(--border), var(--shadow-raise);
+}
+
+.ep-segmented button:not([aria-checked="true"]):hover {
+  color: var(--fg);
+}
+
+/* A switch at the top of a panel: the choices share the row equally. */
+.ep-segmented.wide {
+  display: flex;
+  width: 100%;
+}
+
+.ep-segmented.wide button {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.ep-segmented-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .ep-swatches {
@@ -449,7 +470,13 @@ button.ep-status-item:hover {
   width: min(640px, calc(100vw - 32px));
 }
 
-.ep-scrim:has(.ep-dialog[data-size="lg"]) {
+/* For a picture that needs the window (Discover). */
+.ep-dialog[data-size="wide"] {
+  width: min(1200px, calc(100vw - 32px));
+}
+
+.ep-scrim:has(.ep-dialog[data-size="lg"]),
+.ep-scrim:has(.ep-dialog[data-size="wide"]) {
   --dialog-top: 6vh;
 }
 

@@ -95,6 +95,7 @@ mod tests {
             confidence,
             channels: vec![],
             explanation: None,
+            shared: Vec::new(),
             evidence: vec![],
         }
     }

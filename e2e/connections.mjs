@@ -86,16 +86,21 @@ try {
   check("library_map_places_both_papers_and_their_connection", !!count, { count });
   const legend = await s.js(`[...document.querySelectorAll(".map-view .map-legend-item")].map((x) => x.textContent)`);
   check("connections_are_coloured_by_kind_in_a_legend", legend.some((x) => /Same equation|Method applied|Same method/.test(x)), { legend });
-  // Click the connection: the box names its kind and asks the model why.
+  // Choose the paper: the pane beside the map lists its connections; choose one and the pane
+  // asks the model why.
   const listed = await s.js(`document.querySelector(".map-view ul.sr-only")?.textContent ?? ""`);
   check("map_has_a_list_for_screen_readers", /Same equation|Method applied|Same method/.test(listed), { listed: listed.slice(0, 120) });
   await s.js(`(() => { const c = document.querySelector(".map-view .map-canvas"); c.focus(); c.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true })); })()`);
-  const box = await s.until(`document.querySelector(".map-view .map-box")?.textContent ?? null`, 5000);
+  const box = await s.until(`document.querySelector(".map-view .map-pane .map-back") ? document.querySelector(".map-view .map-pane").textContent : null`, 5000);
   await s.shot("connections-library-map-box.png");
   check("a_paper_box_lists_its_connections", /Same equation|Method applied|Same method/.test(box ?? ""), { box: box?.slice(0, 120) });
-  await s.js(`document.querySelector(".map-view .map-box .map-box-link")?.click()`);
+  await s.js(`document.querySelector(".map-view .map-pane .map-edge-row .map-box-link")?.click()`);
   const why = await s.until(`(() => { const t = document.querySelector(".map-view .map-why")?.textContent ?? ""; return t && !/Explaining/.test(t) ? t : null; })()`, 20000);
   check("a_connection_box_explains_or_says_why_it_cannot", (why ?? "").length > 10, { why: why?.slice(0, 120) });
+  // Back to the overview: the pane names the papers' topics, or says they form none.
+  await s.js(`document.querySelector(".map-view .map-back")?.click()`);
+  const overview = await s.until(`document.querySelector(".map-view .map-pane .map-hint") ? document.querySelector(".map-view .map-pane").textContent : null`, 5000);
+  check("the_pane_gives_the_topics_when_nothing_is_chosen", /Topics/i.test(overview ?? ""), { overview: overview?.slice(0, 120) });
 
   await theme("Dark");
   await sleep(400);

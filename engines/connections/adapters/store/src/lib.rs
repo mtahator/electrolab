@@ -63,6 +63,10 @@ pub const MIGRATIONS: &[Migration] = &[Migration {
         CREATE TABLE profile_data (paper TEXT PRIMARY KEY, json TEXT NOT NULL);
         CREATE TABLE memo (kind TEXT NOT NULL, key TEXT NOT NULL, value TEXT NOT NULL, PRIMARY KEY (kind, key));
     ",
+}, Migration {
+    version: 3,
+    name: "what the two papers of an edge share",
+    sql: "ALTER TABLE edge ADD COLUMN shared TEXT NOT NULL DEFAULT '[]';",
 }];
 
 fn port(e: impl std::fmt::Display) -> PortError {
@@ -93,9 +97,11 @@ fn paper_of(s: &str) -> rusqlite::Result<PaperId> {
 fn write_edge(tx: &rusqlite::Transaction<'_>, e: &Edge, channels: &str) -> rusqlite::Result<()> {
     tx.execute("DELETE FROM evidence WHERE edge = ?1", [&e.id])?;
     tx.execute("DELETE FROM edge WHERE id = ?1", [&e.id])?;
+    let shared = serde_json::to_string(&e.shared)
+        .map_err(|x| rusqlite::Error::ToSqlConversionFailure(Box::new(x)))?;
     tx.execute(
-        "INSERT INTO edge (id, a, b, kind, confidence, channels, explanation) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
-        params![e.id, e.a.to_string(), e.b.to_string(), name(&e.kind)?, e.confidence, channels, e.explanation],
+        "INSERT INTO edge (id, a, b, kind, confidence, channels, explanation, shared) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)",
+        params![e.id, e.a.to_string(), e.b.to_string(), name(&e.kind)?, e.confidence, channels, e.explanation, shared],
     )?;
     for (i, v) in (0_i64..).zip(&e.evidence) {
         tx.execute(
@@ -166,7 +172,7 @@ impl StoreTables {
 
 fn edges_where(c: &Connection, clause: &str, arg: &str) -> rusqlite::Result<Vec<Edge>> {
     let sql = format!(
-        "SELECT id, a, b, kind, confidence, channels, explanation FROM edge {clause} ORDER BY id"
+        "SELECT id, a, b, kind, confidence, channels, explanation, shared FROM edge {clause} ORDER BY id"
     );
     let mut q = c.prepare(&sql)?;
     let rows = if clause.is_empty() {
@@ -192,6 +198,8 @@ fn edges_where(c: &Connection, clause: &str, arg: &str) -> rusqlite::Result<Vec<
                 })?,
                 explanation: r.get(6)?,
                 evidence: Vec::new(),
+                // A list an older build could not have written reads as empty.
+                shared: serde_json::from_str(&r.get::<_, String>(7)?).unwrap_or_default(),
             })
         })
         .collect::<rusqlite::Result<Vec<_>>>()?;

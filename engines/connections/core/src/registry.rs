@@ -252,6 +252,69 @@ impl Registry {
         }
     }
 
+    /// The names and relations known without a pack ([`crate::seed`]), added after the packs:
+    /// a name a pack page already holds stays with its page, and two pages a row calls one
+    /// method are related as equivalent, not joined.
+    pub fn add_seed(&mut self) {
+        use crate::seed::{RELATED, SAME, SEEN_IN};
+        for row in SAME {
+            let Some((first, _)) = row.first() else {
+                continue;
+            };
+            // The node the row lives in: one a pack page holds, else any that holds a name.
+            let held: Vec<usize> = row.iter().filter_map(|(n, _)| self.find(n)).collect();
+            let home = held
+                .iter()
+                .copied()
+                .find(|&i| self.node(i).page.is_some())
+                .or_else(|| held.first().copied())
+                .unwrap_or_else(|| {
+                    self.new_node(format!("m:{}", key(first)), first, Some(SEEN_IN))
+                });
+            for (name, field) in *row {
+                let home = self.root(home);
+                match self.find(name) {
+                    Some(i)
+                        if i != home
+                            && self.node(i).page.is_some()
+                            && self.node(home).page.is_some() =>
+                    {
+                        let said = format!("{} is also known as {}.", self.node(home).name, name);
+                        self.relate(home, i, Relation::Equivalent, &said, SEEN_IN);
+                    }
+                    _ => {
+                        self.add_name(home, name, Some(field), Some(SEEN_IN));
+                        // A name kept before without its field gets it.
+                        let k = key(name);
+                        let home = self.root(home);
+                        if let Some(n) = self.nodes[home]
+                            .names
+                            .iter_mut()
+                            .find(|n| key(&n.name) == k)
+                            && n.field.is_none()
+                        {
+                            n.field = Some((*field).to_owned());
+                        }
+                    }
+                }
+            }
+        }
+        for name in crate::seed::KNOWN {
+            if self.find(name).is_none() {
+                self.new_node(format!("m:{}", key(name)), name, Some(SEEN_IN));
+            }
+        }
+        for (from, relation, to, sentence) in RELATED {
+            let a = self
+                .find(from)
+                .unwrap_or_else(|| self.new_node(format!("m:{}", key(from)), from, Some(SEEN_IN)));
+            let b = self
+                .find(to)
+                .unwrap_or_else(|| self.new_node(format!("m:{}", key(to)), to, Some(SEEN_IN)));
+            self.relate(a, b, *relation, sentence, SEEN_IN);
+        }
+    }
+
     /// A relation a pack page's sentence states about another page.
     pub fn add_pack_relation(&mut self, from: &str, to: &str, relation: Relation, sentence: &str) {
         let (Some(a), Some(b)) = (self.find(from), self.find(to)) else {

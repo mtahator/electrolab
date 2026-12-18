@@ -86,8 +86,8 @@ const PARTS = {
     close: escape,
   },
   ai_outline: {
-    open: async () => (await s.js(`(() => { window.__sideOpened = !document.querySelector(".side.left"); if (window.__sideOpened) document.querySelector('.topbar [aria-label^="Side panel"]').click(); })()`), await has('.side.left .ep-panel-tabs [aria-label="Contents"]'), await s.js(`document.querySelector('.side.left .ep-panel-tabs [aria-label="Contents"]')?.click()`), await has(".outline-switch .chip"), await click(".outline-switch .chip", "AI outline"), has(".ai-outline", 6000)),
-    close: async () => (await click(".outline-switch .chip", "Section outline"), s.js(`window.__sideOpened && document.querySelector('.topbar [aria-label^="Side panel"]').click()`)),
+    open: async () => (await s.js(`(() => { window.__sideOpened = !document.querySelector(".side.left"); if (window.__sideOpened) document.querySelector('.topbar [aria-label^="Side panel"]').click(); })()`), await has('.side.left .ep-panel-tabs [aria-label="Contents"]'), await s.js(`document.querySelector('.side.left .ep-panel-tabs [aria-label="Contents"]')?.click()`), await has(".outline-switch [role=radio]"), await click(".outline-switch [role=radio]", "AI outline"), has(".ai-outline", 6000)),
+    close: async () => (await click(".outline-switch [role=radio]", "Sections"), s.js(`window.__sideOpened && document.querySelector('.topbar [aria-label^="Side panel"]').click()`)),
   },
   explain: {
     open: async () => {

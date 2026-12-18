@@ -154,15 +154,24 @@ async fn unknown_task_and_empty_request_fail() {
 async fn cancel_stops_the_answer() {
     let long = "word ".repeat(5000);
     let bus = bus_with(Replay::new().on("t", &long));
+    let mut sub = bus.events().subscribe("inference.token");
     let env = Envelope::new(
         "inference.complete",
-        json!({ "task": "t", "messages": [{ "role": "user", "content": "q" }] }),
+        json!({
+            "task": "t",
+            "messages": [{ "role": "user", "content": "q" }],
+            "stream": { "id": "c1" }
+        }),
     );
     let id = env.id;
     let b = bus.clone();
     let h = tokio::spawn(async move { b.call(env).await });
-    tokio::task::yield_now().await;
-    tokio::time::sleep(std::time::Duration::from_millis(5)).await;
+    // Cancel once the answer is under way, not after a guessed wait: a fast machine streams all
+    // 5000 words within a few milliseconds.
+    let first = tokio::time::timeout(std::time::Duration::from_secs(5), sub.recv())
+        .await
+        .expect("a first token");
+    assert!(matches!(first, ep_bus::Recv::Event(_)));
     assert!(bus.cancel(id));
     let r = h.await.unwrap();
     assert!(matches!(r, Err(CommandError::Cancelled)), "{r:?}");

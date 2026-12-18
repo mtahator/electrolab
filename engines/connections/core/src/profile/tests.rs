@@ -268,3 +268,35 @@ fn section_roles_come_from_knowledge_and_headings() {
         ParagraphRole::Background
     );
 }
+
+#[test]
+fn the_longest_equation_name_wins_and_plurals_read_as_one() {
+    let n = named_in("The incompressible Navier-Stokes equations are solved.");
+    assert_eq!(n.len(), 1, "{n:?}");
+    assert!(n[0].0.contains("navier"), "{n:?}");
+    assert_eq!(
+        named_in("A reaction diffusion equation models the front."),
+        Vec::new()
+    );
+}
+
+#[test]
+fn one_equation_named_by_two_fields_has_one_form() {
+    let form = |s: &str| named_in(s).first().map(|x| x.1);
+    assert!(form("Darcy flow in the aquifer.").is_some());
+    assert_eq!(
+        form("We solve the screened Poisson equation."),
+        form("The Debye-Huckel equation gives the potential.")
+    );
+    assert_eq!(
+        form("Fick's second law describes the species."),
+        form("The heat equation describes the temperature.")
+    );
+}
+
+#[test]
+fn equation_families_and_surnames_are_shown_as_a_reader_writes_them() {
+    assert_eq!(equation_title("poisson"), "Poisson's equation");
+    assert_eq!(equation_title("navier_stokes"), "Navier–Stokes equations");
+    assert!(shown_name("navier-stokes equations").starts_with("Navier"));
+}

@@ -1139,6 +1139,66 @@ model, and nothing is downloaded.
 - End to end: the map opens from the library for a folder and for a selection. A click on an
   edge shows its box with quotes. Shots in Light and Dark, and every layout case.
 
+### 17.5 After first use (founder report, 2026-12-17)
+
+What the founder saw: on a library of 22 papers the map was a knot. Labels covered each other,
+topics were named by generic words ("training", "Comparative analysis"), one far paper shrank
+the rest into the middle, and the map turned in 3D so nothing stayed where it was. Map from Home
+said "0 papers". The goal is a map a researcher reads at a glance: which topics the library
+holds, which papers belong to each, what joins them, and why two papers connect.
+
+**Engine (core, pure).**
+
+1. **Placed by what papers are about.** Each paper's topic words are its title (three times)
+   and its opening (abstract, else introduction, else first paragraphs; at most 3 paragraphs and
+   2500 characters): words and pairs of words, weighed by TF-IDF over the terms two papers or
+   more share. Two papers' distance is 1 − the cosine of these words; a paper with no words
+   falls back to its meaning vector. A paper whose words no other paper shares stands apart.
+2. **Topics are cut where they stand most apart.** Average-link groups (Lance–Williams), cut at
+   the best mean silhouette among cuts of at most 40 groups (on a tie the finer cut); with no
+   cut above 0.02 the papers form no topics. A topic needs two papers.
+3. **Named by what its papers present.** In order: a method most of its papers present in their
+   titles or openings (`named_by: method`); an equation two or more give (`equation`); a phrase
+   of its titles (`title`); a method its papers use; a pair of words of its openings (`terms`).
+   Phrases are scored by the share inside less the share outside, a phrase of two words 1.3
+   times a word and of three 1.5 times. Generic words (method, model, training, analysis, …)
+   never name a topic or a mark. Names in capitals are written as read ("Foundation Model").
+4. **Marks** (shared methods and equations) join names a PDF ran together
+   ("PhysicsInformed"), drop generic names, and rank those that join topics first.
+5. **Scaled so the 90th percentile of distances from the centre is 0.75**, places clamped at 0.9:
+   one far paper no longer shrinks the rest.
+6. **A flat layout** (`MapPaper.flat`, `DiscoveredWork.flat`): stress majorisation (SMACOF, 200
+   steps, started from classical scaling) towards the distances, papers of one topic a quarter
+   nearer and of two topics a sixth farther, then papers on top of each other pushed apart.
+
+**Interface.**
+
+1. **Flat by default**, fitted to the window, dragged to move, zoomed at the pointer (wheel,
+   double click, buttons, + − 0); **3D** one click away (it turns until touched). The choice is
+   kept.
+2. **Topics are soft shapes** around their papers, coloured, with their name above, never
+   covered. Papers are coloured by topic.
+3. **Names never cover each other**: topic names first, then the papers most wanted (chosen,
+   pointed at, found, most connected); a name with no room is tried shorter, else left out.
+4. **Strongest links only** by default (each paper's best link and every link of 0.75 or more);
+   all links one click away; a paper pointed at shows all its own.
+5. **A pane beside the map**: with nothing chosen, the topics with their papers, the papers in
+   no topic, and the methods and equations papers share. A paper chosen: its topic, its
+   connections with the model's sentence, the methods it shares. A link chosen: why the two
+   connect (the model's sentence, with "paper A/B" written as the papers' names) and the quotes
+   with their pages. A topic chosen: what names it, its papers, what they share, its strongest
+   links inside and its links to other topics.
+6. **Find a paper** in the header lights the papers whose titles match.
+7. **Map from Home** maps the whole library.
+
+**Proof.** Core: papers are grouped by what their titles and openings say; a topic is named by
+what its papers present, never by a generic method; a method written two ways is one mark; a
+far paper does not shrink the others into a knot; the flat layout keeps each topic together and
+apart from the others where a side view of the 3D places does not. Reader: the fit, zoom at the
+pointer, strongest links, shapes, names placed without covering, names put for "paper A/B"
+(`tests/connections-view2d.test.mjs`). End to end: choosing a paper lists its connections in the
+pane; choosing a connection explains it; the overview names the topics.
+
 ## 18. Discover from one paper (founder's request, 2026-12-17)
 
 On the page of one paper, its map has a **Discover** button. It walks outward from the paper:
@@ -1244,3 +1304,163 @@ paper, as Connected Papers shows them, not the citation lists.
 7. **It stays.** The walk is kept (memo kind `discovery-2`; walks of the first version are
    walked again once). The library map stays open across going to a paper and back, and the last
    map shown is opened again after a restart.
+
+### 18.8 Flat, named and listed (founder report, 2026-12-17)
+
+What the founder saw: the walk drawn in 3D, turning, every work a small dot without a name; one
+group held almost every work and another was called "Works". A researcher could not tell what the
+paper builds on or what to read next.
+
+1. **Groups as on the library map** (§17.5): cut where they stand most apart; a group holding more
+   than half the works (8 or more) is cut again on its own, weighing only cuts with two groups of
+   three or more, so a few odd entries of a bibliography do not leave every other work in one
+   group.
+2. **Named by the phrase most of its works share** in their titles and abstracts (first 600
+   characters) and few other works do, a name not given to another group; else the two words its
+   titles share most; else none, and the reader names it "Around “…”" after its most cited work.
+3. **Flat by default** (`DiscoveredWork.flat`), like the map: fitted, dragged, zoomed; groups as
+   grey shapes with their names (colour is kept for the kind of work alone); 3D one click away,
+   where names that would cover others are left out. Changing the levels or works per work says
+   that the map shown is of the earlier choice until Discover is pressed.
+4. **Every work has a short name** where there is room: "Surname et al. Year" when the sources
+   know them, else its title cut short; the paper's own title is always written.
+5. **A pane beside it**: with nothing chosen, what the walk found (works it cites, works citing it,
+   works in the library), the works already in the library, the groups with their most cited works,
+   and the works in no group. A work chosen: its kind, how alike it is, how it was reached, its
+   group, its citations, open, add its free copy or open its page, its abstract and the works
+   closest to it in meaning. A group chosen: its works, the most cited first.
+6. **Find a work** by title, author or year.
+7. **A walk kept before** is brought up to date when read: flat places from its places in the
+   ball, its groups named anew.
+8. **Names read right from the reference list**, since a work the sources do not know is named
+   from its entry: accents printed apart from their letter ("Sirok´ y") are put back, a hyphen at a
+   line end stays before the second half of a compound ("physics-" then "informed" reads
+   "physics-informed"), the year is never read from an arXiv number or DOI, a team can be an
+   author ("The PyTorch Lightning team"), name particles ("van den", "da") stay in the name, a title cut at its own commas ("Mastering
+   Atari, Go, chess …") is joined again, and an entry whose title comes before "(2018)" is read
+   by commas (document `INTEL_IMPL` intel-8).
+
+**Proof.** Core: a group is named by a phrase its works share in titles or abstracts, never
+"Works"; a few odd works do not leave all others in one group; a walk kept before flat places
+gets them, its groups apart. Reader: the short name of a work. End to end: Discover opens and asks
+nothing; it says when sources are off.
+
+### 18.9 What links them, more from here, filters and rank (founder request, 2026-12-18)
+
+What the founder asked: show what topic each pair of works is linked over, as an action of its
+own; walk further from one chosen work ("from here, 2 levels, 10 per work") and add what is found;
+filter by method, kind of paper and the like; and size works by rank, not by count, since a work
+cited 30 000 times and one cited 100 times both matter, ranked among its neighbours and not across
+the whole walk.
+
+1. **Phrases of each work** (`DiscoveredWork.phrases`, at most 6): the phrases of its title and
+   abstract that at least two works of the walk use and at most three in five do, scored by
+   length and rarity; phrases that say nothing ("based", "approach", "via" at either end), short
+   single words and phrases another holds are left out, and phrases that run into each other are
+   told as one ("model predictive" and "predictive control" as "model predictive control").
+2. **What links them** (`connections.discover_links`, asks no source): for every citation and every
+   link of meaning, the phrase both works use and few others do; else the two long words both use
+   ("Buildings · control"); else none. The topics are counted, words in the singular and case
+   apart told as one. In the reader it is a button of its own ("What links them"): the overview
+   lists the topics with their counts; a topic chosen lights its links; a work chosen draws its
+   links in the accent colour with the topic named on each, and lists them in the pane.
+3. **Discover more from here** (`connections.discover_more`): a work chosen, its levels (1–3) and
+   works per work (5–20) are walked as a walk from the paper is, and every work found is added to
+   the kept walk (none taken away); its level counts on from the work's own, `via` names the work
+   it was reached from, and the work walked from is marked `expanded` (a dashed ring). The walk
+   with its additions is kept under the paper's own choice, so it opens again as it was left.
+4. **Filters** (reader only): method or topic (the phrases at least two works use, by count),
+   years, cited at least 10 / 100 / 1000, reached as reference or citing, only works in the
+   library; the kinds in the legend stay as they were. Works left out are not drawn; "n of m works
+   shown" says how many are.
+5. **Size by rank among neighbours**: a work's size is where its citation count stands among the
+   works it is linked to (citations and meaning), not its count against the whole walk: below plus
+   half of those level, over those with a known count. A work with no known count is drawn
+   smallest; with no neighbour known, in the middle; the paper is never smaller than a middling
+   work. The pane says it: "Cited n times · more than a of its b neighbours with a known count".
+
+**Proof.** Core: each work is told by the phrases it shares with a few others; a link is about the
+phrase both use and few others do; phrases that run into each other are told as one; a link with
+no phrase in common is told by two words both use. Facade: more is walked from one work and added,
+every old work kept, levels counted on, `via` set, out-of-range choices refused; every link says
+what it is about and the topic counts add up. Reader: standing among neighbours, filters, phrase
+choices.
+
+## 19. What a link stands on (founder request, 2026-12-18)
+
+A link said its kind and little else: on the map one line ("Same method · Strong"), in Discover a
+phrase that could be a journal's name ("AIAA Journal"). The founder asked that every link say what
+kind of connection it is and what it rests on — above all links of content: the shared key
+concepts, methods, equations, references or problem — that one equation under two fields' names
+links their papers (the Laplacian in electrostatics and in heat conduction), that one method under
+two names does (the names differ, the procedure is one), and that journals are never what links
+two works: journals are a view of their own, off until asked for.
+
+### 19.1 What a link carries (`Edge.shared`)
+
+Every edge carries a list of what its two papers share, made with the edge from the same channels
+(no model): the equation they meet in (its usual name, each paper's own name of it, and the
+special cases taken until the two forms are one: "steady state", "no source"); up to six methods
+both use (each paper's own name where they differ; for two related methods how the first stands to
+the second); what both cite (one cites the other, the number of references in common); up to four
+terms of both texts; and their closest sections. Terms are phrases of two words or more that both
+papers use at least twice and few other papers of the library do; a piece of a method either paper
+names ("eddy simulation") and the phrases every paper writes ("numerical simulation", "loss
+function") are not told. Two forms that meet only after two special cases are told only when both
+papers dwell on them. The equation decides the kind when it clearly beats the method.
+
+### 19.2 Named equations
+
+The table of named equations knows the names fields give one form: Darcy flow and the pressure
+equation with Poisson's; screened Poisson and Debye–Hückel; Fick's second law, groundwater flow
+and the heat equation; the acoustic wave equation with the wave equation; the Gross–Pitaevskii and
+nonlinear Schrödinger equations; advection– and convection–diffusion. The longest name wins where
+names overlap ("Navier–Stokes equations" is not also "Stokes equations"), a possessive is not a
+word of the text ("Fick's" reads as "fick"), and names that only look alike ("reaction–diffusion
+equation") name nothing.
+
+### 19.3 Names known without a pack
+
+With no knowledge pack installed the registry knew only what the papers themselves say. It now
+starts from a small built-in table (`core/src/seed.rs`): about forty methods under the names
+different fields give them (proper orthogonal decomposition = principal component analysis =
+Karhunen–Loève = empirical orthogonal functions; Gaussian process regression = kriging; Tikhonov =
+ridge; automatic = algorithmic differentiation; model predictive = receding horizon control), about
+thirty stated relations (the finite element method is a special case of the Galerkin method; the
+Smagorinsky model of the eddy-viscosity model; Fick's, Darcy's and Ohm's laws are of the family of
+Fourier's), and common single-name methods so that papers meet on them. A pack still wins: two
+pack pages are never joined, only related, and evidence of a built-in relation says "Known
+relation", not "Knowledge pack".
+
+### 19.4 Remaking the links
+
+Edges are kept. They are made again, once, when the way they are made has changed (a version
+number kept beside them), the first time the graph, the related list or the map is read.
+
+### 19.5 Discover: concepts, and journals as a view
+
+A link of a walk is told by, in order: a method both works name (or two names of one method, or
+two related methods); an equation both name; else the phrase both use and few others do. The topics
+are listed with their kind, methods and equations first. A journal's name is never a topic, a
+phrase of a work or a group's name: phrases that hold a venue word or are held in any work's venue
+are left out. Pointing at a drawn link shows a card: citation or closeness of meaning, the two
+works, and what the link is about.
+
+Journals are a view of their own, off by default. Turned on, the ten journals with the most works
+are listed with their counts and the groups they sit in, each work wears a band in its journal's
+colour, and choosing a journal lights its works.
+
+### 19.6 How it looks
+
+Library map: pointing at a link shows a card with its kind and strength, the two papers, and up to
+five lines of what they share, each with a tag (Method, One method two names, Related methods,
+Equation, Sources, Shared terms, Closest sections). The link's pane has the full list under "What
+they share", above the model's sentence and the quotes; a paper's links name their first shared
+method or equation; the Connected panel of a paper shows the same list under each link.
+
+**Proof.** Core: one method under two names links two papers with no pack and each paper's name is
+told; one equation under two fields' names is told with the step between the forms; shared terms
+are phrases, never single words or plain talk; built-in names join one method, relate its special
+cases and never join two pack pages; the longest equation name wins; a journal's name is never
+what links two works; a shared method or equation is told before a phrase. Facade: the Laplace
+link of the fixture library says its equation.

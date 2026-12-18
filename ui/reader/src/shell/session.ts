@@ -34,6 +34,18 @@ export function activeTab(): Tab | null {
   return pane?.tabs.find((t) => t.id === pane.active) ?? null;
 }
 
+/** The paper a command acts on: the one in the focused pane. None while the Library covers the
+ *  panes, so nothing is done to a paper that is not on screen. */
+export function paperOnScreen(): Paper | null {
+  return session.showLibrary ? null : (activeTab()?.paper ?? null);
+}
+
+/** The papers shown in the panes (both sides of a split view); none behind the Library. */
+export function papersShown(): string[] {
+  if (session.showLibrary) return [];
+  return session.panes.flatMap((p) => p.tabs.filter((t) => t.id === p.active).map((t) => t.paper.id));
+}
+
 /** Every open paper (for "find in all open papers"). */
 export function openPapers(): Paper[] {
   const seen = new Map<string, Paper>();

@@ -16,6 +16,9 @@ use serde_json::json;
 use crate::gather::same_embedder;
 use crate::{Connections, failed, store_failed};
 
+/// Memo kind of the fusion rules the kept edges were made by.
+const FUSED: &str = "fuse";
+
 impl Connections {
     /// The registry of the installed packs (kept until a pack or the project changes).
     pub(crate) async fn registry(&self, cx: &Cx) -> Result<Arc<Registry>, CommandError> {
@@ -38,6 +41,7 @@ impl Connections {
                 r.add_pack_relation(&from.title, &l.to, rel, sentence);
             }
         }
+        r.add_seed();
         let r = Arc::new(r);
         *self.registry.lock() = Some(Arc::clone(&r));
         Ok(r)
@@ -73,12 +77,29 @@ impl Connections {
         Ok((reg, profiles))
     }
 
+    /// Edges made by older rules are made again, once, before they are read (design §19.4):
+    /// the profiles are kept, so nothing is read or embedded again.
+    pub(crate) async fn fresh_edges(&self, cx: &Cx) -> Result<(), CommandError> {
+        let t = self.tables(cx).await?;
+        let now = fuse::FUSE_VERSION.to_string();
+        if t.memo(FUSED, "version").map_err(store_failed)?.as_deref() == Some(now.as_str()) {
+            return Ok(());
+        }
+        let _one = self.work.lock().await;
+        // Nothing to make them from: the kept edges stay as they are.
+        if t.profiles().map_err(store_failed)?.is_empty() {
+            return t.put_memo(FUSED, "version", &now).map_err(store_failed);
+        }
+        self.relink(cx).await.map(|_| ())
+    }
+
     /// The map of the papers asked for, or of every profiled paper (design §17.2).
     pub(crate) async fn library_map(
         &self,
         cx: &Cx,
         i: &MapQuery,
     ) -> Result<LibraryMap, CommandError> {
+        self.fresh_edges(cx).await?;
         let t = self.tables(cx).await?;
         let (reg, profiles) = self.library_registry(cx).await?;
         let edges = t.edges().map_err(store_failed)?;
@@ -156,6 +177,8 @@ impl Connections {
         }
         t.replace_methods(&nodes, &uses).map_err(store_failed)?;
         t.replace_edges(&edges).map_err(store_failed)?;
+        t.put_memo(FUSED, "version", &fuse::FUSE_VERSION.to_string())
+            .map_err(store_failed)?;
         self.publish(
             cx,
             events::CHANGED,

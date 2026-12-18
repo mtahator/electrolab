@@ -8,7 +8,7 @@
 //   deleted here.
 
 import type { AnnotationHistory, AnnotationKind, HistoryStep, Paper, Provenance, ProvenanceKind } from "@electropaper/bindings";
-import { Button, Icon, IconButton, type IconName, type MessageKey, Skeleton, showToast, t } from "@electropaper/kit";
+import { Button, Icon, IconButton, type IconName, type MessageKey, Segmented, Skeleton, showToast, t } from "@electropaper/kit";
 import { For, type JSX, Show, createResource, createSignal } from "solid-js";
 
 import { find, goToStep, savedAt } from "../annotations/state";
@@ -45,13 +45,17 @@ export function HistoryPanel(props: { paper: Paper; onGoTo: (page: number, y: nu
   const [part, setPart] = createSignal<"edits" | "ai">("edits");
   return (
     <div class="history-panel">
-      <div class="history-parts" role="tablist" aria-label={t("history.parts")}>
-        <button type="button" role="tab" class="chip" aria-selected={part() === "edits"} aria-pressed={part() === "edits"} onClick={() => setPart("edits")}>
-          {t("history.edits")}
-        </button>
-        <button type="button" role="tab" class="chip" aria-selected={part() === "ai"} aria-pressed={part() === "ai"} onClick={() => setPart("ai")}>
-          {t("history.ai")}
-        </button>
+      <div class="history-parts">
+        <Segmented
+          wide
+          label={t("history.parts")}
+          value={part()}
+          onChange={setPart}
+          options={[
+            { value: "edits", label: t("history.edits") },
+            { value: "ai", label: t("history.ai") },
+          ]}
+        />
       </div>
       <Show when={part() === "edits"} fallback={<AiLog paper={props.paper} onGoTo={props.onGoTo} />}>
         <Edits paper={props.paper} onGoTo={props.onGoTo} />
@@ -228,6 +232,8 @@ function AiLog(props: { paper: Paper; onGoTo: (page: number, y: number | null) =
         .catch((): Entry[] => []),
   );
   const shown = (): Entry[] => (entries() ?? []).filter((e) => !only() || e.kind === only());
+  /** The kinds there are; a filter needs two of them to choose between. */
+  const kinds = (): ProvenanceKind[] => AI_KINDS.filter((k) => (entries() ?? []).some((e) => e.kind === k));
   const save = async (e: Entry): Promise<void> => {
     try {
       await bus("knowledge.edit_memory", { id: e.id, text: draft() });
@@ -254,18 +260,16 @@ function AiLog(props: { paper: Paper; onGoTo: (page: number, y: number | null) =
 
   return (
     <>
-      <div class="history-kinds" role="group" aria-label={t("history.kinds")}>
-        <button type="button" class="chip" aria-pressed={only() === null} onClick={() => setOnly(null)}>
-          {t("history.all")}
-        </button>
-        <For each={AI_KINDS.filter((k) => (entries() ?? []).some((e) => e.kind === k))}>
-          {(k) => (
-            <button type="button" class="chip" aria-pressed={only() === k} onClick={() => setOnly(only() === k ? null : k)}>
-              {t(`history.kind.${k}`)}
-            </button>
-          )}
-        </For>
-      </div>
+      <Show when={kinds().length > 1}>
+        <div class="history-kinds">
+          <Segmented
+            label={t("history.kinds")}
+            value={only() ?? "all"}
+            onChange={(v) => setOnly(v === "all" ? null : v)}
+            options={[{ value: "all", label: t("history.all") }, ...kinds().map((k) => ({ value: k, label: t(`history.kind.${k}`) }))]}
+          />
+        </div>
+      </Show>
       <Show when={!entries.loading} fallback={<Skeleton lines={4} />}>
         <Show when={shown().length > 0} fallback={<p class="muted">{t("history.none")}</p>}>
           <ul class="history-list">

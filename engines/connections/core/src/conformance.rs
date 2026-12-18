@@ -35,6 +35,17 @@ fn sample_edge(id: &str, a: PaperId, b: PaperId, confidence: f64) -> Edge {
             },
         ],
         explanation: Some("Both solve Laplace's equation.".into()),
+        shared: vec![ep_connections_contract::Shared {
+            channel: Channel::Equation,
+            name: "Laplace's equation".into(),
+            a: Some("Δu = 0".into()),
+            b: None,
+            relation: None,
+            steps: vec!["steady state".into()],
+            cites: false,
+            count: 0,
+            score: 0.8,
+        }],
         evidence: vec![
             Evidence {
                 side: Side::A,

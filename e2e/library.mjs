@@ -54,12 +54,19 @@ process.env.EP_ZOTERO_DIR = zotero;
 process.env.EP_ZOTERO_PORT = String(closedPort);
 // Servers' keys stay in memory, never in the person's Credential Manager.
 process.env.EP_KEYSTORE = "memory";
-const s = await launchApp({ exe, args: papers, data, webview, port: 9340, out, consoleLog: [] });
+// Opened with three files, the middle one not a PDF: the other two are still added and opened, and
+// one message names the bad one, without its folder.
+const notPdf = join(scratch, "library-notes-renamed.pdf");
+writeFileSync(notPdf, "Just text, named .pdf\n");
+const s = await launchApp({ exe, args: [papers[0], notPdf, papers[1]], data, webview, port: 9340, out, consoleLog: [] });
 const key = (k, code, vk, modifiers = 0) =>
   s.send("Input.dispatchKeyEvent", { type: "rawKeyDown", key: k, code, windowsVirtualKeyCode: vk, modifiers }).then(() => s.send("Input.dispatchKeyEvent", { type: "keyUp", key: k, code, windowsVirtualKeyCode: vk, modifiers }));
 
 try {
   await s.until(`document.querySelectorAll(".tab").length === 2 ? true : null`, 20000);
+  const banner = await s.until(`document.querySelector(".ep-banner")?.textContent || null`, 10000);
+  check("each_file_of_a_batch_is_added_on_its_own", !!banner && banner.includes("library-notes-renamed.pdf (not a PDF)") && !banner.includes(scratch), { banner });
+  await s.js(`document.querySelector(".ep-banner button")?.click()`);
   await s.until(`document.querySelector(".pane.focused img.page-canvas")`, 20000);
 
   // Printing (design language §17.9): Ctrl+P opens the print sheet; pages 2-4 are drawn and the
@@ -106,6 +113,18 @@ try {
   await s.js(`[...document.querySelectorAll(".ep-toast button, [role=status] button")].find((b) => b.textContent.includes("Undo"))?.click()`);
   const back = await s.until(`document.querySelectorAll(".paper-cover").length === 2 ? true : null`, 5000).catch(() => null);
   check("remove_and_undo", !!gone && !!back && tabsAfter === 1, { removed: !!gone, papers_listed_after_remove: tabsAfter, restored: !!back });
+
+  // The Undo stays 10 s, not 5 (design language §17.10), and Ctrl+Z on the Library does the same.
+  await s.js(`[...document.querySelectorAll(".paper-cover")].find((c) => c.textContent.includes("Grinder manual")).focus()`);
+  await key("Delete", "Delete", 46);
+  const goneAgain = await s.until(`document.querySelectorAll(".paper-cover").length === 1 ? true : null`, 5000).catch(() => null);
+  await sleep(6500);
+  const stays = await s.js(`[...document.querySelectorAll(".ep-toast button")].some((b) => b.textContent.includes("Undo"))`);
+  await s.js(`document.activeElement?.blur()`);
+  await key("z", "KeyZ", 90, 2);
+  const backByKey = await s.until(`document.querySelectorAll(".paper-cover").length === 2 ? true : null`, 5000).catch(() => null);
+  const toastGone = await s.js(`!document.querySelector(".ep-toast")`);
+  check("undo_stays_10_s_and_ctrl_z_undoes_a_removal", !!goneAgain && stays === true && !!backByKey && toastGone === true, { removed: !!goneAgain, stays, restored: !!backByKey, toastGone });
 
   // The list view is remembered across the switch.
   await s.js(`document.querySelector('.library-tools [aria-label="List"]').click()`);

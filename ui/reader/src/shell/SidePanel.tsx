@@ -3,7 +3,7 @@
 
 import type { Bookmark, DocObject, Hit, OutlineItem, Paper } from "@electropaper/bindings";
 import { BusError } from "@electropaper/bindings";
-import { Button, Icon, IconButton, showToast, t } from "@electropaper/kit";
+import { Button, Icon, IconButton, Segmented, showToast, t } from "@electropaper/kit";
 import { For, type JSX, Match, Show, Switch, createEffect, createMemo, createResource, createSignal, on, onCleanup, onMount } from "solid-js";
 
 import { AnnotationsPanel } from "../annotations/AnnotationsPanel";
@@ -83,13 +83,17 @@ function Outlines(props: { paper: Paper; onGoTo: (page: number, y: number | null
   };
   return (
     <>
-      <div class="outline-switch" role="group" aria-label={t("panel.outline")}>
-        <button type="button" class="chip" aria-pressed={!ai()} onClick={() => setAi(false)}>
-          {t("ai_outline.sections")}
-        </button>
-        <button type="button" class="chip" aria-pressed={ai()} onClick={() => setAi(true)}>
-          {t("ai_outline.title")}
-        </button>
+      <div class="outline-switch">
+        <Segmented
+          wide
+          label={t("panel.outline")}
+          value={ai() ? "ai" : "sections"}
+          onChange={(v) => setAi(v === "ai")}
+          options={[
+            { value: "sections", label: t("ai_outline.sections") },
+            { value: "ai", label: t("ai_outline.title") },
+          ]}
+        />
       </div>
       <Show when={ai()} fallback={<Outline paper={props.paper} onGoTo={props.onGoTo} />}>
         <AiOutlineView paper={props.paper} onError={(e) => showToast(e instanceof BusError ? e.message : String(e))} />

@@ -27,6 +27,11 @@ const check = (name, ok, detail) => {
   if (!ok) failures.push(name);
 };
 const launch = (args) => launchApp({ exe, args, data, webview, port, out, consoleLog });
+/** A real key press through DevTools, so the browser's own action (typing, moving the caret) follows. */
+async function press(s, key, code, keyCode, text) {
+  await s.send("Input.dispatchKeyEvent", { type: text ? "keyDown" : "rawKeyDown", key, code, windowsVirtualKeyCode: keyCode, ...(text ? { text } : {}) });
+  await s.send("Input.dispatchKeyEvent", { type: "keyUp", key, code, windowsVirtualKeyCode: keyCode });
+}
 
 mkdirSync(out, { recursive: true });
 rmSync(data, { recursive: true, force: true });
@@ -146,6 +151,21 @@ try {
   await s.js(`document.querySelector(".annot-card .ep-card-foot input[type=checkbox]").click()`);
   const resolved = await s.until(`window.__t.list().then((x) => x.annotations.find((a) => a.body === "Why this assumption?")?.resolved || null)`);
   check("notes_panel", rows >= 6 && filtered === 1 && card && replied === 1 && resolved === true, { rows, filtered, card, replied, resolved });
+
+  // 5b. Typing in the card: Space, Home and End stay with the comment (the page used to take them
+  // and scroll; the field itself may scroll a few pixels to show its caret), and Esc closes the card
+  // with the comment kept.
+  const top0 = await s.js(`(() => { const t = document.querySelector(".annot-card:not(.pending) textarea.body"); t.focus(); t.setSelectionRange(t.value.length, t.value.length); return document.querySelector(".pane.focused .scroller").scrollTop; })()`);
+  await press(s, " ", "Space", 32, " ");
+  await s.send("Input.insertText", { text: "really?" });
+  await press(s, "Home", "Home", 36);
+  const home = await s.js(`document.activeElement.selectionStart`);
+  await press(s, "End", "End", 35);
+  const field = await s.js(`(() => { const t = document.activeElement; return { value: t.value, end: t.selectionStart, top: document.querySelector(".pane.focused .scroller").scrollTop }; })()`);
+  check("a_field_in_the_page_keeps_its_keys", field?.value === "Why this assumption? really?" && home === 0 && field.end === field.value.length && Math.abs(field.top - top0) < 40, { home, field, top0 });
+  await press(s, "Escape", "Escape", 27);
+  const kept = await s.until(`document.querySelector(".annot-card:not(.pending)") ? null : window.__t.list().then((x) => x.annotations.find((a) => a.body === "Why this assumption? really?")?.kind ?? null)`);
+  check("a_comment_is_kept_when_the_card_closes", kept === "highlight", kept);
   await s.js(`window.__t.type(document.querySelector(".notes-panel input[type=search]"), "")`);
   await s.key("Escape");
   await s.js(`document.querySelector(".pane.focused .scroller").dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }))`);
@@ -169,6 +189,24 @@ try {
   const nBack = await s.until(`window.__t.list().then((x) => x.annotations.length === ${nBefore} ? x.annotations.length : null)`);
   check("delete_and_undo", nDel === nBefore - 1 && nBack === nBefore, { nBefore, nDel, nBack });
 
+  // 6b. Commands act on the paper on screen: a mark picked, then the Library opened over the paper,
+  // Delete and Ctrl+Z change nothing in it, and back in the paper the mark's card is closed.
+  const snap = () => s.js(`window.__t.list().then((x) => JSON.stringify([x.annotations.map((a) => [a.id, a.rect, a.body]), x.can_undo, x.can_redo]))`);
+  await s.js(`document.querySelector(".notes-list .note-row").click()`);
+  const picked = await s.until(`document.querySelector(".annot-card:not(.pending)") ? true : null`);
+  const shown = await snap();
+  await s.key("l", { ctrl: true });
+  await s.until(`document.querySelector(".library-view") ? true : null`);
+  await s.js(`document.activeElement?.blur()`);
+  await s.key("Delete");
+  await s.key("z", { ctrl: true });
+  await sleep(800);
+  const behind = await snap();
+  await s.key("l", { ctrl: true });
+  const backIn = await s.until(`document.querySelector(".pane.focused .page[data-page='1'] .text-layer span") ? true : null`, 20000);
+  const cardGone = await s.js(`!document.querySelector(".annot-card")`);
+  check("commands_act_on_the_paper_on_screen", !!picked && behind === shown && !!backIn && cardGone, { picked, same: behind === shown, backIn, cardGone });
+
   // 7. Save into PDF (Ctrl+S): a new managed copy, nothing duplicated, the indicator says so.
   const nSave = await count(s);
   await s.key("s", { ctrl: true });
@@ -185,6 +223,13 @@ try {
   const chipShown = await s.until(`document.querySelector(".side.right .notes-editor .loc-chip") ? true : null`);
   await s.js(`(() => { const c = document.querySelector(".side.right .cm-content"); c.focus(); document.execCommand("insertText", false, "My own thought about this."); })()`);
   const stored = await s.until(`(async () => { const call = (command, input) => window.__TAURI_INTERNALS__.invoke("bus_call", { command, input, deadlineMs: null, approved: [] }); const p = (await call("workspace.list_papers", {}))[0]; const n = await call("workspace.get_notes", { paper: p.id }); return n.text.includes("My own thought") && n.text.includes("(loc:1/") ? n.version : null; })()`, 8000);
+  // The quote goes in once: the notes closed and opened again do not add it a second time.
+  const quoted = await s.js(`document.querySelectorAll(".side.right .notes-editor .loc-chip").length`);
+  await s.js(`document.querySelector('.topbar [aria-label^="Notes"]').click()`);
+  await s.until(`document.querySelector(".side.right .notes-editor") ? null : true`);
+  await s.js(`document.querySelector('.topbar [aria-label^="Notes"]').click()`);
+  const reopened = await s.until(`document.querySelector(".side.right .notes-editor .cm-content") ? document.querySelectorAll(".side.right .notes-editor .loc-chip").length : null`);
+  check("a_quote_goes_into_the_notes_once", quoted === 1 && reopened === 1, { quoted, reopened });
   await s.scrollerKey("End");
   await s.until(`document.querySelector(".page-box").value !== "1"`);
   await s.js(`document.querySelector(".side.right .loc-chip").click()`);
@@ -204,6 +249,11 @@ try {
   check("hide_marks", !!hidden && !!shownAgain, { hidden, shownAgain });
   await s.key("F11");
   const focus = await s.until(`document.querySelector(".app.focus-mode") && !document.querySelector(".tool-rail")?.offsetParent ? true : null`);
+  // Its top bar comes back at the top edge, and the page stays where it is.
+  const pageAt = await s.js(`(() => { const r = document.querySelector(".pane.focused .page").getBoundingClientRect(); return [Math.round(r.x), Math.round(r.width)]; })()`);
+  await s.js(`document.querySelector(".bar-zone").dispatchEvent(new PointerEvent("pointerenter"))`);
+  const barBack = await s.until(`document.querySelector(".app.bar-shown") && getComputedStyle(document.querySelector(".topbar")).transform === "none" ? (() => { const a = document.querySelector(".app").getBoundingClientRect(); const r = document.querySelector(".pane.focused .page").getBoundingClientRect(); return { app: Math.round(a.width), win: innerWidth, page: [Math.round(r.x), Math.round(r.width)] }; })() : null`);
+  check("focus_mode_top_bar_keeps_the_page", !!barBack && barBack.app === barBack.win && barBack.page[0] === pageAt[0] && barBack.page[1] === pageAt[1], { pageAt, barBack });
   await s.key("F11");
   check("focus_mode", !!focus, focus);
 

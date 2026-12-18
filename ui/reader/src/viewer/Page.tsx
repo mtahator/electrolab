@@ -226,8 +226,11 @@ function TextLayer(props: { text: PageText | undefined; scale: number; file: Blo
                 // Functions, not constants: the scale changes with the zoom.
                 const h = (): number => (w.rect.y1 - w.rect.y0) * props.scale;
                 const size = (): number => h() * 0.85;
+                // dir="auto": a Persian word is laid out right to left, so the pointer at its
+                // right edge is at its first letter (the paper's text, not the interface).
                 return (
                   <span
+                    dir="auto"
                     data-page={pt().page}
                     data-start={w.start}
                     data-end={w.end}

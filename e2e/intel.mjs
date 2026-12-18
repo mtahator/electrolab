@@ -254,11 +254,11 @@ if (models) {
     })()`);
     check("outline_and_quick_read_quote_the_paper", reading && reading.bullets > 0 && reading.missing.length === 0, reading);
     await s.js(`document.querySelector('.side.left .ep-panel-tabs [aria-label="Contents"]')?.click()`);
-    await s.js(`[...document.querySelectorAll(".outline-switch .chip")].find((b) => b.textContent.includes("AI outline"))?.click()`);
+    await s.js(`[...document.querySelectorAll(".outline-switch [role=radio]")].find((b) => b.textContent.includes("AI outline"))?.click()`);
     await s.js(`[...document.querySelectorAll(".ai-outline button")].find((b) => b.textContent.includes("Make AI outline"))?.click()`);
     const shown = await s.until(`document.querySelectorAll(".ai-outline .quoted-point q").length || null`, 20000).catch(() => null);
     check("ai_outline_panel", !!shown, { shown });
-    await s.js(`[...document.querySelectorAll(".outline-switch .chip")].find((b) => b.textContent.includes("Section outline"))?.click()`);
+    await s.js(`[...document.querySelectorAll(".outline-switch [role=radio]")].find((b) => b.textContent.includes("Sections"))?.click()`);
 
     // Translate selection (P1.M7.UI.2): the model answers with English and names lost numbers.
     const tr = await s.js(`window.__TAURI_INTERNALS__.invoke("bus_call", { command: "understanding.translate", input: { text: "Le rendement atteint 3,5 % en 2019 pour 120 turbines." }, deadlineMs: null, approved: [] })`);

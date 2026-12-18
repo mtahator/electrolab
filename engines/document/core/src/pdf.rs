@@ -284,7 +284,8 @@ fn is_unknown(c: char) -> bool {
     matches!(c, '\u{FFFD}' | '\u{E000}'..='\u{F8FF}')
 }
 
-fn union(a: Option<[f32; 4]>, b: [f32; 4]) -> [f32; 4] {
+/// The box around a box and another, if any.
+pub(crate) fn union(a: Option<[f32; 4]>, b: [f32; 4]) -> [f32; 4] {
     match a {
         None => b,
         Some(a) => [
@@ -310,13 +311,13 @@ fn span(page: u32, start: usize, end: usize, r: [f32; 4]) -> TextSpan {
     }
 }
 
-/// Build the page's text (layout level 0): characters in page space, words split at spaces and
-/// line ends, lines split at line ends or where the baseline jumps.
+/// Build the page's text (layout level 0): characters in page space, right-to-left lines in
+/// reading order ([`crate::rtl`]), words split at spaces and line ends, lines split at line ends
+/// or where the baseline jumps.
 #[must_use]
 pub fn page_text(page: u32, geom: &PageGeom, raw: &[RawChar]) -> PageText {
     let chars = decode_chars(raw);
-    let mut text = String::with_capacity(chars.len());
-    let mut boxes = Vec::with_capacity(chars.len());
+    let mut items = Vec::with_capacity(chars.len());
     let mut unknown = 0u32;
     for (c, b) in &chars {
         // PDFium writes line ends as "\r\n"; keep one '\n'.
@@ -326,12 +327,16 @@ pub fn page_text(page: u32, geom: &PageGeom, raw: &[RawChar]) -> PageText {
         if is_unknown(*c) {
             unknown += 1;
         }
-        text.push(*c);
-        boxes.push(b.map(|r| {
+        let b = b.map(|r| {
             let pr = geom.rect(page, r);
             [pr.x0, pr.y0, pr.x1, pr.y1]
-        }));
+        });
+        items.push((*c, b));
     }
+    // PDFium's order is wrong for right-to-left lines: read those from the page (ADR-003).
+    let items = crate::rtl::reading_order(items);
+    let text: String = items.iter().map(|&(c, _)| c).collect();
+    let boxes: Vec<Option<[f32; 4]>> = items.into_iter().map(|(_, b)| b).collect();
     let chars: Vec<char> = text.chars().collect();
     let (mut words, mut lines) = (Vec::new(), Vec::new());
     let (mut w_start, mut w_box): (Option<usize>, Option<[f32; 4]>) = (None, None);

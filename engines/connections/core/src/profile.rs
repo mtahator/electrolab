@@ -283,7 +283,9 @@ fn stops_name(w: &str) -> bool {
         )
 }
 
-/// Equations a text may name, with their usual form (design §16.2, item 3).
+/// Equations a text may name, with their usual form (design §16.2 item 3, §19.2). The names of
+/// one row are one equation as different fields call it: a text that names any of them gives
+/// the same form, so a paper on groundwater and a paper on heat conduction meet in it.
 const NAMED: &[(&[&str], &str)] = &[
     (
         &[
@@ -294,10 +296,35 @@ const NAMED: &[(&[&str], &str)] = &[
         r"\nabla^2 u = 0",
     ),
     (
-        &["poisson equation", "poisson s equation"],
+        &[
+            "poisson equation",
+            "poisson s equation",
+            "poisson problem",
+            "pressure poisson equation",
+        ],
         r"\nabla^2 u = f",
     ),
-    (&["helmholtz equation"], r"\nabla^2 u + k^2 u = 0"),
+    (
+        &["darcy flow", "darcy equation", "darcy flow equation"],
+        r"- \nabla \cdot (k \nabla p) = f",
+    ),
+    (
+        &["helmholtz equation", "reduced wave equation"],
+        r"\nabla^2 u + k^2 u = 0",
+    ),
+    (
+        &[
+            "screened poisson equation",
+            "modified helmholtz equation",
+            "debye huckel equation",
+            "linearized poisson boltzmann equation",
+        ],
+        r"\nabla^2 u - k^2 u = 0",
+    ),
+    (
+        &["time independent schrodinger equation"],
+        r"- \frac{\hbar^2}{2m} \nabla^2 \psi + V \psi = E \psi",
+    ),
     (
         &[
             "heat equation",
@@ -305,6 +332,11 @@ const NAMED: &[(&[&str], &str)] = &[
             "diffusion equation",
             "heat diffusion equation",
             "fourier heat equation",
+            "thermal diffusion equation",
+            "transient heat conduction",
+            "unsteady heat conduction",
+            "fick s second law",
+            "groundwater flow equation",
         ],
         r"\frac{\partial u}{\partial t} = \alpha \nabla^2 u",
     ),
@@ -313,17 +345,69 @@ const NAMED: &[(&[&str], &str)] = &[
             "steady heat conduction",
             "steady state heat conduction",
             "steady heat equation",
+            "steady state heat equation",
         ],
         r"\nabla^2 u + q = 0",
     ),
     (
-        &["wave equation"],
+        &[
+            "wave equation",
+            "acoustic wave equation",
+            "d alembert equation",
+        ],
         r"\frac{\partial^2 u}{\partial t^2} = c^2 \nabla^2 u",
     ),
     (
-        &["schrodinger equation"],
+        &[
+            "schrodinger equation",
+            "time dependent schrodinger equation",
+        ],
         r"i \hbar \frac{\partial \psi}{\partial t} = - \frac{\hbar^2}{2m} \nabla^2 \psi",
     ),
+    (
+        &[
+            "nonlinear schrodinger equation",
+            "gross pitaevskii equation",
+        ],
+        r"i \hbar \frac{\partial \psi}{\partial t} = - \frac{\hbar^2}{2m} \nabla^2 \psi + g |\psi|^2 \psi",
+    ),
+    (
+        &[
+            "advection diffusion equation",
+            "convection diffusion equation",
+            "advection dispersion equation",
+            "convection dispersion equation",
+            "drift diffusion equation",
+        ],
+        r"\frac{\partial u}{\partial t} + \mathbf{v} \cdot \nabla u = D \nabla^2 u",
+    ),
+    (
+        &["burgers equation", "viscous burgers equation"],
+        r"\frac{\partial u}{\partial t} + u \frac{\partial u}{\partial x} = \nu \frac{\partial^2 u}{\partial x^2}",
+    ),
+    (
+        &[
+            "navier stokes equation",
+            "incompressible navier stokes equation",
+        ],
+        r"\frac{\partial \mathbf{u}}{\partial t} + (\mathbf{u} \cdot \nabla) \mathbf{u} = - \nabla p + \nu \nabla^2 \mathbf{u}",
+    ),
+    (
+        &["stokes equation", "stokes flow", "creeping flow"],
+        r"- \nabla p + \mu \nabla^2 \mathbf{u} = 0",
+    ),
+];
+
+/// Names that hold a name of [`NAMED`] and are another equation: read, they keep the shorter
+/// name from being taken ("reaction–diffusion equation" is not the diffusion equation).
+const NOT_NAMED: &[&str] = &[
+    "reaction diffusion equation",
+    "fractional diffusion equation",
+    "anomalous diffusion equation",
+    "nonlinear diffusion equation",
+    "stochastic heat equation",
+    "nonlinear wave equation",
+    "shallow water wave equation",
 ];
 
 /// The usual LaTeX of the equations a text names.
@@ -333,6 +417,131 @@ pub fn named_forms() -> Vec<(&'static str, &'static str)> {
         .iter()
         .flat_map(|(names, latex)| names.iter().map(move |n| (*n, *latex)))
         .collect()
+}
+
+/// The equations a sentence names, each with the name as the table writes it and its usual
+/// form. The longest name wins where names overlap ("Navier–Stokes equations" is not also
+/// "Stokes equations"); "equations" reads as "equation".
+#[must_use]
+pub fn named_in(sentence: &str) -> Vec<(&'static str, &'static str)> {
+    let words: Vec<String> = names::words(sentence)
+        .into_iter()
+        .map(|w| {
+            if w == "equations" {
+                "equation".to_owned()
+            } else {
+                w
+            }
+        })
+        .collect();
+    // Every name found: (first word, words, name, form).
+    let mut found: Vec<(usize, usize, &'static str, Option<&'static str>)> = Vec::new();
+    let all = NAMED
+        .iter()
+        .flat_map(|(ns, latex)| ns.iter().map(move |n| (*n, Some(*latex))))
+        .chain(NOT_NAMED.iter().map(|n| (*n, None)));
+    for (name, latex) in all {
+        // A possessive is not a word of the text ("Fick's" reads as "fick").
+        let parts: Vec<&str> = name.split(' ').filter(|p| *p != "s").collect();
+        if parts.len() > words.len() {
+            continue;
+        }
+        for at in 0..=words.len() - parts.len() {
+            if parts.iter().zip(&words[at..]).all(|(p, w)| p == w) {
+                found.push((at, parts.len(), name, latex));
+            }
+        }
+    }
+    let inside = |x: &(usize, usize, &str, Option<&str>),
+                  y: &(usize, usize, &str, Option<&str>)| {
+        y.1 > x.1 && y.0 <= x.0 && x.0 + x.1 <= y.0 + y.1
+    };
+    let mut out: Vec<(&'static str, &'static str)> = Vec::new();
+    for f in &found {
+        if found.iter().any(|g| inside(f, g)) {
+            continue;
+        }
+        if let Some(latex) = f.3
+            && !out.iter().any(|(n, _)| *n == f.2)
+        {
+            out.push((f.2, latex));
+        }
+    }
+    out
+}
+
+/// An equation family as a reader names it (`navier_stokes` → "Navier–Stokes equations").
+#[must_use]
+pub fn equation_title(family: &str) -> String {
+    match family {
+        "laplace" => "Laplace's equation",
+        "poisson" => "Poisson's equation",
+        "helmholtz" => "Helmholtz equation",
+        "diffusion" => "Heat (diffusion) equation",
+        "wave" => "Wave equation",
+        "advection_diffusion" => "Advection–diffusion equation",
+        "burgers" => "Burgers' equation",
+        "navier_stokes" => "Navier–Stokes equations",
+        "stokes" => "Stokes equations",
+        "schrodinger" => "Schrödinger equation",
+        "ode_ivp" => "Initial value problem",
+        "eigenproblem" => "Eigenvalue problem",
+        "linear_system" => "Linear system",
+        "least_squares" => "Least-squares problem",
+        _ => "Equation of the same form",
+    }
+    .to_owned()
+}
+
+/// Surnames and their like in equation names, as they are written.
+const PROPER: &[(&str, &str)] = &[
+    ("navier stokes", "Navier–Stokes"),
+    ("debye huckel", "Debye–Hückel"),
+    ("gross pitaevskii", "Gross–Pitaevskii"),
+    ("poisson boltzmann", "Poisson–Boltzmann"),
+    ("d alembert", "d'Alembert"),
+    ("schrodinger", "Schrödinger"),
+    ("laplace", "Laplace"),
+    ("poisson", "Poisson"),
+    ("helmholtz", "Helmholtz"),
+    ("fourier", "Fourier"),
+    ("fick", "Fick"),
+    ("darcy", "Darcy"),
+    ("stokes", "Stokes"),
+    ("burgers", "Burgers"),
+];
+
+/// A table name as it is shown: "fick s second law" → "Fick's second law", "navier stokes
+/// equation" → "Navier–Stokes equation".
+#[must_use]
+pub fn shown_name(name: &str) -> String {
+    // Whole words only; a name already put right is not found again ("stokes" in
+    // "Navier–Stokes" is written with a capital by then).
+    let mut padded = format!(" {name} ");
+    for (plain, proper) in PROPER {
+        padded = padded.replace(&format!(" {plain} "), &format!(" {proper} "));
+    }
+    let name = padded.trim();
+    let mut out = String::new();
+    for (i, w) in name.split(' ').enumerate() {
+        if w == "s" && i > 0 {
+            out.push_str("'s");
+            continue;
+        }
+        if i > 0 {
+            out.push(' ');
+        }
+        if i == 0 {
+            let mut c = w.chars();
+            if let Some(h) = c.next() {
+                out.extend(h.to_uppercase());
+                out.push_str(c.as_str());
+            }
+        } else {
+            out.push_str(w);
+        }
+    }
+    out
 }
 
 /// The sentences of a text, as byte ranges, word for word. A full stop after a common
@@ -582,14 +791,21 @@ fn known_mentions(sentence: &str, toks: &[Token<'_>], known: &KnownNames, out: &
             }
         }
         match hit {
-            Some((n, span, k)) => {
-                let short = abbreviation(sentence, toks[i + n - 1].end, span);
+            Some((n, _, k)) => {
+                // A leading word the key drops ("the") is not part of the name.
+                let last = i + n - 1;
+                let mut first = i;
+                while first < last && key(&sentence[toks[first + 1].start..toks[last].end]) == k {
+                    first += 1;
+                }
+                let span = &sentence[toks[first].start..toks[last].end];
+                let short = abbreviation(sentence, toks[last].end, span);
                 out.push(Found {
                     name: span.to_owned(),
                     key: k,
                     short,
-                    start: toks[i].start,
-                    end: toks[i + n - 1].end,
+                    start: toks[first].start,
+                    end: toks[last].end,
                     known: true,
                 });
                 i += n;
@@ -857,7 +1073,6 @@ pub fn equations(text: &PaperText, lines: &[(u32, String)]) -> Vec<ProfileEquati
     }
     // A named equation keeps its best sentence: from the method or the abstract before the
     // introduction, short, and not the title block.
-    let forms = named_forms();
     let mut named: BTreeMap<String, (i32, ProfileEquation)> = BTreeMap::new();
     for p in &text.paragraphs {
         for (s, e) in sentences(&p.text) {
@@ -865,11 +1080,8 @@ pub fn equations(text: &PaperText, lines: &[(u32, String)]) -> Vec<ProfileEquati
             if is_front_matter(sentence) {
                 continue;
             }
-            let k = format!(" {} ", names::words(sentence).join(" "));
-            for (name, latex) in &forms {
-                if k.contains(&format!(" {name} "))
-                    && let Some(mut eq) = signed(p.pages[0], EquationFrom::Named, latex, sentence)
-                {
+            for (_, latex) in named_in(sentence) {
+                if let Some(mut eq) = signed(p.pages[0], EquationFrom::Named, latex, sentence) {
                     eq.role = p.role;
                     let mut score = i32::from(rank(p.role)) * 10;
                     if sentence.len() > 400 {

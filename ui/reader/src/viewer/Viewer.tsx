@@ -26,6 +26,7 @@ import { modelReady, objectsOf, prepare, setPeek, setTableOpen } from "../intel/
 import { quoteToNotes } from "../notes/state";
 import { marginView } from "../shell/frame";
 import { History, type Place } from "./history";
+import { pageTakes } from "./keys";
 import { type Layout, type Slot, type ViewMode, type Zoom, clamp, layout, pageAt, scaleFor, toPage, toScreen, visible } from "./layout";
 import { Page, selectedText } from "./Page";
 import { type PDFDocumentProxy, acquire, release } from "./pdf";
@@ -822,6 +823,8 @@ export function Viewer(props: ViewerProps): JSX.Element {
   };
 
   const onKey = (e: KeyboardEvent): void => {
+    // A comment, reply or free text being typed keeps its keys; a focused button keeps Space.
+    if (!pageTakes(e, e.target as HTMLElement | null)) return;
     const h = scroller.clientHeight;
     const single = mode() === "single";
     const key = e.key;

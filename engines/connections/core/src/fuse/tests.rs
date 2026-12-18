@@ -358,3 +358,121 @@ fn one_shared_topic_word_is_not_a_shared_method() {
     let e = edges(&ps, &reg);
     assert!(e.iter().all(|x| x.kind != EdgeKind::SameMethod), "{e:?}");
 }
+
+fn seeded(texts: &[(u128, &str)]) -> (Registry, Vec<Profile>) {
+    let mut reg = Registry::new();
+    reg.add_seed();
+    // Papers on other things, so that what the two share is not what every paper has.
+    let others = [
+        (91, "Graph colouring of planar maps with four colours."),
+        (92, "A survey of medieval trade routes across the Alps."),
+        (93, "Protein folding pathways studied by mass spectrometry."),
+        (
+            94,
+            "Voting behaviour in municipal elections of small towns.",
+        ),
+    ];
+    let ps: Vec<Profile> = texts
+        .iter()
+        .chain(others.iter())
+        .map(|(n, t)| prof(*n, &[(ParagraphRole::Method, t)], &[], &reg))
+        .collect();
+    for p in &ps {
+        for mm in &p.mentions {
+            reg.add_mention(p.paper, mm);
+        }
+    }
+    (reg, ps)
+}
+
+#[test]
+fn one_method_under_two_names_links_with_no_pack_and_says_each_papers_name() {
+    let (reg, ps) = seeded(&[
+        (
+            1,
+            "We apply the proper orthogonal decomposition to the wake. The proper orthogonal decomposition gives modes. The proper orthogonal decomposition ranks them by energy.",
+        ),
+        (
+            2,
+            "A tutorial on principal component analysis. Principal component analysis reduces dimension. Principal component analysis keeps the variance.",
+        ),
+    ]);
+    let e = edges(&ps, &reg);
+    let e = e
+        .iter()
+        .find(|e| e.id == edge_id(paper(1), paper(2)))
+        .unwrap();
+    assert_eq!(e.kind, EdgeKind::SameMethodOtherNames, "{e:?}");
+    let m = e
+        .shared
+        .iter()
+        .find(|s| s.channel == Channel::Method)
+        .unwrap();
+    let (a, b) = (m.a.clone().unwrap(), m.b.clone().unwrap());
+    let both = format!("{a} | {b}").to_lowercase();
+    assert!(both.contains("proper orthogonal decomposition"), "{m:?}");
+    assert!(both.contains("principal component analysis"), "{m:?}");
+}
+
+#[test]
+fn one_equation_under_two_fields_names_is_told_with_the_step_between_the_forms() {
+    let (reg, ps) = seeded(&[
+        (
+            1,
+            "The electrostatic potential obeys Laplace's equation. Laplace's equation is solved on the disk. The solution of Laplace's equation is smooth.",
+        ),
+        (
+            2,
+            "Temperature follows the heat equation. The heat equation is discretised in time. Mesh refinement of the heat equation is studied.",
+        ),
+    ]);
+    let e = edges(&ps, &reg);
+    let e = e
+        .iter()
+        .find(|e| e.id == edge_id(paper(1), paper(2)))
+        .unwrap();
+    let q = e
+        .shared
+        .iter()
+        .find(|s| s.channel == Channel::Equation)
+        .unwrap();
+    assert!(!q.name.is_empty(), "{q:?}");
+    assert!(
+        !q.steps.is_empty(),
+        "the heat equation meets Laplace's in the steady state: {q:?}"
+    );
+    // The other paper's own name of it is kept.
+    assert!(
+        q.b.as_deref()
+            .is_some_and(|b| b.to_lowercase().contains("heat")),
+        "{q:?}"
+    );
+}
+
+#[test]
+fn shared_terms_are_phrases_never_single_words_or_plain_talk() {
+    let text = "The thermal boundary layer grows along the plate. The thermal boundary layer is thin. \
+                The largest value is found near the wall. The largest value falls downstream. \
+                We use the finite volume method. The finite volume method is conservative.";
+    let (reg, ps) = seeded(&[(1, text), (2, text)]);
+    let e = edges(&ps, &reg);
+    let e = e
+        .iter()
+        .find(|e| e.id == edge_id(paper(1), paper(2)))
+        .unwrap();
+    let words: Vec<&str> = e
+        .shared
+        .iter()
+        .filter(|s| s.channel == Channel::Words)
+        .map(|s| s.name.as_str())
+        .collect();
+    assert!(words.iter().all(|w| w.contains(' ')), "{words:?}");
+    assert!(words.iter().all(|w| !w.contains("largest")), "{words:?}");
+    assert!(
+        e.shared.iter().any(
+            |s| s.channel == Channel::Method && s.name.to_lowercase().contains("finite volume")
+        ),
+        "{:?}",
+        e.shared
+    );
+}

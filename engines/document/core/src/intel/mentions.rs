@@ -443,7 +443,8 @@ fn numbered(refs: &[Reference], nums: &[u32]) -> Vec<u32> {
                     .find(|r| r.label.as_deref() == Some(label.as_str()))
                     .map(|r| r.index)
             } else {
-                (n >= 1 && (n as usize) <= refs.len()).then_some(n - 1)
+                // `then`, not `then_some`: "[0]" would subtract before the test said no.
+                (n >= 1 && (n as usize) <= refs.len()).then(|| n - 1)
             }
         })
         .collect()
@@ -1028,6 +1029,19 @@ mod tests {
         assert_eq!(m[1].entries, vec![1]);
         assert_eq!(m[2].entries, vec![5, 6]);
         assert!(m.iter().all(|x| x.style == MarkerStyle::Bracket));
+    }
+
+    #[test]
+    fn a_zero_in_brackets_points_at_no_entry_of_an_unlabelled_list() {
+        // An unlabelled list counts by position; "[0]" (as in "[0, 1]" ranges of a plot) is
+        // no entry, and is skipped without a fault.
+        let refs: Vec<Reference> = (0..3)
+            .map(|i| reference(i, None, "Smith, X. (2020). A title.", "2020", None))
+            .collect();
+        let p = page(1, &[("on [0, 1] as in [2] and [0].", 72.0, 100.0, 10.0)]);
+        let m = citation_markers(&p, &refs);
+        assert!(m.iter().all(|x| x.entries.iter().all(|&e| e < 3)), "{m:#?}");
+        assert!(m.iter().any(|x| x.entries == vec![1]), "{m:#?}");
     }
 
     #[test]

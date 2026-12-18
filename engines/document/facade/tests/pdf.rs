@@ -181,6 +181,30 @@ fn age(path: &Path) {
 }
 
 #[tokio::test]
+async fn persian_text_is_read_in_order_and_found() {
+    let d = tempfile::tempdir().unwrap();
+    let file = root().join("fixtures/papers/fawiki-artificial-neural-network.pdf");
+    let Some((bus, f)) = setup(&file, d.path()) else {
+        return;
+    };
+    // PDFium gives most Persian words with their letters reversed and the English inside a
+    // Persian line word by word from the right (spike S2, finding 3).
+    let text: PageText = call(&bus, "document.text", json!({ "file": f, "page": 1 }))
+        .await
+        .unwrap();
+    let line = "شبکههای عصبی مصنوعی (Artificial Neural Networks - ANN) یا به زبان سادهتر";
+    assert!(text.text.contains(line), "{}", text.text);
+    let r: SearchResult = call(
+        &bus,
+        "document.search",
+        json!({ "papers": [f.hash], "terms": [{ "text": "مصنوعی" }, { "text": "عصبی مصنوعی" }] }),
+    )
+    .await
+    .unwrap();
+    assert!(r.counts.iter().all(|c| c.total > 0), "{:?}", r.counts);
+}
+
+#[tokio::test]
 async fn a_page_is_kept_in_a_few_sizes_while_zooming() {
     let d = tempfile::tempdir().unwrap();
     let file = root().join("fixtures/papers/fawiki-artificial-neural-network.pdf");

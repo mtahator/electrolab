@@ -18,7 +18,7 @@ import { copyText } from "../text/RichText";
 import { MathSyntax } from "../text/syntax";
 import { continuing, startContinue } from "./continue";
 import { MathWidget, drawingOf, mathHints, redrawn } from "./math";
-import { edit, flush, incoming, notesOf, parseLoc } from "./state";
+import { edit, flush, notesOf, parseLoc, quotes } from "./state";
 import { formulasIn } from "./writing";
 
 const style = HighlightStyle.define([
@@ -364,14 +364,17 @@ export function NotesEditor(props: { paper: string; file?: BlobRef }): JSX.Eleme
     if (doc !== e.text) view.dispatch({ changes: { from: 0, to: doc.length, insert: e.text } });
   });
 
-  // "Add to notes": insert at the cursor (or at the end), then show it.
+  // "Add to notes": take the quotes waiting for this paper (one may have opened the panel) and
+  // insert them at the cursor (or at the end), then show them. Taken quotes are gone, so this
+  // editor opened again does not add them a second time.
   createEffect(
-    on(incoming, (q) => {
-      if (!q || q.paper !== props.paper || !view) return;
+    on(quotes.added, () => {
+      const text = view ? quotes.take(props.paper).join("") : "";
+      if (!view || !text) return;
       const sel = view.state.selection.main;
       const at = view.hasFocus ? sel.head : view.state.doc.length;
       const before = at > 0 && view.state.doc.sliceString(at - 1, at) !== "\n" ? "\n\n" : "";
-      const insert = before + q.text;
+      const insert = before + text;
       view.dispatch({ changes: { from: at, insert }, selection: { anchor: at + insert.length }, scrollIntoView: true });
       view.focus();
     }),

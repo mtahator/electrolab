@@ -10,6 +10,7 @@ import Check from "lucide-solid/icons/check";
 import CloudOff from "lucide-solid/icons/cloud-off";
 import FileText from "lucide-solid/icons/file-text";
 import FlaskConical from "lucide-solid/icons/flask-conical";
+import Funnel from "lucide-solid/icons/funnel";
 import Languages from "lucide-solid/icons/languages";
 import Zap from "lucide-solid/icons/zap";
 import Pin from "lucide-solid/icons/pin";
@@ -119,6 +120,7 @@ export const ICONS = {
   highlighter: Highlighter,
   languages: Languages,
   "flask-conical": FlaskConical,
+  funnel: Funnel,
   zap: Zap,
   image: ImageIcon,
   history: History,
